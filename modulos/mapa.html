@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mapa de Técnicos - ElectroFrío</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mapa Técnico La Rioja - ElectroFrío</title>
     <!-- Favicon -->
     <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
     
@@ -15,10 +15,12 @@
     <!-- Estilos compartidos del sistema -->
     <link rel="stylesheet" href="../css/style.css">
 
-    <!-- Leaflet JS (Mapas) - Pausado temporalmente para rendimiento
+    <!-- Leaflet JS (Mapas Interactivos) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    -->
+
+    <!-- Historial de Planillas Local -->
+    <script src="../datos/historial_parsed.js"></script>
 
     <!-- Firebase SDK (Compat v9) -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -38,6 +40,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
+            overscroll-behavior: none;
         }
 
         body {
@@ -50,28 +53,30 @@
             align-items: stretch !important;
         }
 
+        /* Header adaptable (Escritorio y Móvil) */
         .map-header {
             background-color: var(--bg-card, #16243d);
             border-bottom: 1px solid var(--border-color, #1e3656);
-            padding: 12px 20px;
+            padding: 10px 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
             flex-wrap: wrap;
             z-index: 1000;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+            flex-shrink: 0;
         }
 
         .map-title-box {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
         }
 
         .map-icon {
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 10px;
             background: rgba(0, 180, 216, 0.15);
             border: 1px solid var(--color-blue, #00b4d8);
@@ -79,48 +84,135 @@
             align-items: center;
             justify-content: center;
             color: var(--color-blue, #00b4d8);
-            font-size: 20px;
+            font-size: 18px;
             flex-shrink: 0;
         }
 
         .map-title {
             margin: 0;
-            font-size: 18px;
+            font-size: 16.5px;
             font-weight: 700;
             font-family: 'Outfit', sans-serif;
             color: var(--text-primary, #ffffff);
             display: flex;
             align-items: center;
             gap: 8px;
+            flex-wrap: wrap;
         }
 
         .map-subtitle {
             margin: 2px 0 0 0;
-            font-size: 12px;
+            font-size: 11.5px;
             color: var(--text-muted, #94a3b8);
         }
 
-        .map-actions {
+        .map-controls-bar {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
 
-        .btn-action {
-            height: 36px;
-            padding: 0 14px;
+        .date-nav-group {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-input, #0f1a2c);
+            border: 1px solid var(--border-color, #1e3656);
             border-radius: 8px;
-            font-size: 13px;
+            padding: 2px;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .btn-date-step {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary, #cbd5e1);
+            width: 28px;
+            height: 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-date-step:hover {
+            background: rgba(0, 180, 216, 0.15);
+            color: var(--color-blue, #00b4d8);
+        }
+
+        .map-date-input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary, #ffffff);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px;
+            outline: none;
+            cursor: pointer;
+            max-width: 122px;
+        }
+
+        .btn-date-today {
+            background: rgba(0, 180, 216, 0.15);
+            border: 1px solid rgba(0, 180, 216, 0.35);
+            color: var(--color-blue, #00b4d8);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 2px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-date-today:hover,
+        .btn-date-today.active-mode {
+            background: var(--color-blue, #00b4d8);
+            color: #000;
+        }
+
+        .chips-scroll-strip {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .map-select-tech {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: var(--bg-input, #0f1a2c);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #ffffff);
+            outline: none;
+            cursor: pointer;
+            max-width: 170px;
+        }
+
+        .btn-action {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 8px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             transition: all 0.2s ease;
             border: 1px solid transparent;
             text-decoration: none;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .btn-action-primary {
@@ -147,17 +239,19 @@
         .filter-chip {
             padding: 4px 10px;
             border-radius: 20px;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             border: 1px solid var(--border-color, #1e3656);
             background: rgba(255, 255, 255, 0.04);
             color: var(--text-muted, #94a3b8);
             transition: all 0.2s;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .filter-chip.active {
-            background: rgba(0, 180, 216, 0.15);
+            background: rgba(0, 180, 216, 0.18);
             border-color: var(--color-blue, #00b4d8);
             color: var(--color-blue, #00b4d8);
         }
@@ -166,35 +260,114 @@
             flex: 1;
             position: relative;
             width: 100%;
-            height: calc(100% - 63px);
+            height: 100%;
+            min-height: 0;
             display: flex;
+            overflow: hidden;
         }
 
         #techMap {
             width: 100%;
             height: 100%;
             z-index: 1;
-            background: #0d1726;
+            background: #0b1320;
         }
 
-        /* Sidebar flotante con lista de técnicos */
+        /* Selector flotante de capa de mapa y zoom La Rioja */
+        .map-layer-switcher {
+            position: absolute;
+            bottom: 18px;
+            left: 14px;
+            z-index: 998;
+            display: flex;
+            gap: 4px;
+            background: rgba(17, 28, 48, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color, #1e3656);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+            flex-wrap: wrap;
+        }
+
+        .btn-layer-opt {
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-layer-opt.active {
+            background: var(--color-blue, #00b4d8);
+            color: #000;
+        }
+
+        .btn-layer-opt.zone-btn {
+            border-left: 1px solid rgba(255,255,255,0.12);
+            color: #38bdf8;
+        }
+
+        .btn-layer-opt.zone-btn:hover {
+            background: rgba(0, 180, 216, 0.18);
+        }
+
+        /* Banner flotante para modo fijar pin en el mapa */
+        .pin-placement-banner {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1100;
+            background: rgba(15, 23, 42, 0.96);
+            border: 2px solid #f59e0b;
+            color: #ffffff;
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            font-size: 12.5px;
+            width: max-content;
+            max-width: 94%;
+            flex-wrap: wrap;
+        }
+
+        .pin-placement-banner.active {
+            display: flex;
+        }
+
+        /* Sidebar flotante / Bottom Sheet en celular (Transparente con contraste tipo cristal) */
         .tech-sidebar {
             position: absolute;
-            top: 15px;
-            right: 15px;
-            bottom: 15px;
-            width: 320px;
-            background: rgba(17, 28, 48, 0.92);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--border-color, #1e3656);
-            border-radius: 12px;
+            top: 14px;
+            right: 14px;
+            bottom: 14px;
+            width: 365px;
+            background: rgba(11, 19, 32, 0.56);
+            backdrop-filter: blur(8px) saturate(140%);
+            -webkit-backdrop-filter: blur(8px) saturate(140%);
+            border: 1px solid rgba(0, 180, 216, 0.38);
+            border-radius: 14px;
             z-index: 1000;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.light-mode .tech-sidebar {
+            background: rgba(15, 23, 42, 0.62);
+            border-color: rgba(0, 180, 216, 0.45);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
         }
 
         .tech-sidebar.collapsed {
@@ -202,22 +375,56 @@
         }
 
         .tech-sidebar-header {
-            padding: 12px 16px;
-            border-bottom: 1px solid var(--border-color, #1e3656);
+            padding: 11px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: rgba(0,0,0,0.2);
+            background: rgba(11, 19, 32, 0.48);
+            cursor: pointer;
+        }
+
+        body.light-mode .tech-sidebar-header {
+            background: rgba(11, 19, 32, 0.55);
         }
 
         .tech-sidebar-title {
             margin: 0;
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--text-primary, #ffffff);
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
             display: flex;
             align-items: center;
             gap: 6px;
+        }
+
+        .tech-sidebar-search {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(11, 19, 32, 0.3);
+        }
+
+        .tech-sidebar-search input {
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(11, 19, 32, 0.62);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+
+        .tech-sidebar-search input::placeholder {
+            color: rgba(226, 232, 240, 0.75);
+        }
+
+        .tech-sidebar-search input:focus {
+            border-color: var(--color-blue, #00b4d8);
+            background: rgba(11, 19, 32, 0.78);
         }
 
         .tech-sidebar-body {
@@ -227,151 +434,352 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
+            -webkit-overflow-scrolling: touch;
         }
 
-        .tech-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        .point-card {
+            background: rgba(15, 25, 44, 0.66);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-left: 4px solid var(--color-blue, #00b4d8);
             border-radius: 10px;
             padding: 10px 12px;
             cursor: pointer;
             transition: all 0.2s ease;
             display: flex;
-            align-items: center;
-            gap: 10px;
+            flex-direction: column;
+            gap: 5px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
         }
 
-        .tech-card:hover {
-            background: rgba(0, 180, 216, 0.08);
-            border-color: rgba(0, 180, 216, 0.3);
+        body.light-mode .point-card {
+            background: rgba(15, 25, 44, 0.72);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .point-card:hover {
+            background: rgba(17, 32, 56, 0.84);
+            border-color: rgba(0, 180, 216, 0.55);
             transform: translateY(-1px);
         }
 
-        .tech-card.active {
-            border-color: var(--color-blue, #00b4d8);
-            background: rgba(0, 180, 216, 0.12);
+        .point-card.status-active {
+            border-left-color: #10b981;
         }
 
-        .tech-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
+        .point-card.status-completed {
+            border-left-color: #00b4d8;
+        }
+
+        .point-card.status-pending {
+            border-left-color: #f59e0b;
+        }
+
+        .point-card.status-uncoord {
+            border-left-color: #a855f7;
+        }
+
+        .point-card-top {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 13px;
-            color: #fff;
-            position: relative;
-            flex-shrink: 0;
-        }
-
-        .tech-avatar-online-dot {
-            position: absolute;
-            bottom: -1px;
-            right: -1px;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            border: 2px solid #111c30;
-        }
-
-        .tech-avatar-online-dot.online {
-            background-color: #10b981;
-        }
-
-        .tech-avatar-online-dot.offline {
-            background-color: #64748b;
-        }
-
-        .tech-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .tech-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-primary, #ffffff);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .tech-meta {
-            font-size: 11px;
-            color: var(--text-muted, #94a3b8);
-            display: flex;
+            justify-content: space-between;
             align-items: center;
             gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .point-badges {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .badge-code {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Outfit', sans-serif;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        .badge-pdt {
+            background: rgba(0, 180, 216, 0.25);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+        }
+
+        .badge-ot {
+            background: rgba(168, 85, 247, 0.25);
+            color: #e9d5ff;
+            border: 1px solid rgba(192, 132, 252, 0.5);
+        }
+
+        .badge-status {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 10px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        .point-client {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+            line-height: 1.25;
+        }
+
+        .point-address {
+            font-size: 12px;
+            font-weight: 600;
+            color: #38bdf8;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: flex-start;
+            gap: 4px;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .point-meta {
+            font-size: 11px;
+            font-weight: 500;
+            color: #e2e8f0;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .point-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
             margin-top: 2px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-mini-map {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+        }
+
+        .btn-mini-gmaps {
+            background: rgba(0, 180, 216, 0.25);
+            border-color: var(--color-blue, #00b4d8);
+            color: #7dd3fc;
+        }
+
+        .btn-mini-gmaps:hover {
+            background: var(--color-blue, #00b4d8);
+            color: #000;
+        }
+
+        .btn-mini-pin {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: rgba(245, 158, 11, 0.55);
+            color: #fde68a;
+        }
+
+        .btn-mini-pin:hover {
+            background: #f59e0b;
+            color: #000;
         }
 
         .btn-toggle-sidebar {
             position: absolute;
-            top: 15px;
-            right: 15px;
+            top: 14px;
+            right: 14px;
             z-index: 999;
-            background: var(--bg-card, #16243d);
-            border: 1px solid var(--border-color, #1e3656);
-            color: var(--text-primary, #fff);
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--color-blue, #00b4d8);
+            color: #ffffff;
             height: 38px;
             padding: 0 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
             display: flex;
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
         }
 
         /* Marker pulse animation */
         @keyframes mapPulse {
             0% { transform: scale(0.9); opacity: 0.9; }
-            100% { transform: scale(1.8); opacity: 0; }
+            100% { transform: scale(1.9); opacity: 0; }
         }
 
-        /* Custom Leaflet Popups */
+        /* Custom Leaflet Popups (Transparentes con contraste) */
         .leaflet-popup-content-wrapper {
-            background: #111c30 !important;
+            background: rgba(15, 23, 42, 0.78) !important;
+            backdrop-filter: blur(10px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
             color: #ffffff !important;
-            border: 1px solid #1e3656 !important;
+            border: 1px solid rgba(0, 180, 216, 0.45) !important;
             border-radius: 12px !important;
             padding: 0 !important;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.6) !important;
         }
 
         .leaflet-popup-content {
-            margin: 14px 16px !important;
-            line-height: 1.4 !important;
+            margin: 12px 14px !important;
+            line-height: 1.42 !important;
             font-family: 'Inter', sans-serif !important;
         }
 
         .leaflet-popup-tip {
-            background: #111c30 !important;
-            border: 1px solid #1e3656 !important;
+            background: rgba(15, 23, 42, 0.78) !important;
+            border: 1px solid rgba(0, 180, 216, 0.45) !important;
         }
 
-        /* Responsive */
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 65px;
+            left: 14px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast-msg {
+            background: rgba(22, 36, 61, 0.96);
+            border: 1px solid var(--color-blue, #00b4d8);
+            color: #fff;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+            transition: opacity 0.3s ease;
+        }
+
+        /* =========================================================
+           OPTIMIZACIÓN MÓVIL (CELULARES)
+           ========================================================= */
         @media (max-width: 768px) {
             .map-header {
-                padding: 10px 14px;
+                padding: 7px 10px;
+                gap: 6px;
             }
-            .tech-sidebar {
-                top: auto;
-                left: 10px;
-                right: 10px;
-                bottom: 10px;
-                width: auto;
-                max-height: 50vh;
+            .map-icon {
+                width: 30px;
+                height: 30px;
+                font-size: 15px;
+                border-radius: 8px;
             }
-            .tech-sidebar.collapsed {
-                transform: translateY(calc(100% + 20px));
+            .map-title {
+                font-size: 14px;
+                gap: 6px;
             }
             .map-subtitle {
                 display: none;
+            }
+            .map-controls-bar {
+                width: 100%;
+                gap: 6px;
+                justify-content: space-between;
+            }
+            .date-nav-group {
+                flex: 1;
+                justify-content: space-between;
+            }
+            .map-date-input {
+                font-size: 11.5px;
+                max-width: 110px;
+                padding: 2px;
+            }
+            .chips-scroll-strip {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 2px;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+            .chips-scroll-strip::-webkit-scrollbar {
+                display: none;
+            }
+            .map-select-tech {
+                max-width: 135px;
+                height: 29px;
+                font-size: 11px;
+            }
+            .filter-chip {
+                padding: 4px 9px;
+                font-size: 11px;
+            }
+            .btn-action {
+                height: 30px;
+                padding: 0 9px;
+                font-size: 11.5px;
+            }
+            .btn-action .btn-text-hide-mobile {
+                display: none;
+            }
+
+            /* Selector de capas arriba a la izquierda junto al zoom en móvil */
+            .map-layer-switcher {
+                top: 10px;
+                bottom: auto;
+                left: 50px;
+                padding: 3px;
+                gap: 2px;
+            }
+            .btn-layer-opt {
+                font-size: 10.5px;
+                padding: 4px 7px;
+            }
+
+            /* Botón flotante inferior en celular para abrir/cerrar lista de puntos */
+            .btn-toggle-sidebar {
+                top: auto;
+                bottom: 12px;
+                right: 12px;
+                left: 12px;
+                justify-content: center;
+                height: 42px;
+                border-radius: 12px;
+                background: rgba(17, 28, 48, 0.95);
+                font-size: 13px;
+            }
+
+            /* Bottom Sheet deslizable en celular */
+            .tech-sidebar {
+                top: auto;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                max-height: 52vh;
+                border-radius: 16px 16px 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+            }
+            .tech-sidebar.collapsed {
+                transform: translateY(calc(100% + 20px));
             }
         }
     </style>
@@ -384,541 +792,1621 @@
             <div class="map-icon">🗺️</div>
             <div>
                 <h1 class="map-title">
-                    Mapa de Técnicos
-                    <span style="font-size: 11px; font-weight: 700; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 2px 8px; border-radius: 12px; margin-left: 6px;">
-                        🚧 En Desarrollo
+                    <span>Mapa La Rioja</span>
+                    <span id="badgeDayCount" style="font-size: 11px; font-weight: 700; background: rgba(0, 180, 216, 0.18); color: #38bdf8; border: 1px solid rgba(0, 180, 216, 0.4); padding: 2px 8px; border-radius: 12px;">
+                        0 puntos
                     </span>
                 </h1>
-                <p class="map-subtitle">Módulo de monitoreo satelital en preparación</p>
-            </div>
-        </div>
-    </header>
-
-    <!-- Pantalla informativa de "En Construcción" (0 consumo de recursos) -->
-    <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px;">
-        <div style="background: var(--bg-card, #16243d); border: 1px solid var(--border-color, #1e3656); border-radius: 16px; padding: 40px 30px; max-width: 540px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
-            <div style="width: 76px; height: 76px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 2px solid rgba(245, 158, 11, 0.4); color: #fbbf24; font-size: 34px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 20px;">
-                🚧
-            </div>
-            <h2 style="margin: 0 0 10px 0; font-size: 22px; font-family: 'Outfit', sans-serif; color: #ffffff;">
-                Estamos Trabajando en este Módulo
-            </h2>
-            <div style="display: inline-block; background: rgba(245, 158, 11, 0.18); color: #fbbf24; font-size: 11px; font-weight: 700; padding: 4px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 18px; border: 1px solid rgba(245, 158, 11, 0.35);">
-                Próximamente
-            </div>
-            <p style="color: var(--text-secondary, #94a3b8); font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
-                El <strong>Mapa de Técnicos y Geolocalización</strong> está pausado temporalmente para optimizar al máximo la velocidad del sistema. Estará disponible en una próxima etapa.
-            </p>
-            <div style="background: rgba(0, 180, 216, 0.08); border: 1px dashed rgba(0, 180, 216, 0.3); border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #38bdf8;">
-                ⚡ <em>Mapas, scripts pesados y solicitudes de red desactivadas para máximo rendimiento.</em>
-            </div>
-        </div>
-    </div>
-
-    <!-- 
-    ========================================================================
-    CÓDIGO ORIGINAL DEL MAPA PAUSADO TEMPORALMENTE (Listo para reactivar)
-    ========================================================================
-    <!-- Header original comentado -->
-    <header class="map-header" style="display: none;">
-        <div class="map-title-box">
-            <div class="map-icon">🗺️</div>
-            <div>
-                <h1 class="map-title">
-                    Ubicación en Tiempo Real
-                    <span id="badgeActiveCount" style="font-size: 12px; font-weight: 700; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; border-radius: 12px;">
-                        0 activos
-                    </span>
-                </h1>
-                <p class="map-subtitle">Monitoreo GPS en vivo de colaboradores en ruta y en servicio</p>
+                <p class="map-subtitle" id="mapDaySubtitle">Exclusivo Provincia de La Rioja • Planillas PDT y Órdenes OT</p>
             </div>
         </div>
 
-        <div class="map-actions">
-            <!-- Chips de filtro -->
-            <div style="display: flex; gap: 6px; align-items: center; margin-right: 6px;">
-                <button class="filter-chip active" id="chipFilterAll" onclick="setTechFilter('all')">Todos (<span id="cntAll">0</span>)</button>
-                <button class="filter-chip" id="chipFilterOnline" onclick="setTechFilter('online')">🟢 En Servicio (<span id="cntOnline">0</span>)</button>
-                <button class="filter-chip" id="chipFilterOffline" onclick="setTechFilter('offline')">⚪ Fuera de Turno (<span id="cntOffline">0</span>)</button>
+        <div class="map-controls-bar">
+            <!-- Selector de fecha con navegación por día y modos rápidos -->
+            <div class="date-nav-group" title="Seleccionar fecha de servicios">
+                <button type="button" class="btn-date-step" onclick="stepMapDate(-1)" title="Día anterior">◀</button>
+                <input type="date" id="mapDatePicker" class="map-date-input" onchange="onMapDateChange(this.value)">
+                <button type="button" class="btn-date-step" onclick="stepMapDate(1)" title="Día siguiente">▶</button>
+                <button type="button" class="btn-date-today" id="btnModeToday" onclick="setMapDateToday()" title="Ver puntos de Hoy">Hoy</button>
+                <button type="button" class="btn-date-today" id="btnModeWeek" onclick="setMapWeekMode()" title="Ver todos los puntos de los últimos 7 días">7 Días</button>
             </div>
 
-            <button class="btn-action btn-action-outline" id="btnCenterAll" onclick="centerMapOnAll()" title="Centrar mapa en todos los colaboradores">
-                <span>📍</span> Centrar
-            </button>
+            <div style="display: flex; gap: 5px; align-items: center;">
+                <button class="btn-action btn-action-outline" id="btnCenterAll" onclick="centerMapOnAll()" title="Encuadrar puntos en pantalla">
+                    <span>📍</span> <span class="btn-text-hide-mobile">Centrar</span>
+                </button>
+                <button class="btn-action btn-action-outline" id="btnFullscreenMap" onclick="toggleMapFullscreen()" title="Activar o salir de Pantalla Grande">
+                    <span id="fullscreenIcon">⛶</span> <span id="fullscreenLabel" class="btn-text-hide-mobile">Pantalla Grande</span>
+                </button>
+                <button class="btn-action btn-action-primary" id="btnRefreshTechMap" onclick="refreshMapData(true)" title="Sincronizar Planillas, Órdenes y Clientes">
+                    <span id="refreshIcon">🔄</span> <span class="btn-text-hide-mobile">Actualizar</span>
+                </button>
+            </div>
 
-            <button class="btn-action btn-action-primary" id="btnRefreshTechMap" onclick="refreshTechMap()">
-                <span id="refreshIcon">🔄</span> Actualizar
-            </button>
+            <!-- Tira de filtros deslizable en celular -->
+            <div class="chips-scroll-strip">
+                <button class="filter-chip active" id="chipFilterAll" onclick="setPointFilter('all')">Todos (<span id="cntAll">0</span>)</button>
+                <button class="filter-chip" id="chipFilterPdt" onclick="setPointFilter('pdt')">📋 Planillas (<span id="cntPdt">0</span>)</button>
+                <button class="filter-chip" id="chipFilterOt" onclick="setPointFilter('ot')">🛠️ Órdenes (<span id="cntOt">0</span>)</button>
+                <button class="filter-chip" id="chipFilterUncoord" onclick="setPointFilter('uncoord')">⏳ Sin Coordinar (<span id="cntUncoord">0</span>)</button>
+                <button class="filter-chip" id="chipFilterActive" onclick="setPointFilter('active')">🟢 Activos (<span id="cntActive">0</span>)</button>
+
+                <!-- Filtro por técnico -->
+                <select id="mapTechFilter" class="map-select-tech" onchange="renderDayPoints()">
+                    <option value="">👥 Todos los Técnicos</option>
+                </select>
+            </div>
         </div>
     </header>
 
     <!-- Área interactiva del mapa -->
     <main class="map-wrapper">
+        <!-- Banner de modo fijar pin manualmente -->
+        <div id="pinPlacementBanner" class="pin-placement-banner">
+            <div>
+                <div style="font-weight: 700; color: #fbbf24; margin-bottom: 2px;">📌 Tocá el mapa donde queda el domicilio</div>
+                <div id="pinPlacementTargetText" style="font-size: 11.5px; color: #e2e8f0;">Hacé clic sobre el punto exacto para guardar su ubicación.</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-action btn-action-outline" onclick="promptPasteCoordsForActivePin()" style="height: 28px; font-size: 11px; border-color: #38bdf8; color: #38bdf8;">
+                    📋 Pegar Link
+                </button>
+                <button type="button" class="btn-action btn-action-outline" onclick="cancelManualPinPlacement()" style="height: 28px; font-size: 11px; border-color: #ef4444; color: #f87171;">
+                    ✕ Cancelar
+                </button>
+            </div>
+        </div>
+
         <div id="techMap"></div>
 
-        <!-- Botón para alternar sidebar si está oculta -->
+        <!-- Selector de vista de mapa y encuadre rápido La Rioja -->
+        <div class="map-layer-switcher">
+            <button type="button" class="btn-layer-opt active" id="btnLayerStreets" onclick="switchBaseMapLayer('streets')">🗺️ Calles</button>
+            <button type="button" class="btn-layer-opt" id="btnLayerSat" onclick="switchBaseMapLayer('satellite')">🛰️ Satélite</button>
+            <button type="button" class="btn-layer-opt zone-btn" onclick="focusLaRiojaProvincia()" title="Ver el cuadrado completo de La Rioja">🗺️ Vista General</button>
+            <button type="button" class="btn-layer-opt zone-btn" id="btnFloatingFullscreen" onclick="toggleMapFullscreen()" title="Pantalla Grande">⛶</button>
+        </div>
+
+        <!-- Botón para alternar sidebar / bottom sheet -->
         <button class="btn-toggle-sidebar" id="btnToggleSidebar" onclick="toggleTechSidebar()">
-            <span>👥</span> <span id="btnSidebarLabel">Ver Técnicos</span>
+            <span>📋</span> <span id="btnSidebarLabel">Ver Puntos del Día (<span id="btnSidebarCount">0</span>)</span>
         </button>
 
-        <!-- Sidebar flotante con la lista de colaboradores -->
+        <!-- Sidebar flotante (Escritorio) / Bottom Sheet (Celular) -->
         <aside class="tech-sidebar" id="techSidebar">
-            <div class="tech-sidebar-header">
+            <div class="tech-sidebar-header" onclick="if(window.innerWidth <= 768) toggleTechSidebar(true);">
                 <h3 class="tech-sidebar-title">
-                    <span>👥</span> Colaboradores (<span id="collabTotalCount">0</span>)
+                    <span>📍</span> <span id="sidebarDateTitle">Puntos del Día</span> (<span id="pointsTotalCount">0</span>)
                 </h3>
-                <button onclick="toggleTechSidebar()" style="background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer;">✕</button>
+                <button type="button" onclick="event.stopPropagation(); toggleTechSidebar(true);" style="background: rgba(255,255,255,0.08); border: none; color: var(--text-primary, #fff); width: 28px; height: 28px; border-radius: 6px; font-size: 14px; cursor: pointer;" title="Minimizar lista para ver mapa completo">✕</button>
             </div>
-            <div class="tech-sidebar-body" id="techListContainer">
-                <div style="text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 13px;">
-                    Cargando ubicaciones...
+            <div class="tech-sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Buscar cliente, calle, PDT, OT o técnico..." oninput="renderDayPoints()">
+            </div>
+            <div class="tech-sidebar-body" id="pointsListContainer">
+                <div style="text-align: center; color: var(--text-muted); padding: 25px 10px; font-size: 13px;">
+                    Cargando puntos de La Rioja...
                 </div>
             </div>
         </aside>
     </main>
 
+    <div id="toastContainer" class="toast-container"></div>
+
     <!-- LÓGICA DE APLICACIÓN -->
     <script>
-        // 1. CONFIGURACIÓN FIREBASE
+        // 1. CONFIGURACIÓN FIREBASE (IDÉNTICA A PLANILLAS DE TRABAJO)
         const firebaseConfig = {
             apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
             authDomain: "electrofriov2.firebaseapp.com",
             projectId: "electrofriov2",
             storageBucket: "electrofriov2.firebasestorage.app",
             messagingSenderId: "905702352769",
-            appId: "1:905702352769:web:32454687d6e6abfa189c2b"
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
         };
 
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
         const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
-        // 2. ESTADO GLOBAL
+        // Sincronización de tema claro / oscuro
+        function applyTheme(theme) {
+            if (theme === 'light') document.body.classList.add('light-mode');
+            else document.body.classList.remove('light-mode');
+        }
+        applyTheme(localStorage.getItem('electrofrio_theme') || 'dark');
+
+        // 2. LÍMITES GEOGRÁFICOS DEL CUADRADO DE LA RIOJA (VILLA SANAGASTA / EL CANTADERO / EL ESTANQUE / RUTA 38 SUR)
+        const DEFAULT_CENTER = [-29.4131, -66.8558]; // Ciudad de La Rioja (Capital)
+        const DEFAULT_CAPITAL_ZOOM = 13;
+
+        // Cuadrado exacto de La Rioja Capital y Gran La Rioja (idéntico a la captura de referencia)
+        const LA_RIOJA_SW = [-29.59, -67.10]; // Suroeste: Ruta 38/25 Sur, Los Colorados, Las Padercitas, Villa Sanagasta
+        const LA_RIOJA_NE = [-29.21, -66.58]; // Noreste: El Cantadero, La Calera, Puerto Alegre, Ruta 5 El Estanque
+        const LA_RIOJA_BOUNDS = L.latLngBounds(LA_RIOJA_SW, LA_RIOJA_NE);
+
+        function isInsideLaRioja(lat, lng) {
+            return !isNaN(lat) && !isNaN(lng) &&
+                   lat >= -31.96 && lat <= -27.68 &&
+                   lng >= -69.68 && lng <= -65.38;
+        }
+
+        // 3. ESTADO GLOBAL
         let mapInstance = null;
-        let mapMarkers = {}; // uid -> L.Marker
+        let currentTileLayer = null;
+        let mapLayers = {};
+        let mapMarkers = {}; // pointId -> L.Marker
+        let planillasList = [];
+        let ordenesList = [];
+        let clientesList = [];
         let colaboradoresList = [];
-        let fichajesList = [];
-        let currentFilter = 'all';
-        const DEFAULT_CENTER = [-29.4131, -66.8558]; // La Rioja, Argentina
-        const DEFAULT_ZOOM = 13;
+        let geocodeCache = {};
+        let currentDayPoints = [];
+        let currentFilter = 'all'; // 'all' | 'pdt' | 'ot' | 'active'
+        let selectedDateISO = getLocalISODate();
+        let isWeekMode = false;
+        let hasAutoSelectedInitialDate = false;
+        let activePinPlacementPoint = null;
+        let geocodeQueueRunning = false;
+        let isMapFullscreen = false;
 
-        // 3. INICIALIZACIÓN DEL MAPA LEAFLET
+        function showToast(msg) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = 'toast-msg';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        // 4. UTILIDADES DE FECHA
+        function getLocalISODate(d) {
+            const date = d || new Date();
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function normalizeDateToISO(dStr) {
+            if (!dStr || typeof dStr !== 'string') return '';
+            const clean = dStr.trim();
+            if (!clean) return '';
+            if (clean.toLowerCase() === 'hoy') return getLocalISODate();
+
+            if (clean.includes('/')) {
+                const parts = clean.split('/');
+                if (parts.length === 3) {
+                    const dd = parts[0].padStart(2, '0');
+                    const mm = parts[1].padStart(2, '0');
+                    const yyyy = parts[2].length === 2 ? `20${parts[2]}` : parts[2];
+                    return `${yyyy}-${mm}-${dd}`;
+                }
+            }
+            if (clean.includes('-')) {
+                const parts = clean.split('-');
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+                    } else {
+                        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                    }
+                }
+            }
+            return '';
+        }
+
+        function formatISOToAR(isoStr) {
+            if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+            const [y, m, d] = isoStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getDayLabel(isoStr) {
+            const todayISO = getLocalISODate();
+            const ar = formatISOToAR(isoStr);
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return ar;
+            const dateObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const dayName = days[dateObj.getDay()] || '';
+            if (isoStr === todayISO) return `Hoy (${dayName} ${ar})`;
+            return `${dayName} ${ar}`;
+        }
+
+        // 5. INICIALIZACIÓN DEL MAPA LEAFLET (BLOQUEADO AL CUADRADO DE LA RIOJA)
+        function updateProvinceMinZoom() {
+            if (!mapInstance) return;
+            // Bloquear el minZoom exactamente al cuadrado de La Rioja (Villa Sanagasta - El Cantadero - El Estanque - Ruta 38 Sur)
+            const fittedZoom = mapInstance.getBoundsZoom(LA_RIOJA_BOUNDS, true);
+            const strictMinZoom = Math.max(11, fittedZoom);
+            mapInstance.setMinZoom(strictMinZoom);
+            if (mapInstance.getZoom() < strictMinZoom) {
+                mapInstance.setZoom(strictMinZoom);
+            }
+        }
+
         function initLeafletMap() {
             if (mapInstance) return;
 
             mapInstance = L.map('techMap', {
                 center: DEFAULT_CENTER,
-                zoom: DEFAULT_ZOOM,
+                zoom: DEFAULT_CAPITAL_ZOOM,
+                minZoom: 11,
+                maxZoom: 20,
+                maxBounds: LA_RIOJA_BOUNDS,
+                maxBoundsViscosity: 1.0, // Borde 100% sólido en el cuadrado de La Rioja
+                bounceAtZoomLimits: false,
                 zoomControl: true,
-                preferCanvas: true,        // Aceleración por Canvas (evita sobrecargar el DOM y la GPU)
-                updateWhenIdle: true,      // Carga cuadrantes al soltar para evitar tirones de lag
+                preferCanvas: true,
+                updateWhenIdle: true,
                 updateWhenZooming: false,
-                wheelDebounceTime: 60      // Suaviza el zoom de la rueda del mouse
+                wheelDebounceTime: 60
             });
 
-            // Servidores CDN de alta velocidad de CartoDB (mucho más rápidos en Sudamérica que OSM estándar)
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                maxZoom: 19,
-                subdomains: 'abcd',
-                attribution: '&copy; OpenStreetMap &copy; CARTO'
-            }).addTo(mapInstance);
+            // Capas limitadas al cuadrado de La Rioja para máxima velocidad en celular
+            mapLayers.streets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                minZoom: 11,
+                maxZoom: 20,
+                bounds: LA_RIOJA_BOUNDS,
+                attribution: '&copy; Google Maps • La Rioja'
+            });
 
-            // Ajustar tamaño tras render inicial
+            mapLayers.satellite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                minZoom: 11,
+                maxZoom: 20,
+                bounds: LA_RIOJA_BOUNDS,
+                attribution: '&copy; Google Satellite • La Rioja'
+            });
+
+            currentTileLayer = mapLayers.streets;
+            currentTileLayer.addTo(mapInstance);
+
+            // Click en el mapa para fijar pin manualmente (solo dentro de La Rioja)
+            mapInstance.on('click', (e) => {
+                if (!activePinPlacementPoint) return;
+                const { lat, lng } = e.latlng;
+                if (!isInsideLaRioja(lat, lng)) {
+                    showToast("⚠️ El punto debe estar dentro de La Rioja");
+                    return;
+                }
+                saveManualCoordinatesForPoint(activePinPlacementPoint, lat, lng);
+            });
+
+            // En celulares, iniciar con el panel minimizado para ver todo el mapa limpio de entrada
+            if (window.innerWidth <= 768) {
+                document.getElementById('techSidebar')?.classList.add('collapsed');
+            }
+
             setTimeout(() => {
                 mapInstance.invalidateSize();
+                updateProvinceMinZoom();
             }, 250);
 
             window.addEventListener('resize', () => {
-                if (mapInstance) mapInstance.invalidateSize();
+                if (mapInstance) {
+                    mapInstance.invalidateSize();
+                    updateProvinceMinZoom();
+                }
             });
         }
 
-        // 4. VERIFICACIÓN DE ESTADO EN SERVICIO / FUERA DE TURNO (CERO LECTURAS FIRESTORE)
-        function loadLocalFichajes() {
-            try {
-                const cached = localStorage.getItem('electrofrio_fichajes');
-                if (cached) {
-                    fichajesList = JSON.parse(cached);
+        window.focusLaRiojaCapital = function() {
+            if (!mapInstance) return;
+            mapInstance.setView(DEFAULT_CENTER, DEFAULT_CAPITAL_ZOOM, { animate: true });
+        };
+
+        window.focusLaRiojaProvincia = function() {
+            if (!mapInstance) return;
+            mapInstance.fitBounds(LA_RIOJA_BOUNDS, { animate: true });
+        };
+
+        // Botón de Pantalla Grande (Expande el módulo a pantalla completa en PC y Celular)
+        function updateFullscreenButtonsUI() {
+            const btnTop = document.getElementById('btnFullscreenMap');
+            const iconTop = document.getElementById('fullscreenIcon');
+            const labelTop = document.getElementById('fullscreenLabel');
+            const btnFloat = document.getElementById('btnFloatingFullscreen');
+
+            if (iconTop) iconTop.textContent = isMapFullscreen ? '🗗' : '⛶';
+            if (labelTop) labelTop.textContent = isMapFullscreen ? 'Salir Pantalla Grande' : 'Pantalla Grande';
+            if (btnTop) {
+                btnTop.style.borderColor = isMapFullscreen ? '#fbbf24' : '';
+                btnTop.style.color = isMapFullscreen ? '#fbbf24' : '';
+            }
+            if (btnFloat) {
+                btnFloat.textContent = isMapFullscreen ? '🗗 Salir' : '⛶';
+                btnFloat.style.color = isMapFullscreen ? '#fbbf24' : '#38bdf8';
+            }
+        }
+
+        window.toggleMapFullscreen = function(forceState) {
+            isMapFullscreen = typeof forceState === 'boolean' ? forceState : !isMapFullscreen;
+            updateFullscreenButtonsUI();
+
+            // 1. Notificar al contenedor padre (index.html) para que expanda el iframe a toda la ventana
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'MAP_FULLSCREEN_TOGGLE',
+                    isFullscreen: isMapFullscreen
+                }, '*');
+            } else {
+                // Si se abrió mapa.html directamente fuera del iframe
+                if (isMapFullscreen && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else if (!isMapFullscreen && document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
                 }
-            } catch(e) {
-                console.warn("Error leyendo fichajes locales:", e);
+            }
+
+            setTimeout(() => {
+                if (mapInstance) {
+                    mapInstance.invalidateSize();
+                    updateProvinceMinZoom();
+                }
+            }, 180);
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isMapFullscreen) {
+                toggleMapFullscreen(false);
+            }
+        });
+
+        window.switchBaseMapLayer = function(layerKey) {
+            if (!mapInstance || !mapLayers[layerKey]) return;
+            if (currentTileLayer) {
+                mapInstance.removeLayer(currentTileLayer);
+            }
+            currentTileLayer = mapLayers[layerKey];
+            currentTileLayer.addTo(mapInstance);
+
+            document.querySelectorAll('.btn-layer-opt').forEach(b => b.classList.remove('active'));
+            if (layerKey === 'streets') document.getElementById('btnLayerStreets')?.classList.add('active');
+            if (layerKey === 'satellite') document.getElementById('btnLayerSat')?.classList.add('active');
+        };
+
+        // 6. HELPER GOOGLE MAPS Y EXTRACCIÓN DE COORDENADAS (VALIDADAS EN LA RIOJA)
+        function getClientDirectMapsString(address, client) {
+            if (!client || typeof client !== 'object') return '';
+            const addrClean = (address || '').trim();
+            if (client.addressMapsLinks && addrClean && client.addressMapsLinks[addrClean]) {
+                return client.addressMapsLinks[addrClean];
+            }
+            if (client.addressMapsLinks && addrClean) {
+                const matchingKey = Object.keys(client.addressMapsLinks).find(
+                    k => k.trim().toLowerCase() === addrClean.toLowerCase()
+                );
+                if (matchingKey && client.addressMapsLinks[matchingKey]) {
+                    return client.addressMapsLinks[matchingKey];
+                }
+            }
+            if (Array.isArray(client.addresses) && Array.isArray(client.addressesMaps)) {
+                const idx = client.addresses.findIndex(a => (a || '').trim().toLowerCase() === addrClean.toLowerCase());
+                if (idx !== -1 && client.addressesMaps[idx]) {
+                    return client.addressesMaps[idx];
+                }
+                if (idx === -1 && client.addressesMaps[0]) {
+                    return client.addressesMaps[0];
+                }
+            }
+            if (client.mapsUrl) {
+                return client.mapsUrl;
+            }
+            return '';
+        }
+
+        function getGoogleMapsUrl(address, clientOrMapsUrl) {
+            let directUrl = '';
+            if (typeof clientOrMapsUrl === 'string' && clientOrMapsUrl.trim()) {
+                directUrl = clientOrMapsUrl.trim();
+            } else if (clientOrMapsUrl && typeof clientOrMapsUrl === 'object') {
+                directUrl = getClientDirectMapsString(address, clientOrMapsUrl);
+            }
+
+            function normalizeMapTarget(target) {
+                if (!target) return '';
+                let str = target.trim();
+                if (/^https?:\/\//i.test(str)) return str;
+                if (/^(www\.)?(maps\.google|maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps)/i.test(str)) {
+                    return 'https://' + str.replace(/^www\./, '');
+                }
+                if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(str)) {
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(str.replace(/\s+/g, ''))}`;
+                }
+                if (str && str.toLowerCase() !== 'sin especificar' && str.toLowerCase() !== 'sin domicilio') {
+                    const hasCity = /la rioja|argentina/i.test(str);
+                    const query = hasCity ? str : `${str}, La Rioja, Argentina`;
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+                }
+                return '';
+            }
+
+            if (directUrl) {
+                const res = normalizeMapTarget(directUrl);
+                if (res) return res;
+            }
+            if (address) {
+                const res = normalizeMapTarget(address);
+                if (res) return res;
+            }
+            return '';
+        }
+
+        function extractCoordsFromText(raw) {
+            if (!raw || typeof raw !== 'string') return null;
+            let str = raw.trim();
+            if (!str) return null;
+
+            try {
+                str = decodeURIComponent(str);
+            } catch (e) {}
+
+            // 1. Coordenadas directas: "-29.4131, -66.8558"
+            const directMatch = str.match(/^\s*(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})\s*$/);
+            if (directMatch) {
+                const lat = parseFloat(directMatch[1]);
+                const lng = parseFloat(directMatch[2]);
+                if (isInsideLaRioja(lat, lng)) return { lat, lng, source: 'maps_exact' };
+            }
+
+            // 2. Formato Google Maps Pin exacto: !3d-29.4131!4d-66.8558
+            const bangMatch = str.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+            if (bangMatch) {
+                const lat = parseFloat(bangMatch[1]);
+                const lng = parseFloat(bangMatch[2]);
+                if (isInsideLaRioja(lat, lng)) return { lat, lng, source: 'maps_exact' };
+            }
+
+            // 3. Formato Google Maps URL @-29.4131,-66.8558
+            const atMatch = str.match(/@(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+            if (atMatch) {
+                const lat = parseFloat(atMatch[1]);
+                const lng = parseFloat(atMatch[2]);
+                if (isInsideLaRioja(lat, lng)) return { lat, lng, source: 'maps_exact' };
+            }
+
+            // 4. Parámetros query/q/ll/destination/center: ?q=-29.4131,-66.8558
+            const queryMatch = str.match(/[?&](?:q|query|ll|destination|center|sll|daddr)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/i);
+            if (queryMatch) {
+                const lat = parseFloat(queryMatch[1]);
+                const lng = parseFloat(queryMatch[2]);
+                if (isInsideLaRioja(lat, lng)) return { lat, lng, source: 'maps_exact' };
+            }
+
+            // 5. Coordenadas dentro de un texto en La Rioja
+            const inlineMatch = str.match(/(-2[789]\.\d{3,}|-3[01]\.\d{3,})\s*,\s*(-6[56789]\.\d{3,})/);
+            if (inlineMatch) {
+                const lat = parseFloat(inlineMatch[1]);
+                const lng = parseFloat(inlineMatch[2]);
+                if (isInsideLaRioja(lat, lng)) return { lat, lng, source: 'maps_exact' };
+            }
+
+            return null;
+        }
+
+        // 7. CACHÉ Y GEOCODIFICACIÓN ACOTADA ESTRICTAMENTE A LA RIOJA
+        function loadGeocodeCache() {
+            try {
+                geocodeCache = JSON.parse(localStorage.getItem('electrofrio_geocode_cache') || '{}');
+            } catch (e) {
+                geocodeCache = {};
             }
         }
 
-        function isCollabOnline(collabName) {
-            if (!collabName) return false;
-            if (!Array.isArray(fichajesList) || fichajesList.length === 0) {
-                loadLocalFichajes();
-            }
-
-            const now = new Date();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const dd = String(now.getDate()).padStart(2, '0');
-            const todayISO = `${yyyy}-${mm}-${dd}`;
-            const todayAR = `${dd}/${mm}/${yyyy}`;
-
-            const myTodayFichajes = fichajesList
-                .filter(f => {
-                    const isToday = f.date === todayISO || f.date === todayAR || f.date === 'Hoy';
-                    const isNameMatch = f.name && f.name.trim().toLowerCase() === (collabName || '').trim().toLowerCase();
-                    return isToday && isNameMatch;
-                })
-                .sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
-
-            if (myTodayFichajes.length === 0) return false;
-            const latest = myTodayFichajes[myTodayFichajes.length - 1];
-            return latest.type === 'Entrada';
+        function saveGeocodeCache() {
+            try {
+                localStorage.setItem('electrofrio_geocode_cache', JSON.stringify(geocodeCache));
+            } catch (e) {}
         }
 
-        // 5. OBTENER COLOR ÚNICO SEGÚN NOMBRE
-        function getTechnicianColor(name) {
+        function getAddressCacheKey(address, clientName = '') {
+            const cleanAddr = (address || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            if (!cleanAddr || cleanAddr === 'sin especificar' || cleanAddr === 'sin domicilio') {
+                return clientName ? `client:${clientName.trim().toLowerCase()}` : '';
+            }
+            return `addr:${cleanAddr}`;
+        }
+
+        function getFallbackLaRiojaCoords(seedStr, index = 0) {
             let hash = 0;
-            for (let i = 0; i < (name || '').length; i++) {
-                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            const s = (seedStr || `pt-${index}`);
+            for (let i = 0; i < s.length; i++) {
+                hash = s.charCodeAt(i) + ((hash << 5) - hash);
             }
-            const colors = ['#00b4d8', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#6366f1'];
-            return colors[Math.abs(hash) % colors.length];
+            const angle = ((Math.abs(hash) % 360) + index * 47) * (Math.PI / 180);
+            const radius = 0.004 + ((Math.abs(hash) % 10) * 0.0012);
+            return {
+                lat: DEFAULT_CENTER[0] + radius * Math.sin(angle),
+                lng: DEFAULT_CENTER[1] + radius * Math.cos(angle),
+                source: 'approx',
+                isApprox: true,
+                label: '📌 Posición Aproximada en La Rioja (Arrastrá el pin)'
+            };
         }
 
-        function getInitials(name) {
-            if (!name) return 'TC';
-            return name.split(' ')
-                .filter(Boolean)
-                .map(n => n[0])
-                .join('')
-                .substring(0, 2)
-                .toUpperCase();
+        function resolvePointCoordinates(point, index = 0) {
+            if (point.rawLocation && isInsideLaRioja(Number(point.rawLocation.lat), Number(point.rawLocation.lng))) {
+                return {
+                    lat: Number(point.rawLocation.lat),
+                    lng: Number(point.rawLocation.lng),
+                    source: 'gps_exact',
+                    label: '📍 Coordenadas GPS'
+                };
+            }
+
+            const fromMapsLink = extractCoordsFromText(point.mapsRawLink);
+            if (fromMapsLink) {
+                return { ...fromMapsLink, label: '🗺️ Coordenadas de Maps' };
+            }
+
+            const fromAddress = extractCoordsFromText(point.address);
+            if (fromAddress) {
+                return { ...fromAddress, label: '📍 Coordenadas en Domicilio' };
+            }
+
+            const cacheKey = getAddressCacheKey(point.address, point.clientName);
+            if (cacheKey && geocodeCache[cacheKey]) {
+                const cached = geocodeCache[cacheKey];
+                if (cached && isInsideLaRioja(Number(cached.lat), Number(cached.lng))) {
+                    return {
+                        lat: Number(cached.lat),
+                        lng: Number(cached.lng),
+                        source: cached.source || 'geocoded',
+                        label: cached.source === 'manual_pin' ? '📌 Pin Fijado en Mapa' : '🗺️ Calle Ubicada en La Rioja'
+                    };
+                }
+            }
+
+            return getFallbackLaRiojaCoords(`${point.clientName}-${point.address}`, index);
         }
 
-        // Formato relativo de tiempo
-        function formatRelativeTime(timestamp) {
-            if (!timestamp) return 'Sin fecha';
-            const diffMs = Date.now() - timestamp;
-            const diffMin = Math.floor(diffMs / 60000);
-            if (diffMin < 1) return 'Recién';
-            if (diffMin < 60) return `hace ${diffMin} min`;
-            const diffHours = Math.floor(diffMin / 60);
-            if (diffHours < 24) return `hace ${diffHours} h`;
-            return `hace ${Math.floor(diffHours / 24)} d`;
+        function cleanAddressForNominatim(addr) {
+            if (!addr) return '';
+            return addr
+                .replace(/https?:\/\/\S+/gi, ' ')
+                .replace(/\([^)]*\)/g, ' ')
+                .replace(/\[[^\]]*\]/g, ' ')
+                .replace(/\bB°\s*/gi, 'Barrio ')
+                .replace(/\bBº\s*/gi, 'Barrio ')
+                .replace(/\bBo\.\s*/gi, 'Barrio ')
+                .replace(/\bAv\.\s*/gi, 'Avenida ')
+                .replace(/\bPje\.\s*/gi, 'Pasaje ')
+                .replace(/\bDto\.?\s*\w+/gi, ' ')
+                .replace(/\bDepto\.?\s*\w+/gi, ' ')
+                .replace(/\bPiso\s*\w+/gi, ' ')
+                .replace(/\bLocal\s*\w+/gi, ' ')
+                .replace(/\bCasa\s*\w+/gi, ' ')
+                .replace(/\bMza\.?\s*\w+/gi, ' ')
+                .replace(/\bLote\s*\w+/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
         }
 
-        // 6. ACTUALIZAR MARCADORES EN EL MAPA
-        function renderMarkers() {
+        async function processGeocodeQueue() {
+            if (geocodeQueueRunning) return;
+            const pendingPoints = currentDayPoints.filter(p => {
+                if (p.coords && !p.coords.isApprox) return false;
+                const addr = (p.address || '').trim();
+                if (!addr || addr.toLowerCase() === 'sin especificar' || addr.toLowerCase() === 'sin domicilio' || addr.toLowerCase() === 'ubicación gps') return false;
+                const key = getAddressCacheKey(addr, p.clientName);
+                if (!key || geocodeCache[key] !== undefined) return false;
+                return true;
+            });
+
+            if (pendingPoints.length === 0) return;
+            geocodeQueueRunning = true;
+
+            // Viewbox acotado exclusivamente a la Provincia de La Rioja (bounded=1)
+            const viewboxParam = `${LA_RIOJA_SW[1]},${LA_RIOJA_NE[0]},${LA_RIOJA_NE[1]},${LA_RIOJA_SW[0]}`;
+
+            for (const pt of pendingPoints) {
+                const key = getAddressCacheKey(pt.address, pt.clientName);
+                if (!key || geocodeCache[key] !== undefined) continue;
+
+                const cleaned = cleanAddressForNominatim(pt.address);
+                if (!cleaned || cleaned.length < 3) {
+                    geocodeCache[key] = null;
+                    continue;
+                }
+
+                try {
+                    const hasCity = /la rioja/i.test(cleaned);
+                    const queryStr = hasCity ? `${cleaned}, Argentina` : `${cleaned}, La Rioja, Argentina`;
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewboxParam}&bounded=1&q=${encodeURIComponent(queryStr)}`;
+                    const resp = await fetch(url, {
+                        headers: { 'Accept-Language': 'es' }
+                    });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
+                            const lat = parseFloat(data[0].lat);
+                            const lng = parseFloat(data[0].lon);
+                            if (isInsideLaRioja(lat, lng)) {
+                                geocodeCache[key] = {
+                                    lat,
+                                    lng,
+                                    source: 'geocoded',
+                                    updatedAt: Date.now()
+                                };
+                                saveGeocodeCache();
+                                renderDayPoints(false);
+                            } else {
+                                geocodeCache[key] = null;
+                            }
+                        } else {
+                            geocodeCache[key] = null;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Aviso geocodificando dirección en La Rioja:", pt.address, err);
+                }
+
+                await new Promise(r => setTimeout(r, 450));
+            }
+
+            geocodeQueueRunning = false;
+        }
+
+        // 8. MODO FIJAR / AJUSTAR PIN MANUALMENTE EN EL MAPA
+        window.startManualPinPlacement = function(pointId) {
+            const pt = currentDayPoints.find(p => p.id === pointId);
+            if (!pt) return;
+            activePinPlacementPoint = pt;
+
+            const banner = document.getElementById('pinPlacementBanner');
+            const textEl = document.getElementById('pinPlacementTargetText');
+            if (textEl) {
+                textEl.innerHTML = `Tocá en el mapa (o arrastrá el pin) de <strong>${pt.clientName}</strong> (📍 ${pt.address || 'Sin dirección'})`;
+            }
+            if (banner) banner.classList.add('active');
+
+            const mapEl = document.getElementById('techMap');
+            if (mapEl) mapEl.style.cursor = 'crosshair';
+
+            if (window.innerWidth <= 768) {
+                toggleTechSidebar(true);
+            }
+        };
+
+        window.cancelManualPinPlacement = function() {
+            activePinPlacementPoint = null;
+            const banner = document.getElementById('pinPlacementBanner');
+            if (banner) banner.classList.remove('active');
+            const mapEl = document.getElementById('techMap');
+            if (mapEl) mapEl.style.cursor = '';
+        };
+
+        window.promptPasteCoordsForActivePin = function() {
+            if (!activePinPlacementPoint) return;
+            const pt = activePinPlacementPoint;
+            const input = prompt(
+                `Pegá el link de Google Maps (con @lat,lng) o las coordenadas de La Rioja (ej: -29.4131, -66.8558) para ${pt.clientName}:`,
+                pt.mapsRawLink || ''
+            );
+            if (!input || !input.trim()) return;
+            const coords = extractCoordsFromText(input.trim());
+            if (coords) {
+                saveManualCoordinatesForPoint(pt, coords.lat, coords.lng, input.trim());
+            } else {
+                alert("No se detectaron coordenadas válidas dentro de La Rioja en el texto pegado. Podés tocar directamente el punto sobre el mapa o arrastrar el pin.");
+            }
+        };
+
+        async function saveManualCoordinatesForPoint(pt, lat, lng, rawLinkOverride = '') {
+            if (!isInsideLaRioja(lat, lng)) {
+                showToast("⚠️ La ubicación debe estar dentro de la Provincia de La Rioja");
+                return;
+            }
+            const roundedLat = Number(lat.toFixed(6));
+            const roundedLng = Number(lng.toFixed(6));
+            const coordsStr = `${roundedLat}, ${roundedLng}`;
+
+            const cacheKey = getAddressCacheKey(pt.address, pt.clientName);
+            if (cacheKey) {
+                geocodeCache[cacheKey] = {
+                    lat: roundedLat,
+                    lng: roundedLng,
+                    source: 'manual_pin',
+                    updatedAt: Date.now()
+                };
+                saveGeocodeCache();
+            }
+
+            if (pt.clientObj && pt.clientObj.id) {
+                const cIdx = clientesList.findIndex(c => c.id === pt.clientObj.id);
+                if (cIdx > -1) {
+                    const client = clientesList[cIdx];
+                    if (!client.addressMapsLinks || typeof client.addressMapsLinks !== 'object') {
+                        client.addressMapsLinks = {};
+                    }
+                    const addrKey = (pt.address && pt.address !== 'Sin especificar') ? pt.address : (client.address || 'Principal');
+                    if (rawLinkOverride || !client.addressMapsLinks[addrKey]) {
+                        client.addressMapsLinks[addrKey] = rawLinkOverride || coordsStr;
+                    }
+                    try {
+                        localStorage.setItem('electrofrio_clients', JSON.stringify(clientesList));
+                    } catch (e) {}
+
+                    if (typeof db !== 'undefined' && db) {
+                        db.collection('clientes').doc(client.id).set({
+                            addressMapsLinks: client.addressMapsLinks
+                        }, { merge: true }).catch(err => console.warn("Aviso guardando coords en cliente:", err));
+                    }
+
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'CLIENT_UPDATED', clientId: client.id }, '*');
+                    }
+                }
+            }
+
+            cancelManualPinPlacement();
+            renderDayPoints(false);
+            showToast(`✅ Ubicación fijada en La Rioja para ${pt.clientName}`);
+        }
+
+        // 9. CARGA DE DATOS (OFFLINE-FIRST + MERGE HISTORIAL)
+        function loadAllLocalData() {
+            loadGeocodeCache();
+
+            try {
+                clientesList = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+            } catch (e) { clientesList = []; }
+
+            try {
+                colaboradoresList = JSON.parse(localStorage.getItem('electrofrio_collaborators') || '[]');
+            } catch (e) { colaboradoresList = []; }
+
+            try {
+                ordenesList = JSON.parse(localStorage.getItem('electrofrio_workorders') || '[]');
+            } catch (e) { ordenesList = []; }
+
+            try {
+                planillasList = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+            } catch (e) { planillasList = []; }
+
+            if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
+                const existingCodes = new Set(planillasList.map(p => (p.pdtCode || p.id || '').toUpperCase()));
+                const missingHistory = window.localHistoricalPlanillas.filter(
+                    h => !existingCodes.has((h.pdtCode || h.id || '').toUpperCase())
+                );
+                if (missingHistory.length > 0) {
+                    planillasList = [...planillasList, ...missingHistory];
+                }
+            }
+
+            populateTechnicianFilterDropdown();
+        }
+
+        function isDateInSelectedScope(itemDateStr, isOrder = false, orderStatus = '') {
+            const iso = normalizeDateToISO(itemDateStr);
+            if (!iso) return false;
+            if (isWeekMode) {
+                const endD = new Date(selectedDateISO + 'T23:59:59');
+                const startD = new Date(selectedDateISO + 'T00:00:00');
+                startD.setDate(startD.getDate() - 7);
+                const itemD = new Date(iso + 'T12:00:00');
+                return itemD >= startD && itemD <= endD;
+            }
+            return iso === selectedDateISO;
+        }
+
+        function populateTechnicianFilterDropdown() {
+            const sel = document.getElementById('mapTechFilter');
+            if (!sel) return;
+            const currentVal = sel.value;
+            const techNames = new Set();
+
+            colaboradoresList.forEach(c => {
+                const r = (c.role || '').toLowerCase();
+                if (c.name && r !== 'administrador' && r !== 'admin' && !c.isAdmin) {
+                    techNames.add(c.name.trim());
+                }
+            });
+
+            planillasList.forEach(p => {
+                if (p && isDateInSelectedScope(p.date, false)) {
+                    if (Array.isArray(p.technicians)) p.technicians.forEach(t => t && techNames.add(t.trim()));
+                    else if (p.completedBy) p.completedBy.split(',').forEach(t => t.trim() && techNames.add(t.trim()));
+                }
+            });
+            ordenesList.forEach(o => {
+                if (o && isDateInSelectedScope(o.date, true, o.status)) {
+                    if (Array.isArray(o.assignees)) o.assignees.forEach(t => t && t !== 'Sin Asignar' && techNames.add(t.trim()));
+                    else if (o.assignee && o.assignee !== 'Sin Asignar') techNames.add(o.assignee.trim());
+                }
+            });
+
+            sel.innerHTML = '<option value="">👥 Todos los Técnicos</option>';
+            Array.from(techNames).sort().forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = `👷 ${name}`;
+                sel.appendChild(opt);
+            });
+
+            if (currentVal && techNames.has(currentVal)) {
+                sel.value = currentVal;
+            }
+        }
+
+        function findClientObject(clientId, clientName) {
+            const cId = (clientId || '').trim();
+            const cName = (clientName || '').trim().toLowerCase();
+            if (!cId && !cName) return null;
+            return clientesList.find(c =>
+                (cId && (c.id === cId || (c.clientCode && c.clientCode.toLowerCase() === cId.toLowerCase()))) ||
+                (cName && c.name && c.name.trim().toLowerCase() === cName)
+            ) || null;
+        }
+
+        function getPdtDisplayCode(p) {
+            if (!p) return '';
+            if (p.status === 'Borrador') {
+                const base = p.originalPdtCode || (p.pdtCode && p.pdtCode !== 'Borrador' ? p.pdtCode : '');
+                return base ? `${base} (Borrador)` : 'PDT Borrador';
+            }
+            if (p.pdtCode && p.pdtCode !== 'Borrador') return p.pdtCode;
+            if (p.originalPdtCode) return p.originalPdtCode;
+            if (typeof p.id === 'string' && p.id.startsWith('PDT-')) return p.id;
+            return 'PDT';
+        }
+
+        // 10. CONSTRUCCIÓN DE PUNTOS DEL DÍA (PLANILLAS + ÓRDENES + SIN COORDINAR)
+        function isOrderUncoordinated(o) {
+            if (!o || o.status === 'Completado') return false;
+            if (o.status === 'Sin Coordinar') return true;
+            const d = (o.date || '').trim();
+            if (!d || d === 'Sin Asignar' || d === 'Pendiente') return true;
+            return false;
+        }
+
+        function buildDayPoints() {
+            const dayPlanillas = planillasList.filter(p => p && isDateInSelectedScope(p.date, false));
+            const dayOrdenes = ordenesList.filter(o => o && !isOrderUncoordinated(o) && isDateInSelectedScope(o.date, true, o.status));
+            const uncoordinatedOrdenes = ordenesList.filter(o => isOrderUncoordinated(o));
+
+            const points = [];
+            const matchedOrderIds = new Set();
+
+            dayPlanillas.forEach((p, idx) => {
+                let linkedOrder = null;
+                if (p.orderId) {
+                    linkedOrder = dayOrdenes.find(o => o.id === p.orderId) || ordenesList.find(o => o.id === p.orderId);
+                    if (linkedOrder) matchedOrderIds.add(linkedOrder.id);
+                } else {
+                    const pClient = (p.client || '').trim().toLowerCase();
+                    const pAddr = (p.address || p.domicilio || '').trim().toLowerCase();
+                    const pIso = normalizeDateToISO(p.date);
+                    linkedOrder = dayOrdenes.find(o =>
+                        !matchedOrderIds.has(o.id) &&
+                        normalizeDateToISO(o.date) === pIso &&
+                        (o.client || '').trim().toLowerCase() === pClient &&
+                        ((o.address || '').trim().toLowerCase() === pAddr || !pAddr || pAddr === 'sin especificar')
+                    );
+                    if (linkedOrder) matchedOrderIds.add(linkedOrder.id);
+                }
+
+                const clientObj = findClientObject(p.clientId || (linkedOrder && linkedOrder.clientId), p.client || (linkedOrder && linkedOrder.client));
+                let address = (p.address || p.domicilio || (linkedOrder && linkedOrder.address) || '').trim();
+                if ((!address || address.toLowerCase() === 'sin especificar') && clientObj) {
+                    address = (Array.isArray(clientObj.addresses) && clientObj.addresses[0]) ? clientObj.addresses[0] : (clientObj.address || 'Sin especificar');
+                }
+                if (!address) address = 'Sin especificar';
+
+                const mapsRawLink = getClientDirectMapsString(address, clientObj) || p.mapsUrl || (linkedOrder && linkedOrder.mapsUrl) || '';
+                const googleMapsUrl = getGoogleMapsUrl(address, clientObj || mapsRawLink);
+
+                const techs = Array.isArray(p.technicians) && p.technicians.length > 0
+                    ? p.technicians
+                    : (p.completedBy ? p.completedBy.split(',').map(s => s.trim()).filter(Boolean) : (linkedOrder && Array.isArray(linkedOrder.assignees) ? linkedOrder.assignees : []));
+
+                const timeStr = (p.horaEntrada && p.horaSalida)
+                    ? `${p.horaEntrada} - ${p.horaSalida} hs`
+                    : (p.horaEntrada ? `${p.horaEntrada} hs` : (p.timeRange || (linkedOrder && linkedOrder.time ? linkedOrder.time : 'Horario del día')));
+
+                const isDraft = p.status === 'Borrador';
+                const isOrderInProgress = linkedOrder && linkedOrder.status === 'En Proceso';
+                const statusCategory = (isDraft || isOrderInProgress) ? 'active' : 'completed';
+                const statusLabel = isDraft ? '🟢 En Domicilio (Borrador)' : `✅ PDT ${p.estadoPDT || 'Enviada'}`;
+
+                let taskSummary = '';
+                if (p.techDetails) {
+                    taskSummary = p.techDetails.split('||')[0].trim();
+                    if (taskSummary.length > 110) taskSummary = taskSummary.substring(0, 110) + '...';
+                } else if (p.area) {
+                    taskSummary = `Área: ${p.area}`;
+                } else if (linkedOrder && linkedOrder.type) {
+                    taskSummary = linkedOrder.type;
+                }
+
+                const pt = {
+                    id: `pt-pdt-${p.id || idx}`,
+                    originType: linkedOrder ? 'both' : 'pdt',
+                    dateStr: formatISOToAR(normalizeDateToISO(p.date)),
+                    pdtCode: getPdtDisplayCode(p),
+                    otCode: linkedOrder ? linkedOrder.id : '',
+                    clientName: p.client || (clientObj && clientObj.name) || 'Cliente Particular',
+                    clientCode: (clientObj && clientObj.clientCode) || '',
+                    clientObj,
+                    address,
+                    mapsRawLink,
+                    googleMapsUrl,
+                    timeStr,
+                    technicians: techs,
+                    taskSummary: taskSummary || 'Servicio técnico registrado',
+                    statusCategory,
+                    statusLabel,
+                    rawLocation: p.location || (linkedOrder && linkedOrder.location) || null
+                };
+                pt.coords = resolvePointCoordinates(pt, points.length);
+                points.push(pt);
+            });
+
+            dayOrdenes.forEach((o, idx) => {
+                if (matchedOrderIds.has(o.id)) return;
+
+                const clientObj = findClientObject(o.clientId, o.client);
+                let address = (o.address || '').trim();
+                if ((!address || address.toLowerCase() === 'sin especificar') && clientObj) {
+                    address = (Array.isArray(clientObj.addresses) && clientObj.addresses[0]) ? clientObj.addresses[0] : (clientObj.address || 'Sin especificar');
+                }
+                if (!address) address = 'Sin especificar';
+
+                const mapsRawLink = getClientDirectMapsString(address, clientObj) || o.mapsUrl || '';
+                const googleMapsUrl = getGoogleMapsUrl(address, clientObj || mapsRawLink);
+
+                const techs = Array.isArray(o.assignees) && o.assignees.length > 0
+                    ? o.assignees.filter(a => a && a !== 'Sin Asignar')
+                    : (o.assignee && o.assignee !== 'Sin Asignar' ? [o.assignee] : []);
+
+                const timeStr = (o.time && o.timeEnd)
+                    ? `${o.time} - ${o.timeEnd} hs`
+                    : (o.time ? `${o.time} hs` : 'Sin horario fijo');
+
+                let statusCategory = 'pending';
+                let statusLabel = `🕒 ${o.status || 'Pendiente'}`;
+                if (o.status === 'En Proceso') {
+                    statusCategory = 'active';
+                    statusLabel = '🟢 Trabajando Ahora';
+                } else if (o.status === 'Completado') {
+                    statusCategory = 'completed';
+                    statusLabel = '✅ OT Completada';
+                }
+
+                const pt = {
+                    id: `pt-ot-${o.id || idx}`,
+                    originType: 'ot',
+                    dateStr: formatISOToAR(normalizeDateToISO(o.date)),
+                    pdtCode: '',
+                    otCode: o.id || 'OT',
+                    clientName: o.client || (clientObj && clientObj.name) || 'Cliente Particular',
+                    clientCode: (clientObj && clientObj.clientCode) || '',
+                    clientObj,
+                    address,
+                    mapsRawLink,
+                    googleMapsUrl,
+                    timeStr,
+                    technicians: techs,
+                    taskSummary: o.type || 'Orden de trabajo programada',
+                    statusCategory,
+                    statusLabel,
+                    rawLocation: o.location || null
+                };
+                pt.coords = resolvePointCoordinates(pt, points.length);
+                points.push(pt);
+            });
+
+            // 3. Órdenes de Trabajo Sin Coordinar (Pendientes de asignar fecha/visita)
+            uncoordinatedOrdenes.forEach((o, idx) => {
+                if (matchedOrderIds.has(o.id)) return;
+
+                const clientObj = findClientObject(o.clientId, o.client);
+                let address = (o.address || '').trim();
+                if ((!address || address.toLowerCase() === 'sin especificar') && clientObj) {
+                    address = (Array.isArray(clientObj.addresses) && clientObj.addresses[0]) ? clientObj.addresses[0] : (clientObj.address || 'Sin especificar');
+                }
+                if (!address) address = 'Sin especificar';
+
+                const mapsRawLink = getClientDirectMapsString(address, clientObj) || o.mapsUrl || '';
+                const googleMapsUrl = getGoogleMapsUrl(address, clientObj || mapsRawLink);
+
+                const techs = Array.isArray(o.assignees) && o.assignees.length > 0
+                    ? o.assignees.filter(a => a && a !== 'Sin Asignar')
+                    : (o.assignee && o.assignee !== 'Sin Asignar' ? [o.assignee] : []);
+
+                const pt = {
+                    id: `pt-uncoord-${o.id || idx}`,
+                    originType: 'uncoord',
+                    dateStr: 'Sin Coordinar',
+                    pdtCode: '',
+                    otCode: o.id || 'OT',
+                    clientName: o.client || (clientObj && clientObj.name) || 'Cliente Particular',
+                    clientCode: (clientObj && clientObj.clientCode) || '',
+                    clientObj,
+                    address,
+                    mapsRawLink,
+                    googleMapsUrl,
+                    timeStr: '⏳ Pendiente de coordinar horario',
+                    technicians: techs,
+                    taskSummary: o.type || 'Orden pendiente de visita',
+                    statusCategory: 'uncoord',
+                    statusLabel: '⏳ Sin Coordinar',
+                    rawLocation: o.location || null
+                };
+                pt.coords = resolvePointCoordinates(pt, points.length);
+                points.push(pt);
+            });
+
+            return points;
+        }
+
+        function findMostRecentActiveDateISO() {
+            let latestPdtISO = '';
+            planillasList.forEach(p => {
+                const iso = normalizeDateToISO(p && p.date);
+                if (iso && iso > latestPdtISO) latestPdtISO = iso;
+            });
+            if (latestPdtISO) return latestPdtISO;
+
+            let latestOtISO = '';
+            ordenesList.forEach(o => {
+                const iso = normalizeDateToISO(o && o.date);
+                if (iso && iso > latestOtISO) latestOtISO = iso;
+            });
+            return latestOtISO;
+        }
+
+        // 11. RENDERIZADO DE MARCADORES Y PANEL LATERAL
+        window.renderDayPoints = function(autoFit = false) {
             if (!mapInstance) return;
 
-            let onlineCount = 0;
-            let offlineCount = 0;
-            const validCoords = [];
+            currentDayPoints = buildDayPoints();
 
-            // Filtrar y procesar colaboradores
-            colaboradoresList.forEach((data, index) => {
-                const uid = data.id || `collab-${index}`;
-                const name = data.name || 'Técnico';
-                const isOnline = isCollabOnline(name);
-
-                if (isOnline) onlineCount++;
-                else offlineCount++;
-
-                const matchesFilter = (currentFilter === 'all') ||
-                                      (currentFilter === 'online' && isOnline) ||
-                                      (currentFilter === 'offline' && !isOnline);
-
-                // Si no tiene ubicación o no coincide con el filtro, retirar marcador si existía
-                if (!data.location || !data.location.lat || !data.location.lng || !matchesFilter) {
-                    if (mapMarkers[uid]) {
-                        mapMarkers[uid].remove();
-                        delete mapMarkers[uid];
+            if (!hasAutoSelectedInitialDate) {
+                const hasPdtToday = currentDayPoints.some(p => p.originType === 'pdt' || p.originType === 'both');
+                if ((currentDayPoints.length === 0 || !hasPdtToday) && !isWeekMode) {
+                    const latestISO = findMostRecentActiveDateISO();
+                    if (latestISO && latestISO !== selectedDateISO) {
+                        hasAutoSelectedInitialDate = true;
+                        selectedDateISO = latestISO;
+                        const picker = document.getElementById('mapDatePicker');
+                        if (picker) picker.value = latestISO;
+                        populateTechnicianFilterDropdown();
+                        currentDayPoints = buildDayPoints();
+                        showToast(`📋 Mostrando últimas Planillas de Trabajo (${formatISOToAR(latestISO)})`);
                     }
-                    return;
+                } else if (hasPdtToday) {
+                    hasAutoSelectedInitialDate = true;
+                }
+            }
+
+            const btnToday = document.getElementById('btnModeToday');
+            const btnWeek = document.getElementById('btnModeWeek');
+            if (btnToday) btnToday.classList.toggle('active-mode', !isWeekMode && selectedDateISO === getLocalISODate());
+            if (btnWeek) btnWeek.classList.toggle('active-mode', isWeekMode);
+
+            const dayLabel = isWeekMode
+                ? `Últimos 7 días (La Rioja)`
+                : `${getDayLabel(selectedDateISO)} • La Rioja`;
+            const subtitleEl = document.getElementById('mapDaySubtitle');
+            if (subtitleEl) subtitleEl.textContent = dayLabel;
+            const sidebarTitleEl = document.getElementById('sidebarDateTitle');
+            if (sidebarTitleEl) {
+                sidebarTitleEl.textContent = isWeekMode
+                    ? 'Puntos 7 Días'
+                    : (selectedDateISO === getLocalISODate() ? 'Puntos de Hoy' : `Puntos ${formatISOToAR(selectedDateISO)}`);
+            }
+
+            const totalAll = currentDayPoints.length;
+            const totalPdt = currentDayPoints.filter(p => p.originType === 'pdt' || p.originType === 'both').length;
+            const totalOt = currentDayPoints.filter(p => p.originType === 'ot' || p.originType === 'both').length;
+            const totalUncoord = currentDayPoints.filter(p => p.originType === 'uncoord').length;
+            const totalActive = currentDayPoints.filter(p => p.statusCategory === 'active').length;
+
+            document.getElementById('cntAll').textContent = totalAll;
+            document.getElementById('cntPdt').textContent = totalPdt;
+            document.getElementById('cntOt').textContent = totalOt;
+            const cntUncoordEl = document.getElementById('cntUncoord');
+            if (cntUncoordEl) cntUncoordEl.textContent = totalUncoord;
+            document.getElementById('cntActive').textContent = totalActive;
+
+            const techFilter = (document.getElementById('mapTechFilter')?.value || '').trim().toLowerCase();
+            const searchVal = (document.getElementById('sidebarSearchInput')?.value || '').trim().toLowerCase();
+
+            const filteredPoints = currentDayPoints.filter(pt => {
+                if (currentFilter === 'pdt' && pt.originType !== 'pdt' && pt.originType !== 'both') return false;
+                if (currentFilter === 'ot' && pt.originType !== 'ot' && pt.originType !== 'both') return false;
+                if (currentFilter === 'uncoord' && pt.originType !== 'uncoord') return false;
+                if (currentFilter === 'active' && pt.statusCategory !== 'active') return false;
+
+                if (techFilter) {
+                    const hasTech = pt.technicians.some(t => (t || '').trim().toLowerCase().includes(techFilter));
+                    if (!hasTech) return false;
                 }
 
-                // Omitir colaboradores con datos de GPS de más de 12 horas si están fuera de servicio
-                const twelveHoursMs = 12 * 60 * 60 * 1000;
-                const lastUpdate = data.location.timestamp || 0;
-                if (!isOnline && lastUpdate > 0 && (Date.now() - lastUpdate > twelveHoursMs)) {
-                    if (mapMarkers[uid]) {
-                        mapMarkers[uid].remove();
-                        delete mapMarkers[uid];
-                    }
-                    return;
+                if (searchVal) {
+                    const haystack = `${pt.clientName} ${pt.clientCode} ${pt.address} ${pt.pdtCode} ${pt.otCode} ${pt.technicians.join(' ')} ${pt.taskSummary}`.toLowerCase();
+                    if (!haystack.includes(searchVal)) return false;
                 }
 
-                let finalLat = Number(data.location.lat);
-                let finalLng = Number(data.location.lng);
+                return true;
+            });
 
-                // Evitar superposición exacta de marcadores aplicando leve dispersión
-                let hash = 0;
-                for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-                Object.keys(mapMarkers).forEach(otherUid => {
-                    if (otherUid !== uid) {
-                        const otherLatLng = mapMarkers[otherUid].getLatLng();
-                        const dist = mapInstance.distance([finalLat, finalLng], otherLatLng);
-                        if (dist < 8) {
-                            const angle = (Math.abs(hash) % 360) * (Math.PI / 180);
-                            finalLat += 0.00005 * Math.sin(angle);
-                            finalLng += 0.00005 * Math.cos(angle);
-                        }
+            document.getElementById('badgeDayCount').textContent = `${filteredPoints.length} ${filteredPoints.length === 1 ? 'punto' : 'puntos'}`;
+            document.getElementById('pointsTotalCount').textContent = filteredPoints.length;
+            const btnSidebarCount = document.getElementById('btnSidebarCount');
+            if (btnSidebarCount) btnSidebarCount.textContent = filteredPoints.length;
+
+            const activeIds = new Set(filteredPoints.filter(p => p.coords).map(p => p.id));
+            Object.keys(mapMarkers).forEach(id => {
+                if (!activeIds.has(id)) {
+                    mapMarkers[id].remove();
+                    delete mapMarkers[id];
+                }
+            });
+
+            const placedCoords = [];
+            filteredPoints.forEach((pt, idx) => {
+                if (!pt.coords) return;
+
+                let finalLat = Number(pt.coords.lat);
+                let finalLng = Number(pt.coords.lng);
+
+                placedCoords.forEach(prev => {
+                    const dist = mapInstance.distance([finalLat, finalLng], prev);
+                    if (dist < 12) {
+                        const angle = ((idx + 1) * 65) * (Math.PI / 180);
+                        finalLat += 0.00012 * Math.sin(angle);
+                        finalLng += 0.00012 * Math.cos(angle);
                     }
                 });
 
                 const latLng = [finalLat, finalLng];
-                validCoords.push(latLng);
+                placedCoords.push(latLng);
 
-                const statusColor = isOnline ? '#10b981' : '#64748b';
-                const statusText = isOnline ? '🟢 En Servicio' : '⚪ Fuera de Turno';
-                const userColor = getTechnicianColor(name);
-                const initials = getInitials(name);
-                const timeStr = formatRelativeTime(data.location.timestamp);
+                const pinColor = pt.statusCategory === 'active'
+                    ? '#10b981'
+                    : (pt.statusCategory === 'completed' ? '#00b4d8' : (pt.statusCategory === 'uncoord' ? '#a855f7' : '#f59e0b'));
+                const pinEmoji = (pt.originType === 'pdt' || pt.originType === 'both')
+                    ? '📋'
+                    : (pt.originType === 'uncoord' ? '⏳' : '🛠️');
+                const isPulsing = pt.statusCategory === 'active';
 
-                const googleMapsNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${finalLat},${finalLng}`;
-                const whatsappUrl = data.phone ? `https://wa.me/${data.phone.replace(/[^0-9]/g, '')}` : null;
+                const badgesHtml = [
+                    pt.pdtCode ? `<span style="background: rgba(0,180,216,0.2); color: #38bdf8; border: 1px solid rgba(0,180,216,0.4); padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 800;">${pt.pdtCode}</span>` : '',
+                    pt.otCode ? `<span style="background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.4); padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 800;">${pt.otCode}</span>` : ''
+                ].filter(Boolean).join(' ');
+
+                const techsText = pt.technicians.length > 0 ? pt.technicians.join(', ') : 'Sin técnico especificado';
 
                 const popupHtml = `
-                    <div style="font-family: 'Inter', sans-serif; min-width: 200px;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                            <div style="width: 32px; height: 32px; border-radius: 50%; background: ${userColor}; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid ${statusColor};">
-                                ${initials}
-                            </div>
-                            <div>
-                                <strong style="font-size: 14px; color: #fff;">${name}</strong>
-                                <div style="font-size: 11px; color: ${statusColor}; font-weight: 600;">${statusText}</div>
-                            </div>
+                    <div style="font-family: 'Inter', sans-serif; min-width: 230px; max-width: 275px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">${badgesHtml}</div>
+                            <span style="font-size: 10.5px; font-weight: 700; color: ${pinColor};">${pt.statusLabel}</span>
                         </div>
 
-                        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;">
-                            <div>⏱️ Último reporte: <span style="color: #fff;">${timeStr}</span></div>
-                            <div>📍 Coords: <span style="color: #fff; font-family: monospace;">${finalLat.toFixed(5)}, ${finalLng.toFixed(5)}</span></div>
+                        <div style="font-size: 14px; font-weight: 800; color: #ffffff; margin-bottom: 4px;">
+                            ${pt.clientName} ${pt.clientCode ? `<span style="font-size: 11px; color: #38bdf8;">[${pt.clientCode}]</span>` : ''}
+                        </div>
+
+                        <div style="font-size: 12px; color: #38bdf8; font-weight: 600; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 4px;">
+                            <span>📍</span>
+                            <span>${pt.address}</span>
+                        </div>
+
+                        <div style="font-size: 11.5px; color: #cbd5e1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;">
+                            ${isWeekMode && pt.dateStr ? `<div>📅 <strong>Fecha:</strong> ${pt.dateStr}</div>` : ''}
+                            <div>🕒 <strong>Horario:</strong> ${pt.timeStr}</div>
+                            <div>👷 <strong>Técnicos:</strong> ${techsText}</div>
+                            <div>🔧 <strong>Detalle:</strong> ${pt.taskSummary}</div>
+                            <div style="font-size: 10.5px; color: ${pt.coords.isApprox ? '#fbbf24' : '#10b981'}; margin-top: 2px;">
+                                ${pt.coords.label || '📍 Ubicado en La Rioja'}
+                            </div>
                         </div>
 
                         <div style="display: flex; gap: 6px;">
-                            <a href="${googleMapsNavUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; padding: 6px 10px; background: #00b4d8; color: #000; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
-                                🗺️ Navegar
-                            </a>
-                            ${whatsappUrl ? `
-                            <a href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; padding: 6px 10px; background: #25d366; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
-                                💬 WhatsApp
+                            ${pt.googleMapsUrl ? `
+                            <a href="${pt.googleMapsUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; padding: 8px 10px; background: #00b4d8; color: #000; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+                                🗺️ Abrir Maps
                             </a>` : ''}
+                            <button type="button" onclick="startManualPinPlacement('${pt.id}')" style="padding: 8px 10px; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer;" title="Mover o ajustar pin en el mapa">
+                                📌 Mover Pin
+                            </button>
                         </div>
                     </div>
                 `;
 
-                // Icono con onda expansiva (pulso) si está en servicio
                 const customIcon = L.divIcon({
-                    className: 'custom-tech-marker',
+                    className: 'custom-service-marker',
                     html: `
-                        <div style="position: relative; width: 36px; height: 36px;">
-                            ${isOnline ? `<div style="position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px; border-radius: 50%; border: 3px solid ${statusColor}; animation: mapPulse 2s infinite ease-out;"></div>` : ''}
+                        <div style="position: relative; width: 38px; height: 38px;" title="${pt.clientName} - ${pt.address}">
+                            ${isPulsing ? `<div style="position: absolute; top: -5px; left: -5px; right: -5px; bottom: -5px; border-radius: 50%; border: 3px solid ${pinColor}; animation: mapPulse 2s infinite ease-out;"></div>` : ''}
                             <div style="
                                 position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-                                background-color: ${userColor}; 
-                                border-radius: 50%; 
-                                border: 3px solid ${statusColor}; 
-                                box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+                                background-color: rgba(15, 23, 42, 0.72);
+                                backdrop-filter: blur(4px);
+                                -webkit-backdrop-filter: blur(4px);
+                                border-radius: 50%;
+                                border: 3px solid ${pinColor};
+                                box-shadow: 0 4px 14px rgba(0,0,0,0.75), 0 0 0 1.5px rgba(15,23,42,0.9);
                                 display: flex; align-items: center; justify-content: center;
-                                color: white; font-weight: bold; font-size: 13px;
-                                text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-                                box-sizing: border-box;
-                            ">${initials}</div>
+                                font-size: 16px;
+                            ">${pinEmoji}</div>
                         </div>
                     `,
-                    iconSize: [36, 36],
-                    iconAnchor: [18, 18],
-                    popupAnchor: [0, -18]
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19],
+                    popupAnchor: [0, -19]
                 });
 
-                if (mapMarkers[uid]) {
-                    mapMarkers[uid].setLatLng(latLng);
-                    mapMarkers[uid].setIcon(customIcon);
-                    mapMarkers[uid].getPopup().setContent(popupHtml);
+                if (mapMarkers[pt.id]) {
+                    mapMarkers[pt.id].setLatLng(latLng);
+                    mapMarkers[pt.id].setIcon(customIcon);
+                    mapMarkers[pt.id].getPopup().setContent(popupHtml);
                 } else {
-                    const marker = L.marker(latLng, { icon: customIcon }).addTo(mapInstance);
+                    const marker = L.marker(latLng, { icon: customIcon, draggable: true }).addTo(mapInstance);
                     marker.bindPopup(popupHtml);
-                    mapMarkers[uid] = marker;
+                    marker.on('dragend', (ev) => {
+                        const newPos = ev.target.getLatLng();
+                        if (!isInsideLaRioja(newPos.lat, newPos.lng)) {
+                            ev.target.setLatLng(latLng);
+                            showToast("⚠️ El pin no puede salir de la Provincia de La Rioja");
+                            return;
+                        }
+                        saveManualCoordinatesForPoint(pt, newPos.lat, newPos.lng);
+                    });
+                    mapMarkers[pt.id] = marker;
                 }
             });
 
-            // Actualizar contadores
-            document.getElementById('badgeActiveCount').innerText = `${onlineCount} en servicio`;
-            document.getElementById('cntAll').innerText = colaboradoresList.length;
-            document.getElementById('cntOnline').innerText = onlineCount;
-            document.getElementById('cntOffline').innerText = offlineCount;
-            document.getElementById('collabTotalCount').innerText = colaboradoresList.length;
+            renderSidebarCards(filteredPoints);
 
-            renderSidebarList();
-        }
+            if (autoFit && placedCoords.length > 0) {
+                centerMapOnAll();
+            }
 
-        // 7. RENDERIZAR LISTA DE TÉCNICOS EN EL SIDEBAR
-        function renderSidebarList() {
-            const container = document.getElementById('techListContainer');
+            processGeocodeQueue();
+        };
+
+        function renderSidebarCards(filteredPoints) {
+            const container = document.getElementById('pointsListContainer');
             if (!container) return;
 
-            const filtered = colaboradoresList.filter(c => {
-                const isOnline = isCollabOnline(c.name);
-                if (currentFilter === 'online') return isOnline;
-                if (currentFilter === 'offline') return !isOnline;
-                return true;
-            });
-
-            if (filtered.length === 0) {
+            if (filteredPoints.length === 0) {
+                const latestISO = findMostRecentActiveDateISO();
+                const hasOtherDay = latestISO && latestISO !== selectedDateISO;
                 container.innerHTML = `
-                    <div style="text-align: center; color: var(--text-muted); padding: 25px 10px; font-size: 13px;">
-                        No hay colaboradores en esta vista.
+                    <div style="text-align: center; color: #f1f5f9; text-shadow: 0 1px 3px rgba(0,0,0,0.85); background: rgba(11, 19, 32, 0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 24px 12px; font-size: 13px; line-height: 1.5;">
+                        <div style="font-size: 26px; margin-bottom: 6px;">🗺️</div>
+                        <strong style="color: #ffffff;">No hay servicios registrados para ${formatISOToAR(selectedDateISO)}</strong>
+                        <p style="font-size: 12px; color: #cbd5e1; margin: 6px 0 14px 0;">
+                            Podés ver la última jornada con actividad o consultar los últimos 7 días.
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; align-items: center;">
+                            ${hasOtherDay ? `
+                                <button type="button" class="btn-action btn-action-primary" onclick="onMapDateChange('${latestISO}')">
+                                    📅 Ver última jornada (${formatISOToAR(latestISO)})
+                                </button>
+                            ` : ''}
+                            <button type="button" class="btn-action btn-action-outline" onclick="setMapWeekMode()">
+                                📆 Ver puntos de los últimos 7 días
+                            </button>
+                        </div>
                     </div>
                 `;
                 return;
             }
 
             container.innerHTML = '';
-            filtered.forEach(c => {
-                const uid = c.id;
-                const name = c.name || 'Técnico';
-                const isOnline = isCollabOnline(name);
-                const userColor = getTechnicianColor(name);
-                const initials = getInitials(name);
-                const hasGps = c.location && c.location.lat && c.location.lng;
-                const timeStr = hasGps ? formatRelativeTime(c.location.timestamp) : 'Sin GPS';
-
+            filteredPoints.forEach(pt => {
                 const card = document.createElement('div');
-                card.className = 'tech-card';
-                card.onclick = () => focusTechnician(uid);
+                card.className = `point-card status-${pt.statusCategory}`;
+                card.onclick = () => focusPointOnMap(pt.id);
+
+                const statusColor = pt.statusCategory === 'active'
+                    ? '#10b981'
+                    : (pt.statusCategory === 'completed' ? '#38bdf8' : (pt.statusCategory === 'uncoord' ? '#c084fc' : '#fbbf24'));
+
+                const techsStr = pt.technicians.length > 0 ? pt.technicians.join(', ') : 'Sin asignar';
+                const isExact = pt.coords && !pt.coords.isApprox;
 
                 card.innerHTML = `
-                    <div class="tech-avatar" style="background-color: ${userColor};">
-                        ${initials}
-                        <div class="tech-avatar-online-dot ${isOnline ? 'online' : 'offline'}"></div>
+                    <div class="point-card-top">
+                        <div class="point-badges">
+                            ${pt.pdtCode ? `<span class="badge-code badge-pdt">${pt.pdtCode}</span>` : ''}
+                            ${pt.otCode ? `<span class="badge-code badge-ot">${pt.otCode}</span>` : ''}
+                            ${isWeekMode && pt.dateStr ? `<span style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">${pt.dateStr}</span>` : ''}
+                        </div>
+                        <span class="badge-status" style="color: ${statusColor}; background: rgba(255,255,255,0.05); border: 1px solid ${statusColor}55;">
+                            ${pt.statusLabel}
+                        </span>
                     </div>
-                    <div class="tech-info">
-                        <div class="tech-name">${name}</div>
-                        <div class="tech-meta">
-                            <span>${isOnline ? '🟢 En Servicio' : '⚪ Fuera de Turno'}</span>
-                            <span>•</span>
-                            <span>${hasGps ? `📍 ${timeStr}` : 'Sin señal'}</span>
+
+                    <div class="point-client">
+                        ${pt.clientName}
+                        ${pt.clientCode ? `<span style="font-size: 11px; color: var(--color-blue); font-weight: 600;">[${pt.clientCode}]</span>` : ''}
+                    </div>
+
+                    <div class="point-address">
+                        <span>📍</span>
+                        <span>${pt.address}</span>
+                    </div>
+
+                    <div class="point-meta">
+                        <span>🕒 ${pt.timeStr}</span>
+                        <span>•</span>
+                        <span>👷 ${techsStr}</span>
+                    </div>
+
+                    <div style="font-size: 11px; color: var(--text-secondary, #cbd5e1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        🔧 ${pt.taskSummary}
+                    </div>
+
+                    <div class="point-actions" onclick="event.stopPropagation();">
+                        <span style="font-size: 10.5px; color: ${isExact ? '#10b981' : '#fbbf24'}; font-weight: 600;">
+                            ${isExact ? (pt.coords.label || '📍 Ubicado') : '📌 Pin arrastrable'}
+                        </span>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <button type="button" class="btn-mini-map btn-mini-pin" onclick="startManualPinPlacement('${pt.id}')" title="Tocar en el mapa para fijar ubicación">
+                                📌 ${isExact ? 'Mover' : 'Ubicar'}
+                            </button>
+                            ${pt.googleMapsUrl ? `
+                                <a href="${pt.googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-mini-map btn-mini-gmaps" title="Abrir navegación en Google Maps">
+                                    🗺️ Maps
+                                </a>
+                            ` : ''}
                         </div>
                     </div>
-                    <button type="button" style="background: none; border: none; color: var(--color-blue); font-size: 16px; cursor: pointer;" title="Centrar mapa en ${name}">
-                        🎯
-                    </button>
                 `;
                 container.appendChild(card);
             });
         }
 
-        // 8. ACCIÓN: CENTRAR EN UN TÉCNICO
-        window.focusTechnician = function(uid) {
-            const marker = mapMarkers[uid];
+        // 12. ACCIONES DE NAVEGACIÓN Y FILTROS DEL MAPA
+        window.focusPointOnMap = function(pointId) {
+            const marker = mapMarkers[pointId];
             if (marker && mapInstance) {
-                mapInstance.setView(marker.getLatLng(), 16, { animate: true, duration: 1 });
-                setTimeout(() => marker.openPopup(), 400);
-
-                // En pantallas móviles, contraer el sidebar para ver el mapa
                 if (window.innerWidth <= 768) {
                     toggleTechSidebar(true);
                 }
-            } else {
-                const collab = colaboradoresList.find(c => c.id === uid);
-                if (collab && (!collab.location || !collab.location.lat)) {
-                    alert(`El colaborador ${collab.name} no ha reportado coordenadas GPS recientes.`);
-                } else {
-                    alert('El marcador del colaborador no está disponible en este filtro.');
-                }
+                mapInstance.setView(marker.getLatLng(), 16, { animate: true, duration: 0.7 });
+                setTimeout(() => marker.openPopup(), 280);
             }
         };
 
-        // 9. ACCIÓN: CENTRAR MAPA EN TODOS
         window.centerMapOnAll = function() {
             if (!mapInstance) return;
-            const markerKeys = Object.keys(mapMarkers);
-            if (markerKeys.length === 0) {
-                mapInstance.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+            const keys = Object.keys(mapMarkers);
+            if (keys.length === 0) {
+                mapInstance.setView(DEFAULT_CENTER, DEFAULT_CAPITAL_ZOOM);
                 return;
             }
-
             const bounds = L.latLngBounds();
-            markerKeys.forEach(uid => {
-                bounds.extend(mapMarkers[uid].getLatLng());
-            });
-            mapInstance.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+            keys.forEach(k => bounds.extend(mapMarkers[k].getLatLng()));
+            mapInstance.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
         };
 
-        // 10. FILTRO DE TÉCNICOS (all, online, offline)
-        window.setTechFilter = function(filter) {
+        window.setPointFilter = function(filter) {
             currentFilter = filter;
             document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-            if (filter === 'all') document.getElementById('chipFilterAll').classList.add('active');
-            if (filter === 'online') document.getElementById('chipFilterOnline').classList.add('active');
-            if (filter === 'offline') document.getElementById('chipFilterOffline').classList.add('active');
-            renderMarkers();
+            if (filter === 'all') document.getElementById('chipFilterAll')?.classList.add('active');
+            if (filter === 'pdt') document.getElementById('chipFilterPdt')?.classList.add('active');
+            if (filter === 'ot') document.getElementById('chipFilterOt')?.classList.add('active');
+            if (filter === 'uncoord') document.getElementById('chipFilterUncoord')?.classList.add('active');
+            if (filter === 'active') document.getElementById('chipFilterActive')?.classList.add('active');
+            renderDayPoints(true);
         };
 
-        // 11. ALTERNAR SIDEBAR
+        window.onMapDateChange = function(newDateISO) {
+            if (!newDateISO) return;
+            isWeekMode = false;
+            selectedDateISO = newDateISO;
+            const picker = document.getElementById('mapDatePicker');
+            if (picker && picker.value !== newDateISO) picker.value = newDateISO;
+            populateTechnicianFilterDropdown();
+            renderDayPoints(true);
+        };
+
+        window.setMapDateToday = function() {
+            isWeekMode = false;
+            hasAutoSelectedInitialDate = true;
+            onMapDateChange(getLocalISODate());
+        };
+
+        window.setMapWeekMode = function() {
+            isWeekMode = true;
+            hasAutoSelectedInitialDate = true;
+            const latest = findMostRecentActiveDateISO() || getLocalISODate();
+            const today = getLocalISODate();
+            selectedDateISO = today >= latest ? today : latest;
+            const picker = document.getElementById('mapDatePicker');
+            if (picker) picker.value = selectedDateISO;
+            populateTechnicianFilterDropdown();
+            renderDayPoints(true);
+        };
+
+        window.stepMapDate = function(deltaDays) {
+            isWeekMode = false;
+            hasAutoSelectedInitialDate = true;
+            const parts = selectedDateISO.split('-');
+            if (parts.length !== 3) return;
+            const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            d.setDate(d.getDate() + deltaDays);
+            onMapDateChange(getLocalISODate(d));
+        };
+
         window.toggleTechSidebar = function(forceCollapse = false) {
             const sidebar = document.getElementById('techSidebar');
-            const label = document.getElementById('btnSidebarLabel');
+            if (!sidebar) return;
             if (forceCollapse || !sidebar.classList.contains('collapsed')) {
                 sidebar.classList.add('collapsed');
-                if (label) label.innerText = 'Ver Técnicos';
             } else {
                 sidebar.classList.remove('collapsed');
-                if (label) label.innerText = 'Ocultar Panel';
             }
         };
 
-        // 12. ACTUALIZACIÓN MANUAL (OPTIMIZADA: 0 LECTURAS EN FICHAJES)
-        window.refreshTechMap = async function() {
+        // 13. SINCRONIZACIÓN CON FIRESTORE EN VIVO Y BAJO DEMANDA
+        function mergePlanillasWithHistory(remoteList) {
+            if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
+                const firestoreCodes = new Set();
+                remoteList.forEach(s => {
+                    if (s.pdtCode) firestoreCodes.add(s.pdtCode.toUpperCase());
+                    if (s.id) firestoreCodes.add(s.id.toUpperCase());
+                    if (s.originalPdtCode) firestoreCodes.add(s.originalPdtCode.toUpperCase());
+                });
+                const missingHistory = window.localHistoricalPlanillas.filter(h => {
+                    const hCode = (h.pdtCode || h.id || '').toUpperCase();
+                    const hOrig = (h.originalPdtCode || '').toUpperCase();
+                    return !firestoreCodes.has(hCode) && (!hOrig || !firestoreCodes.has(hOrig));
+                });
+                return [...remoteList, ...missingHistory];
+            }
+            return remoteList;
+        }
+
+        window.refreshMapData = async function(isManual = false) {
             const btn = document.getElementById('btnRefreshTechMap');
             if (btn) btn.disabled = true;
 
             try {
-                // Fichajes desde memoria local (0 lecturas a Firestore)
-                loadLocalFichajes();
+                loadAllLocalData();
 
-                // Cargar únicamente colaboradores (solo 1 lectura por técnico, ej: 5 a 10)
-                const userSnap = await db.collection('usuarios').where('role', '==', 'Colaborador').get();
-                colaboradoresList = userSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (typeof db !== 'undefined' && db) {
+                    const [cliSnap, ordSnap, pdtSnap] = await Promise.all([
+                        db.collection('clientes').get().catch(() => null),
+                        db.collection('ordenes').get().catch(() => null),
+                        db.collection('planillas').get().catch(() => null)
+                    ]);
 
-                renderMarkers();
+                    if (cliSnap && !cliSnap.empty) {
+                        clientesList = cliSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientesList)); } catch(e) {}
+                    }
+                    if (ordSnap && !ordSnap.empty) {
+                        ordenesList = ordSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        try { localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesList)); } catch(e) {}
+                    }
+                    if (pdtSnap && !pdtSnap.empty) {
+                        const remotePlanillas = pdtSnap.docs.map(doc => {
+                            const data = doc.data();
+                            data.id = doc.id;
+                            if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
+                                data.pdtCode = doc.id;
+                            }
+                            return data;
+                        });
+                        planillasList = mergePlanillasWithHistory(remotePlanillas);
+                    }
+                    populateTechnicianFilterDropdown();
+                }
+
+                renderDayPoints(true);
+                if (isManual) showToast("🔄 Mapa de La Rioja actualizado con Planillas de Trabajo");
             } catch (err) {
-                console.error("Error al actualizar mapa:", err);
+                console.warn("Aviso al actualizar datos del mapa:", err);
             } finally {
                 if (btn) btn.disabled = false;
             }
         };
 
-        // 13. LISTENERS EN TIEMPO REAL (OPTIMIZADO: Solo ubicación de colaboradores)
-        function startRealtimeListeners() {
-            // Escuchar únicamente la colección usuarios (muy bajo consumo, solo se dispara si un técnico actualiza GPS)
-            db.collection('usuarios')
-              .where('role', '==', 'Colaborador')
-              .onSnapshot(snap => {
-                  colaboradoresList = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                  renderMarkers();
-              }, err => console.warn("Listener colaboradores:", err));
+        // 14. LISTENERS EN TIEMPO REAL (FIRESTORE + POSTMESSAGE + STORAGE)
+        function setupRealtimeSync() {
+            if (typeof db !== 'undefined' && db) {
+                db.collection('planillas').onSnapshot((snap) => {
+                    if (snap.empty) return;
+                    const remoteList = [];
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        data.id = doc.id;
+                        if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
+                            data.pdtCode = doc.id;
+                        }
+                        remoteList.push(data);
+                    });
+                    planillasList = mergePlanillasWithHistory(remoteList);
 
-            // Sincronizar estado cuando se registra o edita un fichaje sin consultar Firestore
+                    // Si en la fecha seleccionada no había planillas pero llegaron planillas más recientes de Firestore, saltar a esa fecha
+                    const hasPdtInCurrentDate = planillasList.some(p => normalizeDateToISO(p && p.date) === selectedDateISO);
+                    if (!hasPdtInCurrentDate && !isWeekMode) {
+                        const latestPdtISO = findMostRecentActiveDateISO();
+                        if (latestPdtISO && latestPdtISO !== selectedDateISO) {
+                            selectedDateISO = latestPdtISO;
+                            const picker = document.getElementById('mapDatePicker');
+                            if (picker) picker.value = latestPdtISO;
+                        }
+                    }
+
+                    populateTechnicianFilterDropdown();
+                    renderDayPoints(false);
+                }, err => console.warn("Aviso Firestore planillas en mapa:", err));
+
+                db.collection('clientes').onSnapshot((snap) => {
+                    if (snap.empty) return;
+                    clientesList = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientesList)); } catch(e) {}
+                    renderDayPoints(false);
+                }, err => console.warn("Aviso Firestore clientes en mapa:", err));
+
+                db.collection('ordenes').onSnapshot((snap) => {
+                    if (snap.empty) return;
+                    ordenesList = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    try { localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesList)); } catch(e) {}
+                    populateTechnicianFilterDropdown();
+                    renderDayPoints(false);
+                }, err => console.warn("Aviso Firestore ordenes en mapa:", err));
+            }
+
             window.addEventListener('message', (event) => {
-                if (event.data && event.data.type === 'FICHAJE_UPDATED') {
-                    loadLocalFichajes();
-                    renderMarkers();
+                if (!event.data || !event.data.type) return;
+                if ([
+                    'PLANILLA_UPDATED',
+                    'ORDER_UPDATED',
+                    'ORDER_COMPLETED',
+                    'CLIENT_UPDATED',
+                    'CLIENT_DELETED',
+                    'COLLABORATOR_UPDATED'
+                ].includes(event.data.type)) {
+                    loadAllLocalData();
+                    renderDayPoints(false);
                 }
             });
 
             window.addEventListener('storage', (e) => {
-                if (e.key === 'electrofrio_fichajes') {
-                    loadLocalFichajes();
-                    renderMarkers();
+                if (e.key === 'electrofrio_theme') {
+                    applyTheme(e.newValue);
+                }
+                if ([
+                    'electrofrio_worksheets',
+                    'electrofrio_workorders',
+                    'electrofrio_clients',
+                    'electrofrio_collaborators',
+                    'electrofrio_geocode_cache'
+                ].includes(e.key)) {
+                    loadAllLocalData();
+                    renderDayPoints(false);
                 }
             });
         }
 
-        // INICIAR (Una sola carga limpia sin redundancias)
+        // INICIALIZACIÓN
         window.addEventListener('DOMContentLoaded', () => {
+            const picker = document.getElementById('mapDatePicker');
+            if (picker) picker.value = selectedDateISO;
+
             initLeafletMap();
-            loadLocalFichajes();      // 0 lecturas en Firestore
-            startRealtimeListeners(); // Trae el snapshot inicial de colaboradores una sola vez
+            loadAllLocalData();
+            setupRealtimeSync();
+            refreshMapData(false);
         });
     </script>
-    -->
 </body>
 </html>

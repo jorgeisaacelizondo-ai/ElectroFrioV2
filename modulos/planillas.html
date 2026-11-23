@@ -1296,13 +1296,88 @@
             window.updatePlanillaInline(planillaId, 'impreso', val);
         };
 
-        // Helper para celda de Domicilio
-        function renderDomicilioCell(address) {
+        // Helper para URL de Google Maps
+        function getGoogleMapsUrl(address, clientOrMapsUrl) {
+            let directUrl = '';
+            if (typeof clientOrMapsUrl === 'string' && clientOrMapsUrl.trim()) {
+                directUrl = clientOrMapsUrl.trim();
+            } else if (clientOrMapsUrl && typeof clientOrMapsUrl === 'object') {
+                const client = clientOrMapsUrl;
+                if (client.addressMapsLinks && address && client.addressMapsLinks[address]) {
+                    directUrl = client.addressMapsLinks[address];
+                } else if (Array.isArray(client.addresses) && Array.isArray(client.addressesMaps)) {
+                    const idx = client.addresses.indexOf(address);
+                    if (idx !== -1 && client.addressesMaps[idx]) {
+                        directUrl = client.addressesMaps[idx];
+                    }
+                }
+                if (!directUrl && client.mapsUrl && (address === client.address || !address)) {
+                    directUrl = client.mapsUrl;
+                }
+            }
+
+            function normalizeMapTarget(target) {
+                if (!target) return '';
+                let str = target.trim();
+                if (/^https?:\/\//i.test(str)) {
+                    return str;
+                }
+                if (/^(www\.)?(maps\.google|maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps)/i.test(str)) {
+                    return 'https://' + str.replace(/^www\./, '');
+                }
+                if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(str)) {
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(str.replace(/\s+/g, ''))}`;
+                }
+                if (str && str.toLowerCase() !== 'sin especificar' && str.toLowerCase() !== 'sin domicilio') {
+                    const hasCity = /la rioja|argentina/i.test(str);
+                    const query = hasCity ? str : `${str}, La Rioja, Argentina`;
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+                }
+                return '';
+            }
+
+            if (directUrl) {
+                const res = normalizeMapTarget(directUrl);
+                if (res) return res;
+            }
+
+            if (address) {
+                const res = normalizeMapTarget(address);
+                if (res) return res;
+            }
+
+            return '';
+        }
+
+        // Helper para celda de Domicilio con acceso directo a Google Maps
+        function renderDomicilioCell(address, planilla = null) {
             const addr = (address || '').trim();
-            if (!addr || addr === 'Sin especificar') {
+            if (!addr || addr.toLowerCase() === 'sin especificar' || addr.toLowerCase() === 'sin domicilio') {
                 return '<span style="color: var(--text-muted); font-size: 12px;">Sin especificar</span>';
             }
-            return `<span style="font-size: 12px; color: var(--color-blue); text-align: left; word-break: break-word; line-height: 1.3;">${addr}</span>`;
+            let clientObj = null;
+            if (planilla && Array.isArray(clientes)) {
+                const pClientId = (planilla.clientId || '').trim();
+                const pClientName = (planilla.client || '').trim().toLowerCase();
+                clientObj = clientes.find(c =>
+                    (pClientId && (c.id === pClientId || c.clientCode === pClientId)) ||
+                    (pClientName && c.name && c.name.trim().toLowerCase() === pClientName)
+                );
+            }
+            const mapsUrl = getGoogleMapsUrl(addr, clientObj || (planilla && planilla.mapsUrl ? planilla.mapsUrl : null));
+            const mapsBtn = mapsUrl ? `
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
+                   title="Abrir ubicación en Google Maps"
+                   onclick="event.stopPropagation();"
+                   style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; background: rgba(0, 180, 216, 0.15); border: 1px solid var(--color-blue); color: var(--color-blue); border-radius: 4px; font-size: 11px; font-weight: 600; text-decoration: none; flex-shrink: 0; white-space: nowrap;">
+                    <span>🗺️ Maps</span>
+                </a>` : '';
+            return `
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 5px;">
+                    <span style="font-size: 12px; color: var(--color-blue); text-align: left; word-break: break-word; line-height: 1.3;">${addr}</span>
+                    ${mapsBtn}
+                </div>
+            `;
         }
 
         // Helper para Badge de Autor
@@ -1583,7 +1658,7 @@
                     <td data-label="AUTOR">${getAuthorBadge(p.cargado_por || p.completedBy || '-')}</td>
                     <td data-label="ID / CÓDIGO PDT">${pdtCodeDisplay}</td>
                     <td data-label="CLIENTE" style="font-weight: 700; color: var(--text-primary);">${p.client || 'Cliente Particular'}</td>
-                    <td data-label="DOMICILIO">${renderDomicilioCell(p.address || p.domicilio)}</td>
+                    <td data-label="DOMICILIO">${renderDomicilioCell(p.address || p.domicilio, p)}</td>
                     <td data-label="HORARIO" style="font-size: 12px; white-space: nowrap;">${horarioStr}</td>
                     <td data-label="COLABORADORES" style="font-size: 12px;">${collabsStr}</td>
                     <td data-label="MANO DE OBRA" class="role-admin-only">
@@ -1973,6 +2048,9 @@
                             if (b) b.innerHTML = '💾';
                         }, 1800);
                     }
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId }, '*');
+                    }
                     showToast('¡Cambios guardados con éxito!', 'success');
                 } catch (e) {
                     console.error('Error al guardar planilla manual', e);
@@ -2022,6 +2100,9 @@
                             console.warn("Aviso al actualizar orden asociada:", errOrd);
                         }
                     }
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId }, '*');
+                    }
                     renderWorksheetsTable();
                     showToast('Planilla devuelta a Borrador para revisión del técnico.', 'success');
                 } catch (e) {
@@ -2058,6 +2139,9 @@
                 await db.collection('planillas').doc(id).delete();
                 planillas = planillas.filter(p => p.id !== id);
                 safeSavePlanillasLocalStorage(planillas);
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: id }, '*');
+                }
                 closeDeletePdtModal();
                 renderWorksheetsTable();
                 showToast("Planilla eliminada exitosamente", "success");
@@ -2850,6 +2934,15 @@
                 const isChecked = cleanSelected ? (addr.trim().toLowerCase() === cleanSelected) : (i === 0);
                 if (isChecked && hidden) hidden.value = addr;
 
+                const mapsUrl = getGoogleMapsUrl(addr, c);
+                const mapsBtnHtml = (mapsUrl && addr && addr.toLowerCase() !== 'sin especificar' && addr.toLowerCase() !== 'sin domicilio') ? `
+                    <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
+                       onclick="event.stopPropagation();"
+                       title="Abrir ubicación en Google Maps"
+                       style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; background: rgba(0, 180, 216, 0.15); border: 1px solid var(--color-blue); color: var(--color-blue); border-radius: 4px; font-size: 11px; font-weight: 600; text-decoration: none; margin-left: auto; flex-shrink: 0;">
+                        <span>🗺️ Maps</span>
+                    </a>` : '';
+
                 const card = document.createElement("label");
                 card.className = `address-choice-card ${isChecked ? "selected" : ""}`;
                 card.htmlFor = `addr-opt-${i}`;
@@ -2857,6 +2950,7 @@
                     <input type="radio" name="pdig-addr-opt" id="addr-opt-${i}" value="${addr}" ${isChecked ? "checked" : ""} style="cursor: pointer;">
                     <span style="font-size: 14px; flex-shrink: 0;">📍</span>
                     <span style="font-size: 13px; font-weight: 500; color: var(--text-primary); flex: 1; text-align: left; word-break: break-word;">${addr}</span>
+                    ${mapsBtnHtml}
                 `;
 
                 const radio = card.querySelector("input");
@@ -3752,6 +3846,10 @@
                 } catch(e) {
                     console.warn(e);
                 }
+            }
+
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: "PLANILLA_UPDATED", planillaId: docId }, "*");
             }
 
             closePlanillaDigitalModal();

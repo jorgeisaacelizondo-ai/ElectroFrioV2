@@ -305,7 +305,6 @@
                                 <line x1="16" y1="6" x2="16" y2="22"></line>
                             </svg>
                             <span>Mapa Técnicos</span>
-                            <span style="font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 1px 5px; border-radius: 4px; margin-left: 4px;">Próx.</span>
                         </button>
                         <button class="nav-item" data-module="vehiculos">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -654,7 +653,7 @@
                 
                 <!-- MAPA DE TÉCNICOS (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-mapa" class="page-content hidden">
-                    <iframe data-src="modulos/mapa.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/mapa.html" allowfullscreen allow="fullscreen" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- 4. COLABORADORES (MÓDULO INDEPENDIENTE) -->
@@ -1361,6 +1360,32 @@
                 }
             }
 
+            // Pantalla Grande / Completa para el Mapa Técnico
+            if (event.data.type === 'MAP_FULLSCREEN_TOGGLE') {
+                const modMapa = document.getElementById('mod-mapa');
+                const ifr = modMapa ? modMapa.querySelector('iframe') : null;
+                const bNav = document.getElementById('mobileBottomNav');
+                const isFull = Boolean(event.data.isFullscreen);
+
+                if (modMapa && ifr) {
+                    if (isFull) {
+                        modMapa.style.cssText = 'position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: #0b1320 !important; margin: 0 !important; padding: 0 !important;';
+                        ifr.style.cssText = 'width: 100vw !important; height: 100vh !important; min-height: 100vh !important; border: none !important;';
+                        if (bNav) bNav.classList.add('hide-for-modal');
+                        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                            document.documentElement.requestFullscreen().catch(() => {});
+                        }
+                    } else {
+                        modMapa.style.cssText = '';
+                        ifr.style.cssText = 'width: 100%; height: calc(100vh - 72px); border: none;';
+                        if (bNav) bNav.classList.remove('hide-for-modal');
+                        if (document.fullscreenElement && document.exitFullscreen) {
+                            document.exitFullscreen().catch(() => {});
+                        }
+                    }
+                }
+            }
+
             // Mostrar notificación Toast
             if (event.data.type === 'SHOW_TOAST' && event.data.message) {
                 showToast(event.data.message, event.data.toastType || 'info');
@@ -1408,7 +1433,8 @@
                 'ORDER_UPDATED',
                 'CLIENT_UPDATED',
                 'CLIENT_DELETED',
-                'ORDER_COMPLETED'
+                'ORDER_COMPLETED',
+                'PLANILLA_UPDATED'
             ];
             if (broadcastEvents.includes(event.data.type)) {
                 document.querySelectorAll('.page-content iframe').forEach(ifr => {
