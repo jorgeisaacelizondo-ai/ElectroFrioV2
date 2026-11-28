@@ -388,6 +388,46 @@
             gap: 4px;
         }
 
+        .gps-mixed-stack {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .gps-mixed-stack .badge-gps-verified,
+        .gps-mixed-stack .badge-gps-manual {
+            font-size: 10.5px;
+            padding: 2px 7px;
+            white-space: nowrap;
+        }
+
+        .turno-gps-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 5px;
+            margin-top: 6px;
+        }
+        .turno-gps-pill.verified {
+            background: rgba(0, 180, 216, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(0, 180, 216, 0.35);
+        }
+        .turno-gps-pill.manual {
+            background: rgba(148, 163, 184, 0.12);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+        }
+        .turno-gps-pill.will-change {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
         /* Botones de acción */
         .btn-table-action {
             background: #24364e;
@@ -573,20 +613,23 @@
         }
 
         .btn-quick-edit-icon {
-            background: transparent;
-            border: none;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             color: inherit;
-            opacity: 0.65;
+            opacity: 0.85;
             cursor: pointer;
-            padding: 1px 4px;
-            font-size: 11px;
-            border-radius: 4px;
-            transition: opacity 0.2s, background 0.2s;
-            margin-left: 4px;
+            padding: 3px 6px;
+            font-size: 12px;
+            line-height: 1;
+            border-radius: 5px;
+            transition: opacity 0.2s, background 0.2s, border-color 0.2s;
+            margin-left: 6px;
+            flex-shrink: 0;
         }
         .btn-quick-edit-icon:hover {
             opacity: 1;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.3);
         }
 
         /* Botón de Fichaje Faltante Rápido */
@@ -899,6 +942,9 @@
             }
             .custom-table td:empty {
                 display: none !important;
+            }
+            .gps-mixed-stack {
+                align-items: flex-end;
             }
 
             .fichajes-filters-grid {
@@ -1296,7 +1342,7 @@
 
                     <div>
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 5px;">Fecha</label>
-                        <input type="date" id="editTurnoDate" required style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
+                        <input type="date" id="editTurnoDate" required oninput="updateEditTurnoGpsPreview()" onchange="updateEditTurnoGpsPreview()" style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -1304,16 +1350,18 @@
                             <label style="font-size: 12px; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
                                 🟢 Hora de Entrada
                             </label>
-                            <input type="time" id="editTurnoTimeIn" style="width: 100%; padding: 9px 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 14px; font-weight: 700; outline: none;">
+                            <input type="time" id="editTurnoTimeIn" oninput="updateEditTurnoGpsPreview()" onchange="updateEditTurnoGpsPreview()" style="width: 100%; padding: 9px 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 14px; font-weight: 700; outline: none;">
                             <small style="color: var(--text-muted); font-size: 10px; display: block; margin-top: 4px;">Dejar vacío si no hubo entrada</small>
+                            <div id="editTurnoInGpsStatus" class="turno-gps-pill manual" style="display: none;"></div>
                         </div>
 
                         <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; padding: 12px;">
                             <label style="font-size: 12px; font-weight: 700; color: #f87171; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
                                 🔴 Hora de Salida
                             </label>
-                            <input type="time" id="editTurnoTimeOut" style="width: 100%; padding: 9px 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 14px; font-weight: 700; outline: none;">
+                            <input type="time" id="editTurnoTimeOut" oninput="updateEditTurnoGpsPreview()" onchange="updateEditTurnoGpsPreview()" style="width: 100%; padding: 9px 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 14px; font-weight: 700; outline: none;">
                             <small style="color: var(--text-muted); font-size: 10px; display: block; margin-top: 4px;">Dejar vacío si está en turno</small>
+                            <div id="editTurnoOutGpsStatus" class="turno-gps-pill manual" style="display: none;"></div>
                         </div>
                     </div>
 
@@ -1370,11 +1418,11 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                         <div>
                             <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 5px;">Fecha</label>
-                            <input type="date" id="fichaje-date" required style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
+                            <input type="date" id="fichaje-date" required oninput="updateModalFichajeGpsPreview()" onchange="updateModalFichajeGpsPreview()" style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
                         </div>
                         <div>
                             <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 5px;">Hora</label>
-                            <input type="time" id="fichaje-time" required style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
+                            <input type="time" id="fichaje-time" required oninput="updateModalFichajeGpsPreview()" onchange="updateModalFichajeGpsPreview()" style="width: 100%; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; outline: none;">
                         </div>
                     </div>
 
@@ -1418,9 +1466,9 @@
                     <!-- GPS Status -->
                     <div>
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 5px;">Ubicación</label>
-                        <input type="text" value="📌 Manual (Sin GPS)" disabled style="width: 100%; padding: 8px 12px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; font-size: 13px;">
-                        <small style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 4px;">
-                            ℹ Los fichajes manuales se identifican automáticamente como regularizados administrativamente.
+                        <input type="text" id="fichaje-gps-status" value="📌 Manual (Sin GPS)" disabled style="width: 100%; padding: 8px 12px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; font-size: 13px;">
+                        <small id="fichaje-gps-hint" style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 4px;">
+                            ℹ Los fichajes manuales o editados se identifican automáticamente como regularizados administrativamente.
                         </small>
                     </div>
 
@@ -1845,16 +1893,69 @@
             return `${hours}:${minutes} ${ampm}`;
         }
 
-        function formatTime12hTo24h(time12) {
-            if (!time12 || !time12.includes(':')) return time12;
-            const [timePart, ampmPart] = time12.split(' ');
-            if (!timePart) return time12;
-            const [hStr, mStr] = timePart.split(':');
-            let hours = parseInt(hStr, 10);
-            const isPM = ampmPart && ampmPart.toLowerCase().includes('p');
-            if (isPM && hours < 12) hours += 12;
-            if (!isPM && hours === 12) hours = 0;
-            return `${String(hours).padStart(2, '0')}:${String(mStr).padStart(2, '0')}`;
+        function escapeSingleQuote(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function isRecordGpsVerified(f) {
+            return Boolean(f && f.gps && f.gps.verified && !f.gps.manual && !f.gps.edited);
+        }
+
+        function hasValidGpsCoords(f) {
+            if (!f || !f.gps) return false;
+            const lat = Number(f.gps.lat);
+            const lng = Number(f.gps.lng);
+            return !isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0);
+        }
+
+        function buildLocalTimestampISO(dateVal, timeVal) {
+            try {
+                const [yr, mo, dy] = String(dateVal || '').split('-').map(Number);
+                const [hr, mn] = String(timeVal || '').split(':').map(Number);
+                if (!isNaN(yr) && !isNaN(mo) && !isNaN(dy) && !isNaN(hr) && !isNaN(mn)) {
+                    return new Date(yr, mo - 1, dy, hr, mn, 0).toISOString();
+                }
+            } catch (e) {}
+            return new Date().toISOString();
+        }
+
+        function buildManualEditedGpsObj() {
+            return {
+                lat: 0,
+                lng: 0,
+                manual: true,
+                verified: false,
+                edited: true,
+                editedAt: new Date().toISOString(),
+                editedBy: currentName || currentUser || 'Administrador'
+            };
+        }
+
+        function formatTime12hTo24h(time12, fallbackTimestamp = null) {
+            if (time12 && typeof time12 === 'string') {
+                const clean = time12.replace(/\u00a0/g, ' ').trim().toLowerCase();
+                const match = clean.match(/(\d{1,2}):(\d{2})/);
+                if (match) {
+                    let hours = parseInt(match[1], 10);
+                    const minutes = parseInt(match[2], 10);
+                    const hasPM = /\bp\.?\s*m\.?\b|p\.|pm/i.test(clean);
+                    const hasAM = /\ba\.?\s*m\.?\b|a\.|am/i.test(clean);
+                    if (hasPM && hours < 12) hours += 12;
+                    if (hasAM && hours === 12) hours = 0;
+                    if (!isNaN(hours) && !isNaN(minutes) && hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
+                        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+                    }
+                }
+            }
+            if (fallbackTimestamp) {
+                try {
+                    const dt = new Date(fallbackTimestamp);
+                    if (!isNaN(dt.getTime())) {
+                        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                    }
+                } catch (e) {}
+            }
+            return '';
         }
 
         function isFichajeToday(fDate, fTimestamp) {
@@ -2321,6 +2422,7 @@
                                 if (found) {
                                     found.id = docRef.id;
                                     localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
+                                    renderAll();
                                 }
                             }).catch(err => {
                                 console.warn("Aviso al persistir fichaje en segundo plano:", err);
@@ -2553,13 +2655,13 @@
 
                 let entText = `<span style="color: #ef4444; font-size: 12px;">⚠️ Falta Entrada</span>`;
                 if (entradas.length === 1) {
-                    const isGps = entradas[0].gps && entradas[0].gps.verified && !entradas[0].gps.manual && !entradas[0].gps.edited;
+                    const isGps = isRecordGpsVerified(entradas[0]);
                     entText = `<span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${entradas[0].time}</span>`;
                 } else if (entradas.length > 1) {
                     // El último horario arriba, el primer horario abajo
                     const displayEntradas = [...entradas].sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
                     entText = displayEntradas.map((e) => {
-                        const isGps = e.gps && e.gps.verified && !e.gps.manual && !e.gps.edited;
+                        const isGps = isRecordGpsVerified(e);
                         const turnNum = entradas.indexOf(e) + 1;
                         return `<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #38bdf8;">${turnNum}ª:</strong> <span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${e.time}</span></div>`;
                     }).join('');
@@ -2569,7 +2671,7 @@
                 if (salidas.length === 0 && entradas.length > 0) {
                     salText = `<span style="color: #fbbf24; font-size: 12px; font-weight: 600;">⏳ Falta Salida</span>`;
                 } else if (salidas.length === 1 && entradas.length <= 1) {
-                    const isGps = salidas[0].gps && salidas[0].gps.verified && !salidas[0].gps.manual && !salidas[0].gps.edited;
+                    const isGps = isRecordGpsVerified(salidas[0]);
                     salText = `<span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${salidas[0].time}</span>`;
                 } else if (salidas.length > 0 || entradas.length > 1) {
                     const maxShifts = Math.max(entradas.length, salidas.length);
@@ -2578,7 +2680,7 @@
                     for (let sIdx = maxShifts - 1; sIdx >= 0; sIdx--) {
                         const sal = salidas[sIdx];
                         if (sal) {
-                            const isGps = sal.gps && sal.gps.verified && !sal.gps.manual && !sal.gps.edited;
+                            const isGps = isRecordGpsVerified(sal);
                             lines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${sIdx + 1}ª:</strong> <span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${sal.time}</span></div>`);
                         } else {
                             lines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${sIdx + 1}ª:</strong> <span style="color: #fbbf24; font-size: 11px; font-weight: 600;">⏳ Falta Salida</span></div>`);
@@ -2810,20 +2912,32 @@
                             const turnNum = shift.turnNum;
                             const turnSuffix = shifts.length > 1 ? ` (${turnNum}º Turno)` : '';
 
-                            const inId = shift.entrada ? `'${shift.entrada.id}'` : 'null';
-                            const outId = shift.salida ? `'${shift.salida.id}'` : 'null';
+                            const safeInId = shift.entrada ? escapeSingleQuote(shift.entrada.id) : '';
+                            const safeOutId = shift.salida ? escapeSingleQuote(shift.salida.id) : '';
+                            const inId = shift.entrada ? `'${safeInId}'` : 'null';
+                            const outId = shift.salida ? `'${safeOutId}'` : 'null';
 
-                            // 1. CELDA ENTRADA (Verde) con botón de edición directa
+                            const isGpsIn = isRecordGpsVerified(shift.entrada);
+                            const isGpsOut = isRecordGpsVerified(shift.salida);
+
+                            // 1. CELDA ENTRADA (Verde) con botón de edición directa y estado GPS individual
                             let entCellHtml = '';
                             if (shift.entrada) {
                                 entCellHtml = `
-                                    <div class="fichaje-punch-box in" style="display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                        <div class="punch-time-row" style="margin: 0;">
-                                            <span class="dot-in"></span>
-                                            <span class="punch-time-val">${shift.entrada.time || '--:--'}</span>
-                                            ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                    <div class="fichaje-punch-box in">
+                                        <div class="punch-time-row" style="justify-content: space-between; width: 100%;">
+                                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                                <span class="dot-in"></span>
+                                                <span class="punch-time-val">${shift.entrada.time || '--:--'}</span>
+                                                ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                            </div>
+                                            ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${safeInId}')" title="Editar hora de entrada">✏️</button>` : ''}
                                         </div>
-                                        ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${shift.entrada.id}')" title="Editar hora de entrada">✏️</button>` : ''}
+                                        <div class="punch-meta-row">
+                                            ${isGpsIn
+                                                ? `<span class="punch-gps-tag">📍 GPS Verificado</span>`
+                                                : `<span class="punch-manual-tag">📌 Manual</span>`}
+                                        </div>
                                     </div>
                                 `;
                             } else {
@@ -2834,17 +2948,24 @@
                                 ` : `<span class="badge-missing-simple in">⚠️ Falta Entrada</span>`;
                             }
 
-                            // 2. CELDA SALIDA (Roja) con botón de edición directa
+                            // 2. CELDA SALIDA (Roja) con botón de edición directa y estado GPS individual
                             let salCellHtml = '';
                             if (shift.salida) {
                                 salCellHtml = `
-                                    <div class="fichaje-punch-box out" style="display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                        <div class="punch-time-row" style="margin: 0;">
-                                            <span class="dot-out"></span>
-                                            <span class="punch-time-val">${shift.salida.time || '--:--'}</span>
-                                            ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                    <div class="fichaje-punch-box out">
+                                        <div class="punch-time-row" style="justify-content: space-between; width: 100%;">
+                                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                                <span class="dot-out"></span>
+                                                <span class="punch-time-val">${shift.salida.time || '--:--'}</span>
+                                                ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                            </div>
+                                            ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${safeOutId}')" title="Editar hora de salida">✏️</button>` : ''}
                                         </div>
-                                        ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${shift.salida.id}')" title="Editar hora de salida">✏️</button>` : ''}
+                                        <div class="punch-meta-row">
+                                            ${isGpsOut
+                                                ? `<span class="punch-gps-tag">📍 GPS Verificado</span>`
+                                                : `<span class="punch-manual-tag">📌 Manual</span>`}
+                                        </div>
                                     </div>
                                 `;
                             } else {
@@ -2855,25 +2976,41 @@
                                 ` : `<span class="badge-missing-simple out">⏳ En Turno (Pendiente)</span>`;
                             }
 
-                            // 3. CELDA GPS / UBICACIÓN: Si fue editado o cargado manualmente, se muestra como Manual
-                            const isGpsIn = shift.entrada && shift.entrada.gps && shift.entrada.gps.verified && !shift.entrada.gps.manual && !shift.entrada.gps.edited;
-                            const isGpsOut = shift.salida && shift.salida.gps && shift.salida.gps.verified && !shift.salida.gps.manual && !shift.salida.gps.edited;
+                            // 3. CELDA GPS / UBICACIÓN: Muestra estado independiente si uno fue verificado y el otro editado/manual
                             let gpsCellHtml = '';
-                            const hasPunches = shift.entrada || shift.salida;
-                            const allVerified = (!shift.entrada || isGpsIn) && (!shift.salida || isGpsOut) && hasPunches && (isGpsIn || isGpsOut);
-                            if (allVerified) {
-                                gpsCellHtml = `<span class="badge-gps-verified">📍 GPS Verificado</span>`;
-                            } else {
-                                gpsCellHtml = `<span class="badge-gps-manual">📌 Manual</span>`;
+                            if (shift.entrada && shift.salida) {
+                                if (isGpsIn && isGpsOut) {
+                                    gpsCellHtml = `<span class="badge-gps-verified">📍 GPS Verificado</span>`;
+                                } else if (!isGpsIn && !isGpsOut) {
+                                    gpsCellHtml = `<span class="badge-gps-manual">📌 Manual</span>`;
+                                } else {
+                                    gpsCellHtml = `
+                                        <div class="gps-mixed-stack">
+                                            <span class="${isGpsIn ? 'badge-gps-verified' : 'badge-gps-manual'}" title="Entrada: ${isGpsIn ? 'GPS Verificado' : 'Manual / Editado'}">
+                                                ${isGpsIn ? '📍 Ent: GPS Verificado' : '📌 Ent: Manual'}
+                                            </span>
+                                            <span class="${isGpsOut ? 'badge-gps-verified' : 'badge-gps-manual'}" title="Salida: ${isGpsOut ? 'GPS Verificado' : 'Manual / Editado'}">
+                                                ${isGpsOut ? '📍 Sal: GPS Verificado' : '📌 Sal: Manual'}
+                                            </span>
+                                        </div>
+                                    `;
+                                }
+                            } else if (shift.entrada) {
+                                gpsCellHtml = isGpsIn
+                                    ? `<span class="badge-gps-verified">📍 GPS Verificado</span>`
+                                    : `<span class="badge-gps-manual">📌 Manual</span>`;
+                            } else if (shift.salida) {
+                                gpsCellHtml = isGpsOut
+                                    ? `<span class="badge-gps-verified">📍 GPS Verificado</span>`
+                                    : `<span class="badge-gps-manual">📌 Manual</span>`;
                             }
 
-                            // 4. ACCIONES ADMIN (Editar Turno Completo: Entrada y Salida)
+                            // 4. ACCIONES ADMIN (Ver Detalle de Turno / Editar Turno Completo / Eliminar)
                             let actionsHtml = '';
                             if (isAdmin) {
-                                const primaryId = (shift.entrada ? shift.entrada.id : (shift.salida ? shift.salida.id : null));
                                 actionsHtml = `
                                     <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
-                                        ${primaryId ? `<button type="button" class="btn-table-action" onclick="openModalVerDetalleFichaje('${primaryId}')" title="Ver Detalle">👁️</button>` : ''}
+                                        <button type="button" class="btn-table-action" onclick="openModalVerDetalleFichaje(${inId}, ${outId})" title="Ver Detalle del Turno">👁️</button>
                                         <button type="button" class="btn-table-action" onclick="openModalEditarTurno(${inId}, ${outId})" title="Editar Entrada y Salida" style="border-color: var(--color-blue); color: var(--color-blue);">✏️</button>
                                         <button type="button" class="btn-table-action delete" onclick="eliminarTurno(${inId}, ${outId})" title="Eliminar Registro(s)">🗑️</button>
                                     </div>
@@ -2921,21 +3058,29 @@
                         }
 
                         const turnSuffix = (f._totalInDay > 1 || f._turnNumber > 1) ? ` (${f._turnNumber}º Turno)` : '';
-                        const safeName = (f.name || '').replace(/'/g, "\\'");
-                        const isGps = f.gps && f.gps.verified && !f.gps.manual && !f.gps.edited && f.gps.lat && f.gps.lng;
+                        const safeName = escapeSingleQuote(f.name || '');
+                        const safeId = escapeSingleQuote(f.id);
+                        const isGps = isRecordGpsVerified(f);
 
                         let entCellHtml = '';
                         let salCellHtml = '';
 
                         if (f.type === 'Entrada') {
                             entCellHtml = `
-                                <div class="fichaje-punch-box in" style="display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                    <div class="punch-time-row" style="margin: 0;">
-                                        <span class="dot-in"></span>
-                                        <span class="punch-time-val">${f.time || '--:--'}</span>
-                                        ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                <div class="fichaje-punch-box in">
+                                    <div class="punch-time-row" style="justify-content: space-between; width: 100%;">
+                                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                            <span class="dot-in"></span>
+                                            <span class="punch-time-val">${f.time || '--:--'}</span>
+                                            ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                        </div>
+                                        ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${safeId}')" title="Editar Entrada">✏️</button>` : ''}
                                     </div>
-                                    ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${f.id}')" title="Editar Entrada">✏️</button>` : ''}
+                                    <div class="punch-meta-row">
+                                        ${isGps
+                                            ? `<span class="punch-gps-tag">📍 GPS Verificado</span>`
+                                            : `<span class="punch-manual-tag">📌 Manual</span>`}
+                                    </div>
                                 </div>
                             `;
                             if (f._isMissingExit) {
@@ -2950,13 +3095,20 @@
                         } else {
                             entCellHtml = `<span class="fichaje-dash">—</span>`;
                             salCellHtml = `
-                                <div class="fichaje-punch-box out" style="display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                    <div class="punch-time-row" style="margin: 0;">
-                                        <span class="dot-out"></span>
-                                        <span class="punch-time-val">${f.time || '--:--'}</span>
-                                        ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                <div class="fichaje-punch-box out">
+                                    <div class="punch-time-row" style="justify-content: space-between; width: 100%;">
+                                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                            <span class="dot-out"></span>
+                                            <span class="punch-time-val">${f.time || '--:--'}</span>
+                                            ${turnSuffix ? `<span class="punch-turn-tag">${turnSuffix}</span>` : ''}
+                                        </div>
+                                        ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${safeId}')" title="Editar Salida">✏️</button>` : ''}
                                     </div>
-                                    ${isAdmin ? `<button type="button" class="btn-quick-edit-icon" onclick="openModalEditarFichaje('${f.id}')" title="Editar Salida">✏️</button>` : ''}
+                                    <div class="punch-meta-row">
+                                        ${isGps
+                                            ? `<span class="punch-gps-tag">📍 GPS Verificado</span>`
+                                            : `<span class="punch-manual-tag">📌 Manual</span>`}
+                                    </div>
                                 </div>
                             `;
                         }
@@ -2967,10 +3119,10 @@
 
                         const actionsHtml = isAdmin ? `
                             <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
-                                <button type="button" class="btn-table-action" onclick="openModalVerDetalleFichaje('${f.id}')" title="Ver Detalle del Fichaje">👁️</button>
-                                <button type="button" class="btn-table-action" onclick="openModalEditarFichaje('${f.id}')" title="Editar Fichaje">✏️</button>
+                                <button type="button" class="btn-table-action" onclick="openModalVerDetalleFichaje('${safeId}')" title="Ver Detalle del Fichaje">👁️</button>
+                                <button type="button" class="btn-table-action" onclick="openModalEditarFichaje('${safeId}')" title="Editar Fichaje">✏️</button>
                                 <button type="button" class="btn-table-action" onclick="openModalFichajeForCollab('${safeName}', '${f.type === 'Entrada' ? 'Salida' : 'Entrada'}', '${dayGroup.iso}')" title="Cargar fichaje complementario">+➕</button>
-                                <button type="button" class="btn-table-action delete" onclick="eliminarFichaje('${f.id}')" title="Eliminar Fichaje">🗑️</button>
+                                <button type="button" class="btn-table-action delete" onclick="eliminarFichaje('${safeId}')" title="Eliminar Fichaje">🗑️</button>
                             </div>
                         ` : '';
 
@@ -3069,6 +3221,9 @@
             });
         }
 
+        let _editTurnoOrig = null;
+        let _editFichajeOrig = null;
+
         window.setFichajeType = function(type) {
             const input = document.getElementById('fichaje-type');
             const btnEntrada = document.getElementById('btnTypeEntrada');
@@ -3079,24 +3234,110 @@
             if (btnEntrada) btnEntrada.classList.toggle('active', type === 'Entrada');
             if (btnSalida) btnSalida.classList.toggle('active', type === 'Salida');
             if (type && errorEl) errorEl.style.display = 'none';
+            if (typeof updateModalFichajeGpsPreview === 'function') updateModalFichajeGpsPreview();
         };
 
+        function renderPunchDetailCard(label, accentColor, rec) {
+            if (!rec) {
+                return `
+                    <div style="background: rgba(255,255,255,0.03); border: 1px dashed var(--border-color); border-radius: 10px; padding: 12px;">
+                        <div style="font-size: 12px; font-weight: 700; color: ${accentColor}; margin-bottom: 4px;">${label}</div>
+                        <div style="color: var(--text-muted); font-size: 12px;">Sin registro</div>
+                    </div>
+                `;
+            }
+            const isGps = isRecordGpsVerified(rec);
+            const hasCoords = isGps && hasValidGpsCoords(rec);
+            const latNum = hasCoords ? Number(rec.gps.lat) : 0;
+            const lngNum = hasCoords ? Number(rec.gps.lng) : 0;
+            const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${latNum},${lngNum}` : '';
+            const editedInfo = (rec.gps && rec.gps.edited && (rec.gps.editedBy || rec.gps.editedAt))
+                ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Editado${rec.gps.editedBy ? ` por ${rec.gps.editedBy}` : ''}${rec.gps.editedAt ? ` el ${new Date(rec.gps.editedAt).toLocaleString('es-AR')}` : ''}</div>`
+                : '';
 
-        // MODAL VER DETALLE DEL FICHAJE (OJO)
-        window.openModalVerDetalleFichaje = function(id) {
-            const f = fichajes.find(item => item.id === id);
+            return `
+                <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-weight: 700; color: ${accentColor}; font-size: 13px;">${label}</span>
+                        <strong style="color: var(--color-blue); font-size: 15px;">${rec.time || '--:--'}</strong>
+                    </div>
+                    <div style="margin-bottom: 6px;">
+                        ${isGps
+                            ? '<span style="color: #10b981; font-weight: 700; font-size: 12px;">📍 Verificado por Satélite (GPS)</span>'
+                            : '<span style="color: #f59e0b; font-weight: 600; font-size: 12px;">📌 Registro Manual / Editado en Administración</span>'}
+                        ${editedInfo}
+                    </div>
+                    ${rec.observacion ? `
+                    <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 8px; margin-top: 6px;">
+                        <div style="font-size: 10px; color: #fbbf24; font-weight: 700; margin-bottom: 2px;">📝 MOTIVO / OBSERVACIÓN</div>
+                        <div style="color: var(--text-primary); font-size: 12px;">${rec.observacion}</div>
+                    </div>
+                    ` : ''}
+                    ${hasCoords ? `
+                    <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-top: 8px;">
+                        <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px;">COORDENADAS SATELITALES</div>
+                        <div style="font-family: monospace; font-size: 12px; color: var(--color-blue); margin-bottom: 8px;">
+                            Lat: ${latNum.toFixed(6)} | Lng: ${lngNum.toFixed(6)}
+                        </div>
+                        <a href="${mapsUrl}" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4); color: var(--color-blue); padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 12px;">
+                            🗺️ Abrir Ubicación en Google Maps ↗
+                        </a>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // MODAL VER DETALLE DEL FICHAJE (OJO) — Soporta registro individual o turno completo (Entrada + Salida)
+        window.openModalVerDetalleFichaje = function(idIn, idOut = undefined) {
+            const modal = document.getElementById('modalDetalleFichajeIndividual');
+            const body = document.getElementById('modalDetalleFichajeBody');
+            if (!modal || !body) return;
+
+            const isShiftMode = (idOut !== undefined);
+            if (isShiftMode) {
+                const recIn = idIn ? fichajes.find(item => item.id === idIn) : null;
+                const recOut = idOut ? fichajes.find(item => item.id === idOut) : null;
+                const target = recIn || recOut;
+                if (!target) return;
+                if (!isAdminRole() && !isOwnFichajeRecord(target)) {
+                    showToast("Solo puedes consultar tus propios registros de fichaje.", "warning");
+                    return;
+                }
+
+                body.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+                            <span style="color: var(--text-secondary);">Colaborador:</span>
+                            <strong style="color: var(--text-primary);">${target.name || 'Sin Nombre'} ${target.username ? `<span style="color: var(--text-muted); font-size: 12px;">(@${target.username})</span>` : ''}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+                            <span style="color: var(--text-secondary);">Fecha:</span>
+                            <strong style="color: var(--text-primary);">${getFichajeStandardDate(target).ar}</strong>
+                        </div>
+                        ${renderPunchDetailCard('🟢 ENTRADA', '#2ecc71', recIn)}
+                        ${renderPunchDetailCard('🔴 SALIDA', '#f87171', recOut)}
+                    </div>
+                `;
+                modal.classList.add('show');
+                return;
+            }
+
+            const f = fichajes.find(item => item.id === idIn);
             if (!f) return;
             if (!isAdminRole() && !isOwnFichajeRecord(f)) {
                 showToast("Solo puedes consultar tus propios registros de fichaje.", "warning");
                 return;
             }
 
-            const modal = document.getElementById('modalDetalleFichajeIndividual');
-            const body = document.getElementById('modalDetalleFichajeBody');
-            if (!modal || !body) return;
-
-            const isGps = f.gps && f.gps.verified && !f.gps.manual && !f.gps.edited && f.gps.lat && f.gps.lng;
-            const mapsUrl = isGps ? `https://www.google.com/maps?q=${f.gps.lat},${f.gps.lng}` : '';
+            const isGps = isRecordGpsVerified(f);
+            const hasCoords = isGps && hasValidGpsCoords(f);
+            const latNum = hasCoords ? Number(f.gps.lat) : 0;
+            const lngNum = hasCoords ? Number(f.gps.lng) : 0;
+            const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${latNum},${lngNum}` : '';
+            const editedInfo = (f.gps && f.gps.edited && (f.gps.editedBy || f.gps.editedAt))
+                ? `<div style="font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 3px;">Editado${f.gps.editedBy ? ` por ${f.gps.editedBy}` : ''}${f.gps.editedAt ? ` el ${new Date(f.gps.editedAt).toLocaleString('es-AR')}` : ''}</div>`
+                : '';
 
             body.innerHTML = `
                 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
@@ -3106,7 +3347,7 @@
                     </div>
                     <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-secondary);">Fecha:</span>
-                        <strong style="color: var(--text-primary);">${formatDateToAR(f.date)}</strong>
+                        <strong style="color: var(--text-primary);">${getFichajeStandardDate(f).ar}</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-secondary);">Hora del Registro:</span>
@@ -3118,7 +3359,10 @@
                     </div>
                     <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); align-items: center;">
                         <span style="color: var(--text-secondary);">Método de Registro:</span>
-                        <span>${isGps ? '<span style="color: #10b981; font-weight: 700;">📍 Verificado por Satélite (GPS)</span>' : '<span style="color: #f59e0b; font-weight: 600;">📌 Registro Manual / Editado en Administración</span>'}</span>
+                        <div style="text-align: right;">
+                            <span>${isGps ? '<span style="color: #10b981; font-weight: 700;">📍 Verificado por Satélite (GPS)</span>' : '<span style="color: #f59e0b; font-weight: 600;">📌 Registro Manual / Editado en Administración</span>'}</span>
+                            ${editedInfo}
+                        </div>
                     </div>
                     ${f.observacion ? `
                     <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 10px; margin-top: 4px;">
@@ -3126,11 +3370,11 @@
                         <div style="color: var(--text-primary); font-size: 13px;">${f.observacion}</div>
                     </div>
                     ` : ''}
-                    ${isGps ? `
+                    ${hasCoords ? `
                     <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-top: 4px;">
                         <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">COORDENADAS SATELITALES</div>
                         <div style="font-family: monospace; font-size: 13px; color: var(--color-blue); margin-bottom: 10px;">
-                            Lat: ${f.gps.lat.toFixed(6)} | Lng: ${f.gps.lng.toFixed(6)}
+                            Lat: ${latNum.toFixed(6)} | Lng: ${lngNum.toFixed(6)}
                         </div>
                         <a href="${mapsUrl}" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4); color: var(--color-blue); padding: 7px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 12px;">
                             🗺️ Abrir Ubicación en Google Maps ↗
@@ -3154,6 +3398,7 @@
                 return;
             }
             editFichajeId = null;
+            _editFichajeOrig = null;
             document.getElementById('modalFichajeHeaderText').textContent = "Registrar Fichaje Manual / Olvidado";
             document.getElementById('btnSubmitFichajeModal').textContent = "Guardar Fichaje";
 
@@ -3173,6 +3418,7 @@
             document.getElementById('fichaje-time').value = `${hh}:${mm}`;
 
             setFichajeType('');
+            updateModalFichajeGpsPreview();
             document.getElementById('modalFichaje').classList.add('show');
         };
 
@@ -3204,6 +3450,41 @@
             }
         };
 
+        window.updateEditTurnoGpsPreview = function() {
+            const inBadge = document.getElementById('editTurnoInGpsStatus');
+            const outBadge = document.getElementById('editTurnoOutGpsStatus');
+            if (!inBadge || !outBadge || !_editTurnoOrig) return;
+
+            const curDate = document.getElementById('editTurnoDate')?.value || '';
+            const curTimeIn = document.getElementById('editTurnoTimeIn')?.value || '';
+            const curTimeOut = document.getElementById('editTurnoTimeOut')?.value || '';
+
+            const renderBadge = (el, hasRec, wasGps, origDate, origTime, curTime) => {
+                if (!curTime && !hasRec) {
+                    el.style.display = 'none';
+                    return;
+                }
+                el.style.display = 'inline-flex';
+                const changed = !hasRec || curDate !== origDate || curTime !== origTime;
+                if (!hasRec && curTime) {
+                    el.className = 'turno-gps-pill manual';
+                    el.textContent = '📌 Nuevo registro Manual';
+                } else if (wasGps && !changed) {
+                    el.className = 'turno-gps-pill verified';
+                    el.textContent = '📍 GPS Verificado (se conserva)';
+                } else if (wasGps && changed) {
+                    el.className = 'turno-gps-pill will-change';
+                    el.textContent = '📌 Pasará a Manual (editado)';
+                } else {
+                    el.className = 'turno-gps-pill manual';
+                    el.textContent = '📌 Manual (Sin GPS)';
+                }
+            };
+
+            renderBadge(inBadge, _editTurnoOrig.hasIn, _editTurnoOrig.isGpsIn, _editTurnoOrig.dateIn, _editTurnoOrig.timeIn, curTimeIn);
+            renderBadge(outBadge, _editTurnoOrig.hasOut, _editTurnoOrig.isGpsOut, _editTurnoOrig.dateOut, _editTurnoOrig.timeOut, curTimeOut);
+        };
+
         window.openModalEditarTurno = function(idIn, idOut) {
             if (!isAdminRole()) {
                 showToast("Acceso restringido: solo Administradores pueden editar fichajes.", "warning");
@@ -3214,24 +3495,48 @@
             const recOut = idOut ? fichajes.find(f => f.id === idOut) : null;
 
             const targetRec = recIn || recOut;
-            if (!targetRec) return;
+            if (!targetRec) {
+                showToast("No se encontró el registro de fichaje para editar.", "warning");
+                return;
+            }
 
-            document.getElementById('editTurnoInId').value = idIn || '';
-            document.getElementById('editTurnoOutId').value = idOut || '';
+            const dateIso = getFichajeStandardDate(targetRec).iso;
+            const dateInIso = recIn ? getFichajeStandardDate(recIn).iso : dateIso;
+            const dateOutIso = recOut ? getFichajeStandardDate(recOut).iso : dateIso;
+            const timeIn24 = recIn ? formatTime12hTo24h(recIn.time, recIn.timestamp) : '';
+            const timeOut24 = recOut ? formatTime12hTo24h(recOut.time, recOut.timestamp) : '';
+            const origObs = (recIn && recIn.observacion) || (recOut && recOut.observacion) || '';
+
+            _editTurnoOrig = {
+                hasIn: Boolean(recIn),
+                hasOut: Boolean(recOut),
+                dateIn: dateInIso,
+                dateOut: dateOutIso,
+                timeIn: timeIn24,
+                timeOut: timeOut24,
+                isGpsIn: isRecordGpsVerified(recIn),
+                isGpsOut: isRecordGpsVerified(recOut),
+                obs: origObs
+            };
+
+            document.getElementById('editTurnoInId').value = recIn ? recIn.id : '';
+            document.getElementById('editTurnoOutId').value = recOut ? recOut.id : '';
             document.getElementById('editTurnoCollabName').value = targetRec.name || '';
             document.getElementById('editTurnoCollabDisplay').value = targetRec.name + (targetRec.username ? ` (@${targetRec.username})` : '');
-            document.getElementById('editTurnoDate').value = targetRec.date || getLocalISODate(getSyncedDate());
+            document.getElementById('editTurnoDate').value = dateIso;
 
-            document.getElementById('editTurnoTimeIn').value = recIn ? formatTime12hTo24h(recIn.time) : '';
-            document.getElementById('editTurnoTimeOut').value = recOut ? formatTime12hTo24h(recOut.time) : '';
-            document.getElementById('editTurnoObservacion').value = (recIn && recIn.observacion) || (recOut && recOut.observacion) || '';
+            document.getElementById('editTurnoTimeIn').value = timeIn24;
+            document.getElementById('editTurnoTimeOut').value = timeOut24;
+            document.getElementById('editTurnoObservacion').value = origObs;
 
+            updateEditTurnoGpsPreview();
             document.getElementById('modalEditarTurno').classList.add('show');
         };
 
         window.closeModalEditarTurno = function() {
             const m = document.getElementById('modalEditarTurno');
             if (m) m.classList.remove('show');
+            _editTurnoOrig = null;
         };
 
         window.handleFormEditarTurnoSubmit = async function(e) {
@@ -3255,27 +3560,58 @@
                 const collabObj = colaboradores.find(c => c.name && c.name.trim().toLowerCase() === collabName.trim().toLowerCase());
                 const collabUser = (collabObj && collabObj.username) ? collabObj.username : '';
 
-                // 1. Manejo de Entrada
+                const firestoreOps = [];
+                let anyChange = false;
+
+                // Determinar independientemente qué fichaje fue modificado para conservar GPS Verificado en el que NO cambió
+                const foundIn = idIn ? fichajes.find(f => f.id === idIn) : null;
+                const foundOut = idOut ? fichajes.find(f => f.id === idOut) : null;
+
+                const origInDate = foundIn ? getFichajeStandardDate(foundIn).iso : '';
+                const origInTime24 = foundIn ? formatTime12hTo24h(foundIn.time, foundIn.timestamp) : '';
+                const inScheduleChanged = Boolean(timeInVal) && (!foundIn || dateVal !== origInDate || timeInVal !== origInTime24);
+
+                const origOutDate = foundOut ? getFichajeStandardDate(foundOut).iso : '';
+                const origOutTime24 = foundOut ? formatTime12hTo24h(foundOut.time, foundOut.timestamp) : '';
+                const outScheduleChanged = Boolean(timeOutVal) && (!foundOut || dateVal !== origOutDate || timeOutVal !== origOutTime24);
+
+                const origObs = (_editTurnoOrig && _editTurnoOrig.obs) || '';
+                const obsOnlyChanged = !inScheduleChanged && !outScheduleChanged && (obsVal !== origObs);
+
+                // 1. Manejo de Entrada (solo cambia a Manual si fue creada o su fecha/hora fue modificada)
                 if (timeInVal) {
                     const formattedInTime = formatTime24hTo12h(timeInVal);
-                    const tsIn = `${dateVal}T${timeInVal}:00.000Z`;
-                    if (idIn) {
-                        const foundIn = fichajes.find(f => f.id === idIn);
-                        if (foundIn) {
-                            foundIn.date = dateVal;
-                            foundIn.time = formattedInTime;
-                            foundIn.timestamp = tsIn;
-                            foundIn.observacion = obsVal;
-                            foundIn.gps = { manual: true, verified: false, edited: true };
-                        }
-                        if (typeof db !== 'undefined' && db) {
-                            await db.collection('fichajes').doc(idIn).update({
+                    const tsIn = buildLocalTimestampISO(dateVal, timeInVal);
+
+                    if (foundIn) {
+                        if (inScheduleChanged) {
+                            const manualGps = buildManualEditedGpsObj();
+                            const payloadIn = {
                                 date: dateVal,
                                 time: formattedInTime,
                                 timestamp: tsIn,
                                 observacion: obsVal,
-                                gps: { manual: true, verified: false, edited: true }
-                            }).catch(() => {});
+                                gps: manualGps
+                            };
+                            Object.assign(foundIn, payloadIn);
+                            anyChange = true;
+                            if (typeof db !== 'undefined' && db) {
+                                firestoreOps.push(
+                                    db.collection('fichajes').doc(foundIn.id).set(payloadIn, { merge: true }).catch(err => {
+                                        console.error("Error actualizando entrada en Firestore:", err);
+                                    })
+                                );
+                            }
+                        } else if (obsOnlyChanged) {
+                            foundIn.observacion = obsVal;
+                            anyChange = true;
+                            if (typeof db !== 'undefined' && db) {
+                                firestoreOps.push(
+                                    db.collection('fichajes').doc(foundIn.id).set({ observacion: obsVal }, { merge: true }).catch(err => {
+                                        console.error("Error actualizando observación de entrada:", err);
+                                    })
+                                );
+                            }
                         }
                     } else {
                         const newInId = `fichaje-${Date.now()}-in`;
@@ -3287,40 +3623,61 @@
                             timestamp: tsIn,
                             type: 'Entrada',
                             observacion: obsVal,
-                            gps: { lat: 0, lng: 0, verified: false, manual: true, edited: true }
+                            gps: buildManualEditedGpsObj()
                         };
                         fichajes.unshift({ id: newInId, ...newInData });
+                        anyChange = true;
                         if (typeof db !== 'undefined' && db) {
-                            db.collection('fichajes').add(newInData).then(doc => {
-                                const f = fichajes.find(x => x.id === newInId);
-                                if (f) f.id = doc.id;
-                                localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
-                            }).catch(() => {});
+                            firestoreOps.push(
+                                db.collection('fichajes').add(newInData).then(doc => {
+                                    const f = fichajes.find(x => x.id === newInId);
+                                    if (f) {
+                                        f.id = doc.id;
+                                        localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
+                                        renderAll();
+                                    }
+                                }).catch(err => {
+                                    console.error("Error creando entrada en Firestore:", err);
+                                })
+                            );
                         }
                     }
                 }
 
-                // 2. Manejo de Salida
+                // 2. Manejo de Salida (solo cambia a Manual si fue creada o su fecha/hora fue modificada)
                 if (timeOutVal) {
                     const formattedOutTime = formatTime24hTo12h(timeOutVal);
-                    const tsOut = `${dateVal}T${timeOutVal}:00.000Z`;
-                    if (idOut) {
-                        const foundOut = fichajes.find(f => f.id === idOut);
-                        if (foundOut) {
-                            foundOut.date = dateVal;
-                            foundOut.time = formattedOutTime;
-                            foundOut.timestamp = tsOut;
-                            foundOut.observacion = obsVal;
-                            foundOut.gps = { manual: true, verified: false, edited: true };
-                        }
-                        if (typeof db !== 'undefined' && db) {
-                            await db.collection('fichajes').doc(idOut).update({
+                    const tsOut = buildLocalTimestampISO(dateVal, timeOutVal);
+
+                    if (foundOut) {
+                        if (outScheduleChanged) {
+                            const manualGps = buildManualEditedGpsObj();
+                            const payloadOut = {
                                 date: dateVal,
                                 time: formattedOutTime,
                                 timestamp: tsOut,
                                 observacion: obsVal,
-                                gps: { manual: true, verified: false, edited: true }
-                            }).catch(() => {});
+                                gps: manualGps
+                            };
+                            Object.assign(foundOut, payloadOut);
+                            anyChange = true;
+                            if (typeof db !== 'undefined' && db) {
+                                firestoreOps.push(
+                                    db.collection('fichajes').doc(foundOut.id).set(payloadOut, { merge: true }).catch(err => {
+                                        console.error("Error actualizando salida en Firestore:", err);
+                                    })
+                                );
+                            }
+                        } else if (obsOnlyChanged) {
+                            foundOut.observacion = obsVal;
+                            anyChange = true;
+                            if (typeof db !== 'undefined' && db) {
+                                firestoreOps.push(
+                                    db.collection('fichajes').doc(foundOut.id).set({ observacion: obsVal }, { merge: true }).catch(err => {
+                                        console.error("Error actualizando observación de salida:", err);
+                                    })
+                                );
+                            }
                         }
                     } else {
                         const newOutId = `fichaje-${Date.now()}-out`;
@@ -3332,33 +3689,78 @@
                             timestamp: tsOut,
                             type: 'Salida',
                             observacion: obsVal,
-                            gps: { lat: 0, lng: 0, verified: false, manual: true, edited: true }
+                            gps: buildManualEditedGpsObj()
                         };
                         fichajes.unshift({ id: newOutId, ...newOutData });
+                        anyChange = true;
                         if (typeof db !== 'undefined' && db) {
-                            db.collection('fichajes').add(newOutData).then(doc => {
-                                const f = fichajes.find(x => x.id === newOutId);
-                                if (f) f.id = doc.id;
-                                localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
-                            }).catch(() => {});
+                            firestoreOps.push(
+                                db.collection('fichajes').add(newOutData).then(doc => {
+                                    const f = fichajes.find(x => x.id === newOutId);
+                                    if (f) {
+                                        f.id = doc.id;
+                                        localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
+                                        renderAll();
+                                    }
+                                }).catch(err => {
+                                    console.error("Error creando salida en Firestore:", err);
+                                })
+                            );
                         }
                     }
                 }
 
+                // Actualización offline-first inmediata
                 fichajes = deduplicateFichajesList(fichajes);
                 localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
 
                 closeModalEditarTurno();
                 renderAll();
                 updateCollabFichajeUI();
-                showToast("Fichaje actualizado correctamente.", "success");
+                showToast(anyChange ? "Fichaje actualizado correctamente." : "No se realizaron cambios en el turno.", anyChange ? "success" : "info");
 
-                if (window.parent && window.parent !== window) {
+                if (anyChange && window.parent && window.parent !== window) {
                     window.parent.postMessage({ type: 'FICHAJE_UPDATED' }, '*');
+                }
+
+                if (firestoreOps.length > 0) {
+                    Promise.all(firestoreOps).catch(() => {});
                 }
             } catch (err) {
                 console.error(err);
                 showToast("Error al guardar cambios del turno.", "error");
+            }
+        };
+
+        window.updateModalFichajeGpsPreview = function() {
+            const statusInput = document.getElementById('fichaje-gps-status');
+            const hintEl = document.getElementById('fichaje-gps-hint');
+            if (!statusInput) return;
+
+            if (!editFichajeId || !_editFichajeOrig) {
+                statusInput.value = '📌 Manual (Sin GPS)';
+                statusInput.style.color = 'var(--text-muted)';
+                if (hintEl) hintEl.textContent = 'ℹ Los fichajes manuales se identifican automáticamente como regularizados administrativamente.';
+                return;
+            }
+
+            const curDate = document.getElementById('fichaje-date')?.value || '';
+            const curTime = document.getElementById('fichaje-time')?.value || '';
+            const curType = document.getElementById('fichaje-type')?.value || '';
+            const coreChanged = (curDate !== _editFichajeOrig.date) || (curTime !== _editFichajeOrig.time) || (curType !== _editFichajeOrig.type);
+
+            if (_editFichajeOrig.isGps && !coreChanged) {
+                statusInput.value = '📍 GPS Verificado (se mantiene si no cambias fecha/hora/tipo)';
+                statusInput.style.color = '#38bdf8';
+                if (hintEl) hintEl.textContent = 'ℹ Si modificás la fecha, la hora o el tipo, solo este fichaje pasará a Manual (Sin GPS).';
+            } else if (_editFichajeOrig.isGps && coreChanged) {
+                statusInput.value = '📌 Pasará a Manual (Sin GPS) - Editado';
+                statusInput.style.color = '#fbbf24';
+                if (hintEl) hintEl.textContent = 'ℹ Solo este registro modificado pasará a Manual; el otro fichaje del turno conservará su estado original.';
+            } else {
+                statusInput.value = '📌 Manual (Sin GPS)';
+                statusInput.style.color = 'var(--text-muted)';
+                if (hintEl) hintEl.textContent = 'ℹ Los fichajes manuales o editados se identifican automáticamente como regularizados administrativamente.';
             }
         };
 
@@ -3368,24 +3770,40 @@
                 return;
             }
             const f = fichajes.find(item => item.id === id);
-            if (!f) return;
+            if (!f) {
+                showToast("No se encontró el registro de fichaje para editar.", "warning");
+                return;
+            }
 
-            editFichajeId = id;
-            document.getElementById('modalFichajeHeaderText').textContent = "Editar Fichaje";
+            editFichajeId = f.id;
+            const dateIso = getFichajeStandardDate(f).iso;
+            const time24 = formatTime12hTo24h(f.time, f.timestamp);
+            const normType = String(f.type || 'Entrada').trim().toLowerCase() === 'salida' ? 'Salida' : 'Entrada';
+
+            _editFichajeOrig = {
+                date: dateIso,
+                time: time24,
+                type: normType,
+                isGps: isRecordGpsVerified(f),
+                obs: f.observacion || ''
+            };
+
+            document.getElementById('modalFichajeHeaderText').textContent = `Editar ${normType}`;
             document.getElementById('btnSubmitFichajeModal').textContent = "Guardar Cambios";
 
             document.getElementById('fichajeCollabGroup').style.display = 'none';
             document.getElementById('fichajeCollabNameGroup').style.display = 'block';
-            document.getElementById('fichaje-collab-name-read').value = f.name;
+            document.getElementById('fichaje-collab-name-read').value = f.name || '';
             document.getElementById('fichaje-collab').required = false;
 
-            document.getElementById('fichaje-date').value = f.date;
-            document.getElementById('fichaje-time').value = formatTime12hTo24h(f.time);
+            document.getElementById('fichaje-date').value = dateIso;
+            document.getElementById('fichaje-time').value = time24;
             
             const obsInput = document.getElementById('fichaje-observacion');
             if (obsInput) obsInput.value = f.observacion || '';
 
-            setFichajeType(f.type || 'Entrada');
+            setFichajeType(normType);
+            updateModalFichajeGpsPreview();
             document.getElementById('modalFichaje').classList.add('show');
         };
 
@@ -3396,8 +3814,9 @@
             if (formEl) formEl.reset();
             const obsInput = document.getElementById('fichaje-observacion');
             if (obsInput) obsInput.value = '';
-            setFichajeType('');
             editFichajeId = null;
+            _editFichajeOrig = null;
+            setFichajeType('');
         };
 
         window.handleFormFichajeSubmit = async function(e) {
@@ -3416,50 +3835,61 @@
                 return;
             }
 
-            const formattedTime = formatTime24hTo12h(timeVal);
-            let timestampStr = "";
-            try {
-                const [yr, mo, dy] = dateVal.split('-').map(Number);
-                const [hr, mn] = timeVal.split(':').map(Number);
-                timestampStr = new Date(yr, mo - 1, dy, hr, mn, 0).toISOString();
-            } catch(e) {
-                timestampStr = new Date().toISOString();
-            }
+            // Capturar ID y estado original ANTES de cerrar el modal (closeModalFichaje limpia editFichajeId)
+            const targetEditId = editFichajeId;
+            const origSnapshot = _editFichajeOrig ? { ..._editFichajeOrig } : null;
 
-            const gpsObj = { manual: true, verified: false, edited: true };
+            const formattedTime = formatTime24hTo12h(timeVal);
+            const timestampStr = buildLocalTimestampISO(dateVal, timeVal);
             const obsVal = document.getElementById('fichaje-observacion') ? document.getElementById('fichaje-observacion').value.trim() : '';
             const submitBtn = document.getElementById('btnSubmitFichajeModal');
             submitBtn.disabled = true;
             submitBtn.textContent = 'Guardando...';
 
             try {
-                const collabName = editFichajeId
+                const collabName = targetEditId
                     ? document.getElementById('fichaje-collab-name-read').value
                     : document.getElementById('fichaje-collab').value;
                 const collabObj = colaboradores.find(c => c.name === collabName);
                 const username = collabObj ? collabObj.username || '' : '';
 
-                if (editFichajeId) {
-                    const updatePayload = {
-                        date: dateVal,
-                        time: formattedTime,
-                        timestamp: timestampStr,
-                        type: typeVal,
-                        gps: gpsObj,
-                        observacion: obsVal
-                    };
+                if (targetEditId) {
+                    const idx = fichajes.findIndex(f => f.id === targetEditId);
+                    const existingRec = idx > -1 ? fichajes[idx] : null;
+                    const coreChanged = !origSnapshot
+                        || (dateVal !== origSnapshot.date)
+                        || (timeVal !== origSnapshot.time)
+                        || (typeVal !== origSnapshot.type);
 
-                    const idx = fichajes.findIndex(f => f.id === editFichajeId);
-                    if (idx > -1) {
-                        fichajes[idx] = { ...fichajes[idx], ...updatePayload };
+                    const updatePayload = coreChanged
+                        ? {
+                            date: dateVal,
+                            time: formattedTime,
+                            timestamp: timestampStr,
+                            type: typeVal,
+                            gps: buildManualEditedGpsObj(),
+                            observacion: obsVal
+                        }
+                        : {
+                            observacion: obsVal
+                        };
+
+                    if (existingRec) {
+                        fichajes[idx] = { ...existingRec, ...updatePayload };
                     }
+                    fichajes = deduplicateFichajesList(fichajes);
                     localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
                     closeModalFichaje();
                     renderAll();
+                    updateCollabFichajeUI();
                     showToast("Fichaje actualizado con éxito", "success");
 
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'FICHAJE_UPDATED' }, '*');
+                    }
+
                     if (typeof db !== 'undefined' && db) {
-                        db.collection('fichajes').doc(editFichajeId).update(updatePayload).catch(err => {
+                        db.collection('fichajes').doc(targetEditId).set(updatePayload, { merge: true }).catch(err => {
                             console.error("Error al actualizar en Firestore:", err);
                         });
                     }
@@ -3473,7 +3903,7 @@
                         time: formattedTime,
                         timestamp: timestampStr,
                         type: typeVal,
-                        gps: gpsObj,
+                        gps: buildManualEditedGpsObj(),
                         observacion: obsVal
                     };
                     fichajes.unshift(nuevo);
@@ -3481,7 +3911,12 @@
                     localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
                     closeModalFichaje();
                     renderAll();
+                    updateCollabFichajeUI();
                     showToast("Fichaje manual registrado con éxito", "success");
+
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'FICHAJE_UPDATED' }, '*');
+                    }
 
                     if (typeof db !== 'undefined' && db) {
                         const { id, ...dataToSave } = nuevo;
@@ -3490,23 +3925,19 @@
                             if (found) {
                                 found.id = docRef.id;
                                 localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
+                                renderAll();
                             }
                         }).catch(err => {
                             console.error("Error al guardar fichaje manual en Firestore:", err);
                         });
                     }
                 }
-                updateCollabFichajeUI();
-
-                if (window.parent && window.parent !== window) {
-                    window.parent.postMessage({ type: 'FICHAJE_UPDATED' }, '*');
-                }
             } catch(err) {
                 console.error(err);
                 showToast("Error al guardar fichaje: " + err.message, "error");
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.textContent = editFichajeId ? "Guardar Cambios" : "Registrar Fichaje";
+                submitBtn.textContent = targetEditId ? "Guardar Cambios" : "Guardar Fichaje";
             }
         };
 
