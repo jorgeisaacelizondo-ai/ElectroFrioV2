@@ -126,8 +126,12 @@
             margin-bottom: 16px;
         }
 
-        /* Ocultar filtros avanzados (semanas, días, fecha, domicilios, autor, limpiar, excel) para colaboradores */
-        body.role-colaborador .role-admin-filter {
+        /* Ocultar filtros avanzados (semanas, días, fecha, domicilios, autor, limpiar, excel) y columnas admin para colaboradores */
+        body.role-colaborador .role-admin-filter,
+        body.role-colaborador .role-admin-only {
+            display: none !important;
+        }
+        body.role-administrador .role-colaborador-only {
             display: none !important;
         }
         body.role-colaborador .history-card {
@@ -585,6 +589,24 @@
                 text-align: right;
             }
 
+            /* Banner separador de día en móvil: ocupar todo el ancho */
+            .custom-table tr.day-group-header-row {
+                padding: 0 !important;
+                margin-bottom: 10px !important;
+            }
+            .custom-table tr.day-group-header-row td {
+                display: block !important;
+                text-align: left !important;
+            }
+            .custom-table tr.day-group-header-row td::before {
+                display: none !important;
+            }
+            .custom-table tr.day-group-header-row td > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                text-align: left !important;
+            }
+
             /* Inputs y selects editables dentro de la tarjeta (Mano de Obra, Materiales, Estado, etc.) */
             .custom-table td .inline-input,
             .custom-table td .inline-select {
@@ -712,9 +734,14 @@
     <!-- TARJETA PRINCIPAL: HISTORIAL Y FILTROS -->
     <div class="history-card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <h3 id="pdtTableTitle" style="margin: 0; font-size: 18px; font-family: 'Outfit', sans-serif;">
-                Historial General de Planillas de Trabajo
-            </h3>
+            <div>
+                <h3 id="pdtTableTitle" style="margin: 0; font-size: 18px; font-family: 'Outfit', sans-serif;">
+                    Historial General de Planillas de Trabajo
+                </h3>
+                <p id="pdtTableSubtitle" class="role-colaborador-only" style="margin: 4px 0 0 0; font-size: 12px; color: var(--text-muted);">
+                    Mostrando todas las planillas del día de hoy y tus borradores pendientes. Solo podés editar aquellas en las que figurás en Colaboradores.
+                </p>
+            </div>
         </div>
 
         <!-- BARRA DE FILTROS Y BÚSQUEDA -->
@@ -754,7 +781,7 @@
             <table class="custom-table">
                 <thead>
                     <tr>
-                        <th style="width: 40px; text-align: center;">
+                        <th class="role-admin-only" style="width: 40px; text-align: center;">
                             <input type="checkbox" id="selectAllWorksheets" onchange="toggleAllWorksheets(this.checked)" style="cursor: pointer; width: 16px; height: 16px;">
                         </th>
                         <th>FECHA</th>
@@ -968,6 +995,10 @@
         applyTheme(localStorage.getItem('electrofrio_theme') || 'dark');
         window.addEventListener('storage', (e) => {
             if (e.key === 'electrofrio_theme') applyTheme(e.newValue);
+            if (e.key === 'electrofrio_role' || e.key === 'electrofrio_name') {
+                role = localStorage.getItem('electrofrio_role') || 'Colaborador';
+                renderWorksheetsTable();
+            }
             if (e.key === 'electrofrio_worksheets') {
                 try {
                     planillas = JSON.parse(e.newValue || '[]');
@@ -1042,6 +1073,100 @@
             if (!dateObj || isNaN(dateObj.getTime())) return '';
             const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
             return days[dateObj.getDay()] || '';
+        }
+
+        // Helpers de normalización de fecha, participación en colaboradores y permisos de técnico
+        function normalizeDateToISO(dStr) {
+            if (!dStr || typeof dStr !== 'string') return '';
+            const trimmed = dStr.trim();
+            if (trimmed.includes('/')) {
+                const parts = trimmed.split('/');
+                if (parts.length === 3) {
+                    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+            } else if (trimmed.includes('-')) {
+                const parts = trimmed.split('-');
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+                    }
+                    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+            }
+            return '';
+        }
+
+        function isPlanillaFromToday(p) {
+            if (!p) return false;
+            const todayIso = getLocalISODate();
+            const pIso = normalizeDateToISO(p.date);
+            if (pIso) return pIso === todayIso;
+            if (p.timestamp) {
+                const d = new Date(p.timestamp);
+                if (!isNaN(d.getTime())) return getLocalISODate(d) === todayIso;
+            }
+            return false;
+        }
+
+        function normalizePersonName(name) {
+            return (name || '')
+                .trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function isTechnicianInCollaborators(p, myName) {
+            const cleanMe = normalizePersonName(myName);
+            if (!p || !cleanMe) return false;
+
+            // Fuente principal: array technicians (columna COLABORADORES)
+            if (Array.isArray(p.technicians) && p.technicians.length > 0) {
+                return p.technicians.some(t => normalizePersonName(t) === cleanMe);
+            }
+
+            // Fallback cuando technicians no existe o está vacío: campo completedBy
+            if (p.completedBy && typeof p.completedBy === 'string') {
+                const parts = p.completedBy
+                    .split(/[,;&]|\s+y\s+/i)
+                    .map(s => normalizePersonName(s))
+                    .filter(Boolean);
+                return parts.includes(cleanMe);
+            }
+
+            return false;
+        }
+
+        function isOwnPendingDraft(p, myName) {
+            if (!p || p.status !== 'Borrador') return false;
+            const cleanMe = normalizePersonName(myName);
+            if (!cleanMe) return false;
+
+            if (isTechnicianInCollaborators(p, cleanMe)) return true;
+
+            // Si es un borrador aún sin colaboradores asignados, permitir que lo vea/edite quien lo creó
+            const hasAssignedCollabs =
+                (Array.isArray(p.technicians) && p.technicians.length > 0) ||
+                (p.completedBy && normalizePersonName(p.completedBy) !== '' && normalizePersonName(p.completedBy) !== 'tecnico');
+
+            return !hasAssignedCollabs && normalizePersonName(p.cargado_por) === cleanMe;
+        }
+
+        function canTechEditPlanilla(p, myName) {
+            const currentRole = localStorage.getItem('electrofrio_role') || 'Colaborador';
+            if (currentRole === 'Administrador') return true;
+            if (!p) return false;
+
+            const cleanMe = normalizePersonName(myName || localStorage.getItem('electrofrio_name') || '');
+            if (!cleanMe) return false;
+
+            // Regla estricta: un técnico solo puede editar planillas donde figura en Colaboradores
+            // (o borradores propios sin colaboradores aún asignados) y únicamente si son de hoy o borradores pendientes
+            const inCollabs = isTechnicianInCollaborators(p, cleanMe);
+            if (isPlanillaFromToday(p)) {
+                return inCollabs || isOwnPendingDraft(p, cleanMe);
+            }
+            return isOwnPendingDraft(p, cleanMe);
         }
 
         // 4. CÓDIGOS PDT ÚNICOS (GARANTÍA ESTRICTA ANTI-DUPLICADOS)
@@ -1141,18 +1266,32 @@
         }
 
         // 5. CARGA Y SINCRONIZACIÓN DE DATOS
+        let _planillasSnapshotAttached = false;
+        let _autocompleteInitialized = false;
+
         function cargarDatos() {
             try {
                 clientes = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
                 colaboradores = JSON.parse(localStorage.getItem('electrofrio_collaborators') || '[]');
                 ordenesTrabajo = JSON.parse(localStorage.getItem('electrofrio_workorders') || '[]');
-                planillas = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                if (!_planillasSnapshotAttached || planillas.length === 0) {
+                    planillas = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                }
             } catch (e) {}
 
             // Mergear historial local (2.572 registros) para asegurar acceso inmediato a todo el catálogo
             if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
-                const existingCodes = new Set(planillas.map(p => (p.pdtCode || p.id || '').toUpperCase()));
-                const missingHistory = window.localHistoricalPlanillas.filter(h => !existingCodes.has((h.pdtCode || h.id || '').toUpperCase()));
+                const existingCodes = new Set();
+                planillas.forEach(p => {
+                    if (p.pdtCode) existingCodes.add(p.pdtCode.toUpperCase());
+                    if (p.id) existingCodes.add(p.id.toUpperCase());
+                    if (p.originalPdtCode) existingCodes.add(p.originalPdtCode.toUpperCase());
+                });
+                const missingHistory = window.localHistoricalPlanillas.filter(h => {
+                    const hCode = (h.pdtCode || h.id || '').toUpperCase();
+                    const hOrig = (h.originalPdtCode || '').toUpperCase();
+                    return !existingCodes.has(hCode) && (!hOrig || !existingCodes.has(hOrig));
+                });
                 if (missingHistory.length > 0) {
                     planillas = [...planillas, ...missingHistory];
                     safeSavePlanillasLocalStorage(planillas);
@@ -1163,7 +1302,10 @@
             populateWorksheetAddressDropdown();
             populateWorksheetWeekDropdown();
             populateWorksheetAuthorDropdown();
-            setupAutocomplete();
+            if (!_autocompleteInitialized) {
+                setupAutocomplete();
+                _autocompleteInitialized = true;
+            }
 
             // Verificar si hay una orden pendiente de abrir planilla desde el enrutador
             const pendingOrderPdt = localStorage.getItem('electrofrio_pending_order_pdt');
@@ -1174,53 +1316,56 @@
                 }, 300);
             }
 
-            // Sincronizar en vivo con Firestore
-            db.collection('planillas').onSnapshot((snap) => {
-                const list = [];
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    data.id = doc.id;
-                    if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
-                        data.pdtCode = doc.id;
-                    }
-                    list.push(data);
-                });
-
-                // Mergear documentos de Firestore con el historial compilado sin duplicar borradores devueltos
-                if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
-                    const firestoreCodes = new Set();
-                    list.forEach(s => {
-                        if (s.pdtCode) firestoreCodes.add(s.pdtCode.toUpperCase());
-                        if (s.id) firestoreCodes.add(s.id.toUpperCase());
-                        if (s.originalPdtCode) firestoreCodes.add(s.originalPdtCode.toUpperCase());
+            // Sincronizar en vivo con Firestore (una sola suscripción activa)
+            if (!_planillasSnapshotAttached) {
+                _planillasSnapshotAttached = true;
+                db.collection('planillas').onSnapshot((snap) => {
+                    const list = [];
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        data.id = doc.id;
+                        if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
+                            data.pdtCode = doc.id;
+                        }
+                        list.push(data);
                     });
-                    const missingHistory = window.localHistoricalPlanillas.filter(h => {
-                        const hCode = (h.pdtCode || h.id || '').toUpperCase();
-                        const hOrig = (h.originalPdtCode || '').toUpperCase();
-                        return !firestoreCodes.has(hCode) && (!hOrig || !firestoreCodes.has(hOrig));
-                    });
-                    planillas = [...list, ...missingHistory];
-                } else if (list.length > 0) {
-                    planillas = list;
-                }
 
-                if (planillas.length > 0) {
-                    // Preservar ediciones pendientes que el usuario aún está escribiendo
-                    if (window._pendingPlanillaUpdates && Object.keys(window._pendingPlanillaUpdates).length > 0) {
-                        planillas.forEach(p => {
-                            const pending = window._pendingPlanillaUpdates[p.id];
-                            if (pending) {
-                                Object.assign(p, pending);
-                            }
+                    // Mergear documentos de Firestore con el historial compilado sin duplicar borradores devueltos
+                    if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
+                        const firestoreCodes = new Set();
+                        list.forEach(s => {
+                            if (s.pdtCode) firestoreCodes.add(s.pdtCode.toUpperCase());
+                            if (s.id) firestoreCodes.add(s.id.toUpperCase());
+                            if (s.originalPdtCode) firestoreCodes.add(s.originalPdtCode.toUpperCase());
                         });
+                        const missingHistory = window.localHistoricalPlanillas.filter(h => {
+                            const hCode = (h.pdtCode || h.id || '').toUpperCase();
+                            const hOrig = (h.originalPdtCode || '').toUpperCase();
+                            return !firestoreCodes.has(hCode) && (!hOrig || !firestoreCodes.has(hOrig));
+                        });
+                        planillas = [...list, ...missingHistory];
+                    } else if (list.length > 0) {
+                        planillas = list;
                     }
-                    safeSavePlanillasLocalStorage(planillas);
-                    renderWorksheetsTable();
-                    populateWorksheetAddressDropdown();
-                    populateWorksheetWeekDropdown();
-                    populateWorksheetAuthorDropdown();
-                }
-            }, err => console.warn("Aviso Firestore planillas:", err));
+
+                    if (planillas.length > 0) {
+                        // Preservar ediciones pendientes que el usuario aún está escribiendo
+                        if (window._pendingPlanillaUpdates && Object.keys(window._pendingPlanillaUpdates).length > 0) {
+                            planillas.forEach(p => {
+                                const pending = window._pendingPlanillaUpdates[p.id];
+                                if (pending) {
+                                    Object.assign(p, pending);
+                                }
+                            });
+                        }
+                        safeSavePlanillasLocalStorage(planillas);
+                        renderWorksheetsTable();
+                        populateWorksheetAddressDropdown();
+                        populateWorksheetWeekDropdown();
+                        populateWorksheetAuthorDropdown();
+                    }
+                }, err => console.warn("Aviso Firestore planillas:", err));
+            }
         }
 
 
@@ -1329,7 +1474,10 @@
 
             const role = localStorage.getItem('electrofrio_role') || 'Colaborador';
             const isAdmin = role === 'Administrador';
-            const myName = (localStorage.getItem('electrofrio_name') || '').trim().toLowerCase();
+            const myNameRaw = (localStorage.getItem('electrofrio_name') || '').trim();
+            const myName = normalizePersonName(myNameRaw);
+            const todayIso = getLocalISODate();
+            const todayAR = formatDateToAR(todayIso);
 
             // Sincronizar clases en body para control de roles por CSS
             if (isAdmin) {
@@ -1343,7 +1491,9 @@
             // Sincronizar título y visibilidad según el rol
             const titleElem = document.getElementById('pdtTableTitle');
             if (titleElem) {
-                titleElem.textContent = isAdmin ? 'Historial General de Planillas de Trabajo' : 'Mis Planillas en Borrador';
+                titleElem.textContent = isAdmin
+                    ? 'Historial General de Planillas de Trabajo'
+                    : `Planillas de Trabajo de Hoy (${todayAR})`;
             }
             const btnExcel = document.querySelector('.btn-excel');
             if (btnExcel) {
@@ -1363,13 +1513,14 @@
 
             // Filtrar planillas con buscador general omnibox y filtros por días/fecha
             let filtered = planillas.filter(p => {
-                // REGLA: Los colaboradores solo crean planillas, no ven historial, solo ven los borradores
+                // REGLA PARA TÉCNICOS / COLABORADORES:
+                // Ven TODAS las planillas del día de hoy (Borradores y Enviadas, de todos los técnicos)
+                // + sus borradores pendientes de otros días (ej. devueltos por el admin para revisión).
+                // Solo pueden editar aquellas en las que tuvieron participación (figuran en Colaboradores).
                 if (!isAdmin) {
-                    if (p.status !== 'Borrador') return false;
-                    const auth = (p.cargado_por || p.completedBy || '').trim().toLowerCase();
-                    const techs = Array.isArray(p.technicians) ? p.technicians.map(t => (t || '').trim().toLowerCase()) : [];
-                    const isMine = (auth && auth === myName) || techs.includes(myName) || (!auth && techs.length === 0);
-                    if (!isMine) return false;
+                    const isTodaySheet = isPlanillaFromToday(p);
+                    const isMyDraft = isOwnPendingDraft(p, myNameRaw);
+                    if (!isTodaySheet && !isMyDraft) return false;
                 }
 
                 // Filtro por semana
@@ -1386,18 +1537,7 @@
 
                 // Filtro por fecha calendario exacta (YYYY-MM-DD)
                 if (dateFilter) {
-                    const rawDate = p.date || '';
-                    let pIso = '';
-                    if (rawDate.includes('/')) {
-                        const parts = rawDate.split('/');
-                        if (parts.length === 3) pIso = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                    } else if (rawDate.includes('-')) {
-                        const parts = rawDate.split('-');
-                        if (parts.length === 3) {
-                            if (parts[0].length === 4) pIso = rawDate;
-                            else pIso = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                        }
-                    }
+                    const pIso = normalizeDateToISO(p.date);
                     if (pIso !== dateFilter) return false;
                 }
 
@@ -1430,12 +1570,12 @@
                     const author = (p.cargado_por || '').toLowerCase();
                     const collabs = `${techs} ${author}`;
                     const horario = `${p.horaEntrada || ''} ${p.horaSalida || ''} ${p.timeRange || ''}`.toLowerCase();
-                    const mo = (p.manoObra || '').toLowerCase();
-                    const mat = (p.materiales || '').toLowerCase();
+                    const mo = isAdmin ? (p.manoObra || '').toLowerCase() : '';
+                    const mat = isAdmin ? (p.materiales || '').toLowerCase() : '';
                     const spare = (p.spareParts || '').toLowerCase();
                     const techDetails = (p.techDetails || '').toLowerCase();
                     const area = (p.area || (Array.isArray(p.areas) ? p.areas.join(' ') : '')).toLowerCase();
-                    const est = (p.estadoPDT || '').toLowerCase();
+                    const est = isAdmin ? (p.estadoPDT || '').toLowerCase() : '';
                     const status = (p.status || '').toLowerCase();
                     const obs = (p.observations || '').toLowerCase();
 
@@ -1456,16 +1596,8 @@
 
             // Ordenar planillas por fecha descendente, luego por horario de inicio descendente y por código PDT
             filtered.sort((a, b) => {
-                const parseDate = (dStr) => {
-                    if (!dStr) return '';
-                    if (dStr.includes('/')) {
-                        const parts = dStr.split('/');
-                        if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                    }
-                    return dStr;
-                };
-                const dA = parseDate(a.date) || a.timestamp || "";
-                const dB = parseDate(b.date) || b.timestamp || "";
+                const dA = normalizeDateToISO(a.date) || a.timestamp || "";
+                const dB = normalizeDateToISO(b.date) || b.timestamp || "";
                 const dateComp = dB.localeCompare(dA);
                 if (dateComp !== 0) return dateComp;
 
@@ -1499,39 +1631,52 @@
 
             tbody.innerHTML = '';
             if (displayed.length === 0) {
-                const emptyMsg = isAdmin 
+                const emptyMsg = isAdmin
                     ? 'No se encontraron planillas de trabajo con los filtros aplicados.'
-                    : 'No tienes planillas en borrador pendientes. Puedes crear una nueva con el botón "+ Crear Planilla de Trabajo".';
+                    : (searchVal
+                        ? 'No se encontraron planillas de hoy que coincidan con tu búsqueda.'
+                        : 'No hay planillas de trabajo registradas para el día de hoy ni borradores pendientes. Puedes crear una nueva con el botón "+ Crear Planilla de Trabajo".');
                 tbody.innerHTML = `<tr><td colspan="13" style="text-align: center; color: var(--text-muted); padding: 30px;">${emptyMsg}</td></tr>`;
                 return;
             }
 
-            // Agrupación y separación visual clara por días
+            // Agrupación y separación visual clara por días (normalizando DD/MM/YYYY para evitar duplicar grupos)
+            const getCanonicalARDate = (p) => {
+                const iso = normalizeDateToISO(p.date);
+                return (iso ? formatDateToAR(iso) : formatDateToAR(p.date)) || 'Sin Fecha';
+            };
             const countByDate = {};
             displayed.forEach(p => {
-                const dKey = formatDateToAR(p.date) || 'Sin Fecha';
+                const dKey = getCanonicalARDate(p);
                 countByDate[dKey] = (countByDate[dKey] || 0) + 1;
             });
 
             let lastDateKey = null;
 
             displayed.forEach(p => {
-                const curDateKey = formatDateToAR(p.date) || 'Sin Fecha';
+                const curDateKey = getCanonicalARDate(p);
                 const dayName = getDayNameFromDate(p.date);
+                const isGroupToday = curDateKey === todayAR;
 
                 // SEPARADOR DE DÍA: Identifica claramente las planillas de cada día dentro de la semana o lista
                 if (curDateKey !== lastDateKey) {
                     lastDateKey = curDateKey;
                     const dayCount = countByDate[curDateKey] || 1;
+                    const dayBadgeHtml = isGroupToday
+                        ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">HOY</span>`
+                        : (!isAdmin
+                            ? `<span style="background: rgba(247, 208, 2, 0.18); color: #f7d002; border: 1px solid rgba(247, 208, 2, 0.45); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">BORRADOR PENDIENTE</span>`
+                            : '');
                     const sepTr = document.createElement('tr');
                     sepTr.className = 'day-group-header-row';
                     sepTr.innerHTML = `
                         <td colspan="13" style="background: linear-gradient(90deg, rgba(0, 184, 240, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%) !important; border-top: 2px solid rgba(0, 184, 240, 0.45) !important; border-bottom: 1px solid rgba(0, 184, 240, 0.25) !important; padding: 10px 16px !important; text-align: left;">
                             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                                <div style="display: inline-flex; align-items: center; gap: 10px;">
+                                <div style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                     <span style="font-size: 16px;">📅</span>
                                     <span style="color: #00b8f0; font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">${dayName ? dayName.toUpperCase() : 'JORNADA'}</span>
                                     <span style="color: #ffffff; font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600;">${curDateKey}</span>
+                                    ${dayBadgeHtml}
                                 </div>
                                 <span style="background: rgba(0, 184, 240, 0.18); color: #7dd3fc; border: 1px solid rgba(0, 184, 240, 0.35); padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">
                                     ${dayCount} ${dayCount === 1 ? 'planilla' : 'planillas'}
@@ -1545,7 +1690,11 @@
                 const tr = document.createElement('tr');
                 const isSelected = window.selectedWorksheets.has(p.id);
                 const pdtCode = getPdtCodeForSheet(p);
-                const role = localStorage.getItem('electrofrio_role') || 'Colaborador';
+                const canEdit = isAdmin ? true : canTechEditPlanilla(p, myNameRaw);
+
+                if (!isAdmin && canEdit) {
+                    tr.style.borderLeft = '3px solid var(--color-blue, #00bfff)';
+                }
 
                 // Horario limpio
                 let horarioStr = "08:00HS-17:00HS";
@@ -1557,12 +1706,21 @@
                     horarioStr = p.timeRange;
                 }
 
-                // Colaboradores
-                let collabsStr = "Sin Asignar";
+                // Colaboradores (resaltando el nombre del técnico logueado en vista colaborador)
+                let collabsHtml = "Sin Asignar";
                 if (Array.isArray(p.technicians) && p.technicians.length > 0) {
-                    collabsStr = p.technicians.join(', ');
+                    collabsHtml = p.technicians.map(t => {
+                        if (!isAdmin && myName && normalizePersonName(t) === myName) {
+                            return `<span style="color: var(--color-blue, #00bfff); font-weight: 700;">${t}</span>`;
+                        }
+                        return t;
+                    }).join(', ');
                 } else if (p.completedBy) {
-                    collabsStr = p.completedBy;
+                    if (!isAdmin && myName && isTechnicianInCollaborators(p, myNameRaw)) {
+                        collabsHtml = `<span style="color: var(--color-blue, #00bfff); font-weight: 700;">${p.completedBy}</span>`;
+                    } else {
+                        collabsHtml = p.completedBy;
+                    }
                 }
 
                 const moValue = p.manoObra || '';
@@ -1571,12 +1729,28 @@
                 const estColorStyle = getEstadoColorStyle(estValue);
                 const impresoVal = p.impreso || 'NO';
 
-                const pdtCodeDisplay = p.status === 'Borrador' 
-                    ? '<span style="background: rgba(247, 208, 2, 0.18); color: #f7d002; border: 1px solid rgba(247, 208, 2, 0.4); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">Borrador</span>'
-                    : `<span style="color: var(--color-blue); font-weight: 700; font-family: 'Outfit', sans-serif;">${pdtCode}</span>`;
+                const pdtCodeDisplay = p.status === 'Borrador'
+                    ? `<span style="background: rgba(247, 208, 2, 0.18); color: #f7d002; border: 1px solid rgba(247, 208, 2, 0.4); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${pdtCode}</span>`
+                    : `<span style="color: var(--color-blue); font-weight: 700; font-family: 'Outfit', sans-serif;">${pdtCode}</span>${!isAdmin ? '<span style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 6px; vertical-align: middle;">Enviada</span>' : ''}`;
+
+                const actionsHtml = isAdmin
+                    ? `
+                        <button type="button" id="btn-save-${p.id}" class="action-icon-btn" onclick="savePlanillaManual('${p.id}')" title="Guardar Cambios" style="background-color: #2e7d32; border: 1px solid #1b5e20; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">💾</button>
+                        <button type="button" class="action-icon-btn" onclick="printPlanilla('${p.id}')" title="Imprimir o Exportar PDF" style="background-color: var(--color-blue); border: none; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: #000;">🖨️</button>
+                        <button type="button" class="action-icon-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar Planilla" style="background-color: #24364e; border: 1px solid var(--border-color); border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;">✏️</button>
+                        <button type="button" class="action-icon-btn" onclick="revertToDraft('${p.id}')" title="Devolver a Borrador" style="background-color: #f57c00; border: 1px solid #e65100; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🔙</button>
+                        <button type="button" class="action-icon-btn btn-delete" onclick="openDeletePdtModal('${p.id}', '${pdtCode}')" title="Eliminar PDT" style="background-color: #d32f2f; border: 1px solid #b71c1c; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🗑️</button>
+                    `
+                    : `
+                        <button type="button" class="action-icon-btn" onclick="printPlanilla('${p.id}')" title="Ver / Imprimir PDF" style="background-color: var(--color-blue); border: none; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: #000;">🖨️</button>
+                        ${canEdit
+                            ? `<button type="button" class="action-icon-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar y Enviar Planilla" style="background-color: #24364e; border: 1px solid var(--color-blue, #00bfff); border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;">✏️</button>`
+                            : `<span title="Solo editable por los colaboradores asignados" style="display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 6px; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); color: var(--text-muted); font-size: 11px; font-weight: 600; white-space: nowrap;">🔒 Solo lectura</span>`
+                        }
+                    `;
 
                 tr.innerHTML = `
-                    <td data-label="SELECCIÓN" style="text-align: center;">
+                    <td data-label="SELECCIÓN" class="role-admin-only" style="text-align: center;">
                         <input type="checkbox" class="worksheet-checkbox" value="${p.id}" ${isSelected ? 'checked' : ''} onchange="toggleWorksheetSelection('${p.id}', this.checked)" style="cursor: pointer; width: 16px; height: 16px;">
                     </td>
                     <td data-label="FECHA">${formatDateWithDayToAR(p.date)}</td>
@@ -1585,7 +1759,7 @@
                     <td data-label="CLIENTE" style="font-weight: 700; color: var(--text-primary);">${p.client || 'Cliente Particular'}</td>
                     <td data-label="DOMICILIO">${renderDomicilioCell(p.address || p.domicilio)}</td>
                     <td data-label="HORARIO" style="font-size: 12px; white-space: nowrap;">${horarioStr}</td>
-                    <td data-label="COLABORADORES" style="font-size: 12px;">${collabsStr}</td>
+                    <td data-label="COLABORADORES" style="font-size: 12px;">${collabsHtml}</td>
                     <td data-label="MANO DE OBRA" class="role-admin-only">
                         <input type="text" id="mo-${p.id}" class="inline-input" value="${moValue}" oninput="window.updatePlanillaMemory('${p.id}', 'manoObra', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'manoObra', this.value)" placeholder="MANO DE OBRA" style="width: 100%; min-width: 130px; padding: 5px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; box-sizing: border-box;">
                     </td>
@@ -1616,15 +1790,7 @@
                     </td>
                     <td data-label="ACCIONES" style="text-align: center; white-space: nowrap; min-width: 195px;">
                         <div class="action-btns-group" style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: nowrap; white-space: nowrap;">
-                            ${role === 'Administrador' ? `
-                            <button type="button" id="btn-save-${p.id}" class="action-icon-btn" onclick="savePlanillaManual('${p.id}')" title="Guardar Cambios" style="background-color: #2e7d32; border: 1px solid #1b5e20; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">💾</button>
-                            ` : ''}
-                            <button type="button" class="action-icon-btn" onclick="printPlanilla('${p.id}')" title="Imprimir o Exportar PDF" style="background-color: var(--color-blue); border: none; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: #000;">🖨️</button>
-                            <button type="button" class="action-icon-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar Planilla" style="background-color: #24364e; border: 1px solid var(--border-color); border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;">✏️</button>
-                            ${role === 'Administrador' ? `
-                            <button type="button" class="action-icon-btn" onclick="revertToDraft('${p.id}')" title="Devolver a Borrador" style="background-color: #f57c00; border: 1px solid #e65100; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🔙</button>
-                            <button type="button" class="action-icon-btn btn-delete" onclick="openDeletePdtModal('${p.id}', '${pdtCode}')" title="Eliminar PDT" style="background-color: #d32f2f; border: 1px solid #b71c1c; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🗑️</button>
-                            ` : ''}
+                            ${actionsHtml}
                         </div>
                     </td>
                 `;
@@ -1983,6 +2149,10 @@
         };
 
         window.revertToDraft = async function(planillaId) {
+            if ((localStorage.getItem('electrofrio_role') || 'Colaborador') !== 'Administrador') {
+                showToast('Solo el administrador puede devolver planillas a borrador.', 'error');
+                return;
+            }
             if (confirm('¿Estás seguro de que deseas devolver esta planilla a Borrador? Esto la enviará al técnico para su revisión.')) {
                 try {
                     const idx = planillas.findIndex(p => p.id === planillaId);
@@ -2022,6 +2192,9 @@
                             console.warn("Aviso al actualizar orden asociada:", errOrd);
                         }
                     }
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
+                    }
                     renderWorksheetsTable();
                     showToast('Planilla devuelta a Borrador para revisión del técnico.', 'success');
                 } catch (e) {
@@ -2033,6 +2206,10 @@
 
         // 10. ELIMINACIÓN CON CLAVE (PIN: 123)
         window.openDeletePdtModal = function(id, code) {
+            if ((localStorage.getItem('electrofrio_role') || 'Colaborador') !== 'Administrador') {
+                showToast('Solo el administrador puede eliminar planillas.', 'error');
+                return;
+            }
             document.getElementById('deletePdtTargetId').value = id;
             document.getElementById('deletePdtCodeDisplay').textContent = code;
             document.getElementById('deletePdtPasswordInput').value = '';
@@ -2046,6 +2223,10 @@
 
         window.ejecutarEliminarPdt = async function(e) {
             e.preventDefault();
+            if ((localStorage.getItem('electrofrio_role') || 'Colaborador') !== 'Administrador') {
+                showToast('Solo el administrador puede eliminar planillas.', 'error');
+                return;
+            }
             const id = document.getElementById('deletePdtTargetId').value;
             const pwd = document.getElementById('deletePdtPasswordInput').value.trim();
 
@@ -2058,6 +2239,9 @@
                 await db.collection('planillas').doc(id).delete();
                 planillas = planillas.filter(p => p.id !== id);
                 safeSavePlanillasLocalStorage(planillas);
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'PLANILLA_DELETED', planillaId: id }, '*');
+                }
                 closeDeletePdtModal();
                 renderWorksheetsTable();
                 showToast("Planilla eliminada exitosamente", "success");
@@ -2194,6 +2378,26 @@
                 }
             }
 
+            const isAdminForPrint = (localStorage.getItem('electrofrio_role') || 'Colaborador') === 'Administrador';
+            const adminComprobanteHtml = isAdminForPrint ? `
+                    <!-- SECCIÓN COMPROBANTE PARA LLENADO MANUAL POST-FACTURACIÓN O VISUALIZACIÓN DE COMPROBANTE CARGADO -->
+                    <div style="margin-bottom: 20px; padding: 12px 16px; border: 1.5px dashed #555; border-radius: 6px; background: #fafafa; font-size: 11px; font-weight: 700; color: #111; text-transform: uppercase;">
+                        <div style="margin-bottom: 10px; display: flex; align-items: baseline; gap: 6px;">
+                            <span style="white-space: nowrap;">MANO DE OBRA REALIZADA - COMPROBANTE:</span>
+                            <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${p.manoObra ? p.manoObra : "&nbsp;"}</span>
+                        </div>
+                        <div style="display: flex; align-items: baseline; gap: 6px;">
+                            <span style="white-space: nowrap;">MATERIALES UTILIZADOS - COMPROBANTE:</span>
+                            <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${p.materiales ? p.materiales : "&nbsp;"}</span>
+                        </div>
+                        <!-- PRECIO SUGERIDO: nota discreta debajo del comprobante -->
+                        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dotted #bbb; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 400; color: #666; text-transform: none; letter-spacing: 0;">
+                            <span style="font-style: italic;">Precio de referencia sugerido: ${basePriceConfig.toLocaleString("es-AR")} × ${numCollabs} ${numCollabs === 1 ? "colaborador" : "colaboradores"} × ${formattedHours}hs × ${multiplierConfig}</span>
+                            <span style="font-weight: 600; color: #555; font-size: 11px; white-space: nowrap; margin-left: 12px;">$${formattedPrice} ARS</span>
+                        </div>
+                    </div>
+            ` : '';
+
             const printWindow = window.open("", "_blank", "width=900,height=800");
             printWindow.document.write(`
                 <!DOCTYPE html>
@@ -2229,22 +2433,7 @@
                         <div class="pdt-code">${pdtCode}</div>
                     </div>
 
-                    <!-- SECCIÓN COMPROBANTE PARA LLENADO MANUAL POST-FACTURACIÓN O VISUALIZACIÓN DE COMPROBANTE CARGADO -->
-                    <div style="margin-bottom: 20px; padding: 12px 16px; border: 1.5px dashed #555; border-radius: 6px; background: #fafafa; font-size: 11px; font-weight: 700; color: #111; text-transform: uppercase;">
-                        <div style="margin-bottom: 10px; display: flex; align-items: baseline; gap: 6px;">
-                            <span style="white-space: nowrap;">MANO DE OBRA REALIZADA - COMPROBANTE:</span>
-                            <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${p.manoObra ? p.manoObra : "&nbsp;"}</span>
-                        </div>
-                        <div style="display: flex; align-items: baseline; gap: 6px;">
-                            <span style="white-space: nowrap;">MATERIALES UTILIZADOS - COMPROBANTE:</span>
-                            <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${p.materiales ? p.materiales : "&nbsp;"}</span>
-                        </div>
-                        <!-- PRECIO SUGERIDO: nota discreta debajo del comprobante -->
-                        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dotted #bbb; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 400; color: #666; text-transform: none; letter-spacing: 0;">
-                            <span style="font-style: italic;">Precio de referencia sugerido: ${basePriceConfig.toLocaleString("es-AR")} × ${numCollabs} ${numCollabs === 1 ? "colaborador" : "colaboradores"} × ${formattedHours}hs × ${multiplierConfig}</span>
-                            <span style="font-weight: 600; color: #555; font-size: 11px; white-space: nowrap; margin-left: 12px;">$${formattedPrice} ARS</span>
-                        </div>
-                    </div>
+                    ${adminComprobanteHtml}
 
                     <div class="section">
                         <div class="section-title">Información General del Servicio - ${p.cargado_por || "-"}</div>
@@ -2923,7 +3112,7 @@
                 div.style.display = "flex";
                 div.style.alignItems = "center";
                 div.style.gap = "6px";
-                const isChecked = (c.name === myName && myRole !== 'Administrador') ? "checked" : "";
+                const isChecked = (normalizePersonName(c.name) === normalizePersonName(myName) && myRole !== 'Administrador') ? "checked" : "";
                 div.innerHTML = `
                     <input type="checkbox" class="pdig-tech-cb" id="tech-${c.id || c.name}" value="${c.name}" ${isChecked} style="cursor: pointer; width: 16px; height: 16px;">
                     <label for="tech-${c.id || c.name}" style="font-size: 13px; cursor: pointer;">${c.name}</label>
@@ -2960,6 +3149,11 @@
             document.getElementById("pdig-cargado-por").value = localStorage.getItem("electrofrio_name") || "Usuario";
             populateTechsCheckboxes();
 
+            const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
+            const draftBtn = document.getElementById("btnDraftPlanillaDigital");
+            if (submitBtn) submitBtn.innerHTML = '📤 Enviar al Administrador';
+            if (draftBtn) draftBtn.innerHTML = '📝 Guardar Borrador';
+
             const areasCont = document.getElementById("pdig-areas-container");
             if (areasCont) areasCont.innerHTML = "";
             pdigAreaCounter = 0;
@@ -2985,7 +3179,7 @@
                 draftBtn.disabled = false;
                 draftBtn.style.opacity = '1';
                 draftBtn.style.cursor = 'pointer';
-                draftBtn.innerHTML = '💾 Guardar Borrador';
+                draftBtn.innerHTML = '📝 Guardar Borrador';
             }
             document.getElementById("modalNuevaPlanillaDigital").classList.remove("show");
             if (window.parent && window.parent !== window) {
@@ -3071,10 +3265,19 @@
         window.openPlanillaDigitalForEdit = function(id) {
             const p = planillas.find(s => s.id === id);
             if (!p) return;
+            if (!canTechEditPlanilla(p)) {
+                showToast("Solo puedes editar planillas del día en las que figuras en Colaboradores (o tus borradores pendientes).", "error");
+                return;
+            }
             openPlanillaDigitalModalCentered();
 
             document.getElementById("pdig-planilla-id").value = p.id;
             window.pdigCurrentOrderId = p.orderId || "";
+
+            const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
+            if (submitBtn) {
+                submitBtn.innerHTML = p.status === 'Borrador' ? '📤 Enviar al Administrador' : '📤 Guardar y Enviar';
+            }
 
             if (p.cargado_por) document.getElementById("pdig-cargado-por").value = p.cargado_por;
             
@@ -3116,8 +3319,8 @@
 
             // Marcar checkboxes técnicos
             const cbs = document.querySelectorAll(".pdig-tech-cb");
-            const techs = Array.isArray(p.technicians) ? p.technicians : (p.completedBy ? p.completedBy.split(",").map(s => s.trim()) : []);
-            cbs.forEach(cb => { cb.checked = techs.some(t => t.toLowerCase() === cb.value.toLowerCase()); });
+            const techs = Array.isArray(p.technicians) ? p.technicians : (p.completedBy ? p.completedBy.split(/[,;&]|\s+y\s+/i).map(s => s.trim()).filter(Boolean) : []);
+            cbs.forEach(cb => { cb.checked = techs.some(t => normalizePersonName(t) === normalizePersonName(cb.value)); });
 
             // Reconstruir tabla de materiales / repuestos
             const tbodyMat = document.querySelector("#pdig-tablaMateriales tbody");
@@ -3396,6 +3599,11 @@
             const statusVal = submitter === "Borrador" ? "Borrador" : "Enviada";
 
             const planillaId = document.getElementById("pdig-planilla-id").value;
+            const targetExistingBeforeSave = planillaId ? planillas.find(p => p.id === planillaId || p.pdtCode === planillaId) : null;
+            if (targetExistingBeforeSave && !canTechEditPlanilla(targetExistingBeforeSave)) {
+                showToast("No tienes permiso para modificar esta planilla.", "error");
+                return;
+            }
             const fechaVal = document.getElementById("pdig-fecha").value;
             const horaEntrada = document.getElementById("pdig-hora-entrada").value;
             const horaSalida = document.getElementById("pdig-hora-salida").value;
@@ -3725,13 +3933,8 @@
             }
             safeSavePlanillasLocalStorage(planillas);
 
-            // Si el ID cambió de BORRADOR-xxx a PDT-xxx, borrar el documento de borrador anterior de Firestore para evitar duplicados
-            if (planillaId && planillaId !== docId && planillaId.startsWith("BORRADOR-")) {
-                try {
-                    await db.collection("planillas").doc(planillaId).delete();
-                } catch(delErr) {
-                    console.warn("Aviso al limpiar borrador previo en Firestore:", delErr);
-                }
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: "PLANILLA_UPDATED", planillaId: docId, status: statusVal }, "*");
             }
 
             if (window.pdigCurrentOrderId && statusVal !== "Borrador") {
@@ -3762,6 +3965,14 @@
 
             try {
                 await docRef.set(dataToSave, { merge: true });
+                // Si el ID cambió de BORRADOR-xxx a PDT-xxx, borrar el documento de borrador anterior de Firestore una vez guardado el definitivo
+                if (planillaId && planillaId !== docId && planillaId.startsWith("BORRADOR-")) {
+                    try {
+                        await db.collection("planillas").doc(planillaId).delete();
+                    } catch(delErr) {
+                        console.warn("Aviso al limpiar borrador previo en Firestore:", delErr);
+                    }
+                }
             } catch (err) {
                 console.warn("Aviso al guardar en Firestore:", err);
             }
@@ -3770,17 +3981,18 @@
                 showToast("Error al guardar planilla: " + submitErr.message, "error");
             } finally {
                 isSavingPlanilla = false;
+                const modalStillOpen = document.getElementById("modalNuevaPlanillaDigital")?.classList.contains("show");
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.style.opacity = '1';
                     submitBtn.style.cursor = 'pointer';
-                    submitBtn.innerHTML = originalSubmitHtml;
+                    submitBtn.innerHTML = modalStillOpen ? originalSubmitHtml : '📤 Enviar al Administrador';
                 }
                 if (draftBtn) {
                     draftBtn.disabled = false;
                     draftBtn.style.opacity = '1';
                     draftBtn.style.cursor = 'pointer';
-                    draftBtn.innerHTML = originalDraftHtml;
+                    draftBtn.innerHTML = modalStillOpen ? originalDraftHtml : '📝 Guardar Borrador';
                 }
             }
         });
@@ -3791,7 +4003,7 @@
             if (event.data.type === 'OPEN_PLANILLA_FOR_ORDER' && event.data.orderId) {
                 window.openPlanillaForOrder(event.data.orderId);
             }
-            if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED'].includes(event.data.type)) {
+            if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED', 'PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(event.data.type)) {
                 cargarDatos();
             }
         });

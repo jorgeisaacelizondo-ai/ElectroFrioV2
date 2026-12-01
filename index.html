@@ -674,7 +674,7 @@
 
                 <!-- 7. PLANILLAS DE TRABAJO (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-database" class="page-content hidden">
-                    <iframe data-src="modulos/planillas.html?v=3" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/planillas.html?v=4" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- AUDITORÍA Y APROBACIONES -->
@@ -1408,7 +1408,9 @@
                 'ORDER_UPDATED',
                 'CLIENT_UPDATED',
                 'CLIENT_DELETED',
-                'ORDER_COMPLETED'
+                'ORDER_COMPLETED',
+                'PLANILLA_UPDATED',
+                'PLANILLA_DELETED'
             ];
             if (broadcastEvents.includes(event.data.type)) {
                 document.querySelectorAll('.page-content iframe').forEach(ifr => {
