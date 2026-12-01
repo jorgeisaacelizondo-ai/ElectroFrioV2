@@ -5,6 +5,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ElectroFrío</title>
+    <!-- Redirección automática al dominio oficial (con acceso de respaldo mediante ?respaldo=1) -->
+    <script>
+        (function () {
+            try {
+                var host = (window.location.hostname || '').toLowerCase();
+                var legacyHosts = ['electrofriov2.web.app', 'electrofriov2.firebaseapp.com'];
+                if (legacyHosts.indexOf(host) === -1) return;
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+                var params = new URLSearchParams(window.location.search);
+                if (params.get('respaldo') === '1' || params.get('noredirect') === '1') {
+                    sessionStorage.setItem('electrofrio_bypass_redirect', '1');
+                    return;
+                }
+                if (sessionStorage.getItem('electrofrio_bypass_redirect') === '1') {
+                    return;
+                }
+
+                var targetUrl = 'https://sistema.electrofriolr.com.ar' +
+                    window.location.pathname +
+                    window.location.search +
+                    window.location.hash;
+                window.location.replace(targetUrl);
+            } catch (e) {}
+        })();
+    </script>
     <!-- PWA & Mobile Web App Meta Tags -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
