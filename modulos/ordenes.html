@@ -294,7 +294,7 @@
             color: var(--color-blue, #00b4d8);
         }
 
-        /* Conflict tag */
+        /* Conflict tag & rows */
         .collab-busy-tag {
             font-size: 11px;
             color: #f87171;
@@ -303,6 +303,88 @@
             border-radius: 4px;
             margin-left: 6px;
             font-weight: 600;
+        }
+
+        .collab-conflict-row {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-radius: 6px;
+            padding: 4px 6px;
+        }
+
+        .schedule-conflict-alert {
+            display: none;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        body.light-mode .schedule-conflict-alert {
+            background: rgba(239, 68, 68, 0.1);
+            color: #b91c1c;
+        }
+
+        /* Client phone call buttons */
+        .order-client-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .btn-call-client {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            background: rgba(0, 230, 118, 0.14);
+            border: 1px solid rgba(0, 230, 118, 0.45);
+            color: #00e676;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-call-client:hover {
+            background: rgba(0, 230, 118, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .btn-call-client-lg {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 14px;
+            background: rgba(0, 230, 118, 0.16);
+            border: 1px solid rgba(0, 230, 118, 0.55);
+            color: #00e676;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-call-client-lg:hover {
+            background: rgba(0, 230, 118, 0.3);
+        }
+
+        body.light-mode .btn-call-client,
+        body.light-mode .btn-call-client-lg {
+            background: rgba(5, 150, 105, 0.12);
+            border-color: rgba(5, 150, 105, 0.5);
+            color: #047857;
         }
 
         /* Preset buttons */
@@ -479,6 +561,10 @@
                 text-transform: uppercase;
                 letter-spacing: 0.5px;
             }
+
+            .order-client-cell {
+                align-items: flex-end;
+            }
         }
     </style>
 </head>
@@ -547,7 +633,7 @@
     <div class="orders-filter-container">
         <div class="search-box-wrap">
             <svg class="search-box-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="orderSearchInput" class="search-box-input" placeholder="Buscar por cliente, ID, dirección o descripción...">
+            <input type="text" id="orderSearchInput" class="search-box-input" placeholder="Buscar por cliente, teléfono, ID, dirección o descripción...">
         </div>
 
         <select id="orderStatusFilter" class="filter-select">
@@ -736,6 +822,8 @@
                     </div>
                 </div>
 
+                <div id="order-schedule-conflict-alert" class="schedule-conflict-alert"></div>
+
                 <button type="submit" class="login-btn"
                     style="background-color: var(--color-blue); color: #000; font-weight: 700; margin-top: 15px;">
                     Crear Orden
@@ -773,6 +861,10 @@
                     <div>
                         <span style="font-size: 11px; font-weight:600; color:var(--text-secondary); text-transform:uppercase;">Cliente</span>
                         <div id="detail-client-name" style="font-size: 15px; font-weight:700; color: #fff; margin-top: 2px;">-</div>
+                    </div>
+                    <div id="detail-client-phone-collab-wrap">
+                        <span style="font-size: 11px; font-weight:600; color:var(--text-secondary); text-transform:uppercase;">Teléfono del Cliente</span>
+                        <div id="detail-client-phone-collab" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">-</div>
                     </div>
                     <div>
                         <span style="font-size: 11px; font-weight:600; color:var(--text-secondary); text-transform:uppercase;">Dirección</span>
@@ -838,7 +930,10 @@
                     <!-- Campos editables solo para Administrador -->
                     <div class="input-group role-admin-only">
                         <label for="detail-client-input">Cliente</label>
-                        <input type="text" id="detail-client-input" style="width:100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <input type="text" id="detail-client-input" style="flex:1; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
+                            <a id="btnDetailCallClient" href="#" class="btn-call-client" style="display:none; height: 38px; padding: 0 12px; font-size: 12px; align-items:center; justify-content:center;" title="Llamar al cliente"></a>
+                        </div>
                     </div>
 
                     <div class="input-group role-admin-only">
@@ -933,6 +1028,8 @@
                             <input type="time" id="detail-time-end" value="" style="width: 100%; padding: 8px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
                         </div>
                     </div>
+
+                    <div id="detail-schedule-conflict-alert" class="schedule-conflict-alert"></div>
 
                     <div style="display:flex; gap:10px; margin-top:15px;">
                         <button type="submit" id="btnSaveOrderDetail" class="save-btn" style="flex:1; margin:0; padding: 12px; font-weight: 700;">
@@ -1059,6 +1156,8 @@
             if (e.key === 'electrofrio_clients') {
                 try {
                     clientes = JSON.parse(e.newValue) || [];
+                    renderOrdersFullTable();
+                    renderLiveWorkSummary();
                     const curClientId = document.getElementById('order-client')?.value;
                     if (curClientId) {
                         const curC = clientes.find(c => c.id === curClientId || c.clientCode === curClientId);
@@ -1249,6 +1348,46 @@
             return '';
         }
 
+        function escapeHtmlText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function findClientForOrder(o) {
+            if (!o) return null;
+            const targetName = (o.client || '').trim().toLowerCase();
+            return clientes.find(c =>
+                (o.clientId && (c.id === o.clientId || c.clientCode === o.clientId)) ||
+                (targetName && c.name && c.name.trim().toLowerCase() === targetName)
+            ) || null;
+        }
+
+        function getOrderClientPhone(o, cObj = null) {
+            const client = cObj || findClientForOrder(o);
+            const raw = (client && (client.phone || client.telefono)) || (o && (o.clientPhone || o.phone || o.telefono)) || '';
+            return String(raw).trim();
+        }
+
+        function getCleanTelHref(phoneStr) {
+            if (!phoneStr) return '';
+            const trimmed = String(phoneStr).trim();
+            const cleaned = trimmed.startsWith('+')
+                ? '+' + trimmed.slice(1).replace(/\D/g, '')
+                : trimmed.replace(/\D/g, '');
+            return cleaned ? `tel:${cleaned}` : '';
+        }
+
+        function buildClientPhoneBadgeHtml(phoneStr, clientName = '') {
+            const telHref = getCleanTelHref(phoneStr);
+            if (!telHref) return '';
+            const safePhone = escapeHtmlText(phoneStr);
+            const safeTitle = escapeHtmlText(clientName ? `Llamar a ${clientName}` : 'Llamar al cliente');
+            return `<a href="${telHref}" class="btn-call-client" title="${safeTitle}" onclick="event.stopPropagation();">📞 ${safePhone}</a>`;
+        }
+
         function getClientCodeNumber(c) {
             if (!c) return 0;
             if (c.clientCode) {
@@ -1302,8 +1441,9 @@
             const collabNorm = normalizeCollabName(collabName);
 
             // 1. Revisar en Órdenes de Trabajo activas
+            const normalizedExcludeId = excludeOrderId ? String(excludeOrderId).trim() : null;
             for (const ord of ordenesTrabajo) {
-                if (excludeOrderId && ord.id === excludeOrderId) continue;
+                if (normalizedExcludeId && String(ord.id || '').trim() === normalizedExcludeId) continue;
                 if (ord.status === 'Completado' || ord.status === 'Cancelado') continue;
                 if (!ord.date || !ord.time) continue;
 
@@ -1324,10 +1464,11 @@
                 }
 
                 if (targetStartMin < ordEndMin && targetEndMin > ordStartMin) {
+                    const formattedOrdEnd = ord.timeEnd || `${String(Math.floor(ordEndMin / 60)).padStart(2, '0')}:${String(ordEndMin % 60).padStart(2, '0')}`;
                     return {
                         type: 'orden',
                         sourceId: ord.id,
-                        timeRange: `${ord.time} a ${ord.timeEnd || '09:30'}`,
+                        timeRange: `${ord.time} a ${formattedOrdEnd}`,
                         client: ord.client || 'Cliente',
                         date: ord.date
                     };
@@ -1337,10 +1478,11 @@
             return null;
         }
 
-        function updateContainerCollabAvailability(containerId, dateVal, startTimeVal, endTimeVal, excludeOrderId = null) {
+        function updateContainerCollabAvailability(containerId, dateVal, startTimeVal, endTimeVal, excludeOrderId = null, alertContainerId = null) {
             const container = document.getElementById(containerId);
             if (!container) return;
 
+            const checkedConflicts = [];
             const checkboxes = container.querySelectorAll('input[type="checkbox"]');
             checkboxes.forEach(cb => {
                 const collabName = cb.value;
@@ -1349,39 +1491,77 @@
 
                 if (!dateVal || !startTimeVal) {
                     cb.disabled = false;
+                    if (parentDiv) parentDiv.classList.remove('collab-conflict-row');
                     if (busyTag) busyTag.remove();
                     return;
                 }
 
                 const conflict = checkCollaboratorTimeConflict(collabName, dateVal, startTimeVal, endTimeVal, excludeOrderId);
                 if (conflict) {
-                    cb.disabled = true;
                     if (cb.checked) {
-                        cb.checked = false;
-                        showToast(`⚠️ ${collabName} desmarcado: ya asignado el ${formatDateToAR(dateVal)} (${conflict.timeRange} en ${conflict.sourceId})`, 'warning');
-                    }
-                    if (!busyTag && parentDiv) {
-                        const span = document.createElement('span');
-                        span.className = 'collab-busy-tag';
-                        span.innerHTML = `⛔ Ocupado (${conflict.timeRange})`;
-                        span.title = `Asignado en ${conflict.sourceId} - ${conflict.client}`;
-                        parentDiv.appendChild(span);
-                    } else if (busyTag) {
-                        busyTag.innerHTML = `⛔ Ocupado (${conflict.timeRange})`;
-                        busyTag.title = `Asignado en ${conflict.sourceId} - ${conflict.client}`;
+                        // Mantener al técnico designado marcado para no perder asignaciones al cambiar el horario.
+                        // Se muestra alerta visual y el guardado sigue bloqueando superposiciones reales.
+                        cb.disabled = false;
+                        if (parentDiv) parentDiv.classList.add('collab-conflict-row');
+                        checkedConflicts.push({ collabName, conflict });
+
+                        const tagText = `⚠️ Superposición (${conflict.timeRange} en ${conflict.sourceId})`;
+                        const tagTitle = `Ya asignado en ${conflict.sourceId} - ${conflict.client}. Ajusta el horario o desmarca este técnico.`;
+                        if (!busyTag && parentDiv) {
+                            const span = document.createElement('span');
+                            span.className = 'collab-busy-tag';
+                            span.textContent = tagText;
+                            span.title = tagTitle;
+                            parentDiv.appendChild(span);
+                        } else if (busyTag) {
+                            busyTag.textContent = tagText;
+                            busyTag.title = tagTitle;
+                        }
+                    } else {
+                        cb.disabled = true;
+                        if (parentDiv) parentDiv.classList.remove('collab-conflict-row');
+                        const tagText = `⛔ Ocupado (${conflict.timeRange})`;
+                        const tagTitle = `Asignado en ${conflict.sourceId} - ${conflict.client}`;
+                        if (!busyTag && parentDiv) {
+                            const span = document.createElement('span');
+                            span.className = 'collab-busy-tag';
+                            span.textContent = tagText;
+                            span.title = tagTitle;
+                            parentDiv.appendChild(span);
+                        } else if (busyTag) {
+                            busyTag.textContent = tagText;
+                            busyTag.title = tagTitle;
+                        }
                     }
                 } else {
                     cb.disabled = false;
+                    if (parentDiv) parentDiv.classList.remove('collab-conflict-row');
                     if (busyTag) busyTag.remove();
                 }
             });
+
+            if (alertContainerId) {
+                const alertEl = document.getElementById(alertContainerId);
+                if (alertEl) {
+                    if (checkedConflicts.length > 0) {
+                        const details = checkedConflicts
+                            .map(item => `<strong>${item.collabName}</strong> (${item.conflict.timeRange} en ${item.conflict.sourceId})`)
+                            .join(', ');
+                        alertEl.innerHTML = `⚠️ <strong>Superposición de horario:</strong> ${details} ya tiene servicio el ${formatDateToAR(dateVal)}. Los técnicos siguen marcados para que no los pierdas; ajusta el horario o desmarca al técnico antes de guardar.`;
+                        alertEl.style.display = 'block';
+                    } else {
+                        alertEl.innerHTML = '';
+                        alertEl.style.display = 'none';
+                    }
+                }
+            }
         }
 
         function updateOrderCollabAvailability() {
             const dateVal = document.getElementById('order-date') ? document.getElementById('order-date').value : '';
             const startVal = document.getElementById('order-time') ? document.getElementById('order-time').value : '';
             const endVal = document.getElementById('order-time-end') ? document.getElementById('order-time-end').value : '';
-            updateContainerCollabAvailability('order-assignees-checkboxes', dateVal, startVal, endVal, null);
+            updateContainerCollabAvailability('order-assignees-checkboxes', dateVal, startVal, endVal, null, 'order-schedule-conflict-alert');
         }
 
         function updateDetailOrderCollabAvailability() {
@@ -1389,7 +1569,7 @@
             const dateVal = document.getElementById('detail-date') ? document.getElementById('detail-date').value : '';
             const startVal = document.getElementById('detail-time') ? document.getElementById('detail-time').value : '';
             const endVal = document.getElementById('detail-time-end') ? document.getElementById('detail-time-end').value : '';
-            updateContainerCollabAvailability('detail-assignees-checkboxes', dateVal, startVal, endVal, orderId);
+            updateContainerCollabAvailability('detail-assignees-checkboxes', dateVal, startVal, endVal, orderId, 'detail-schedule-conflict-alert');
         }
 
         window.setOrderModulePreset = function (startTime, endTime, moduleLabel = '', context = 'order') {
@@ -1455,7 +1635,9 @@
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
                             ${workingNow.map(o => {
-                                const nowCObj = clientes.find(c => c.id === o.clientId || (c.name && c.name.toLowerCase() === (o.client || '').toLowerCase()));
+                                const nowCObj = findClientForOrder(o);
+                                const nowPhone = getOrderClientPhone(o, nowCObj);
+                                const nowPhoneBtn = nowPhone ? `<span style="margin-left:6px;">${buildClientPhoneBadgeHtml(nowPhone, o.client)}</span>` : '';
                                 const nowMUrl = getGoogleMapsUrl(o.address, nowCObj);
                                 const nowMapsBtn = (nowMUrl && o.address && o.address !== 'Sin especificar' && o.address !== 'Sin domicilio')
                                     ? `<a href="${nowMUrl}" target="_blank" rel="noopener noreferrer" style="margin-left:6px; display:inline-flex; align-items:center; gap:3px; padding:2px 7px; background:rgba(0, 180, 216, 0.2); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:4px; font-size:11px; font-weight:700; text-decoration:none;" title="Ver en Google Maps" onclick="event.stopPropagation();">🗺️ Maps</a>`
@@ -1463,7 +1645,7 @@
                                 return `
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: 8px; font-size: 13px; cursor: pointer;" onclick="openOrderDetailsModal('${o.id}')">
                                     <div>
-                                        <strong style="color: var(--color-blue); font-size: 14px;">${o.id}</strong> - <strong style="color:#fff;">${o.client}</strong> en 📍 <span style="color:var(--color-yellow); font-weight:600;">${o.address}</span>
+                                        <strong style="color: var(--color-blue); font-size: 14px;">${o.id}</strong> - <strong style="color:#fff;">${o.client}</strong>${nowPhoneBtn} en 📍 <span style="color:var(--color-yellow); font-weight:600;">${o.address}</span>
                                         ${nowMapsBtn}
                                         <span style="font-size: 11px; color: var(--text-secondary); margin-left: 6px;">(🔧 ${o.type})</span>
                                     </div>
@@ -1586,9 +1768,10 @@
                 if (!searchVal) return true;
                 const matchId = (o.id || '').toLowerCase().includes(searchVal);
                 const matchClient = (o.client || '').toLowerCase().includes(searchVal);
+                const matchPhone = getOrderClientPhone(o).toLowerCase().includes(searchVal);
                 const matchAddr = (o.address || '').toLowerCase().includes(searchVal);
                 const matchType = (o.type || '').toLowerCase().includes(searchVal);
-                return matchId || matchClient || matchAddr || matchType;
+                return matchId || matchClient || matchPhone || matchAddr || matchType;
             };
 
             const filteredHoy = ordenesHoy.filter(matchFilter);
@@ -1626,7 +1809,7 @@
                 else if (rowType === 'completado') tr.style.opacity = '0.75';
 
                 tr.onclick = (e) => {
-                    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+                    if (!e.target.closest('button') && !e.target.closest('a')) {
                         openOrderDetailsModal(o.id);
                     }
                 };
@@ -1690,7 +1873,9 @@
                     </td>
                 `;
 
-                const cObj = clientes.find(c => c.id === o.clientId || (c.name && c.name.toLowerCase() === (o.client || '').toLowerCase()));
+                const cObj = findClientForOrder(o);
+                const clientPhone = getOrderClientPhone(o, cObj);
+                const clientPhoneHtml = buildClientPhoneBadgeHtml(clientPhone, o.client);
                 const mUrl = getGoogleMapsUrl(o.address, cObj);
                 const addrHtml = (mUrl && o.address && o.address !== 'Sin especificar' && o.address !== 'Sin domicilio')
                     ? `<div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;"><span>${o.address}</span><a href="${mUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:2px; padding:2px 6px; background:rgba(0,180,216,0.15); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:4px; font-size:11px; text-decoration:none; font-weight:600;" title="Abrir en Google Maps" onclick="event.stopPropagation();">🗺️ Maps</a></div>`
@@ -1714,7 +1899,12 @@
                         <div style="white-space: nowrap; font-size: 13.5px; font-weight: 800;">${o.id}</div>
                         ${idMetaBlock}
                     </td>
-                    <td data-label="CLIENTE" style="font-weight:600;">${o.client}</td>
+                    <td data-label="CLIENTE" style="font-weight:600;">
+                        <div class="order-client-cell">
+                            <span>${o.client}</span>
+                            ${clientPhoneHtml}
+                        </div>
+                    </td>
                     <td data-label="DIRECCIÓN">${addrHtml}</td>
                     <td data-label="HORARIO">${formattedTime}</td>
                     ${collabTd}
@@ -1840,13 +2030,20 @@
                 `;
                 uncoordinatedOrders.forEach(o => {
                     const uncoordMeta = `<div style="font-size:10px; font-weight:400; color:var(--text-muted); margin-top:2px; white-space:nowrap;">👤 <span style="color:#cbd5e1;">${o.createdBy || 'Admin'}</span></div>`;
+                    const uncoordPhone = getOrderClientPhone(o);
+                    const uncoordPhoneHtml = buildClientPhoneBadgeHtml(uncoordPhone, o.client);
                     tableHTML += `
                         <tr style="cursor: pointer;" onclick="closeUncoordinatedModal(); openOrderDetailsModal('${o.id}')">
                             <td data-label="ID" style="font-weight:700; color:var(--color-blue); vertical-align:middle; white-space:nowrap;">
                                 <div>${o.id}</div>
                                 ${uncoordMeta}
                             </td>
-                            <td data-label="CLIENTE" style="font-weight:600; text-transform:uppercase;">${o.client || 'Sin Cliente'}</td>
+                            <td data-label="CLIENTE" style="font-weight:600; text-transform:uppercase;">
+                                <div class="order-client-cell">
+                                    <span>${o.client || 'Sin Cliente'}</span>
+                                    ${uncoordPhoneHtml}
+                                </div>
+                            </td>
                             <td data-label="DOMICILIO">${o.address || '<span style="color:var(--text-muted); font-style:italic;">Sin especificar</span>'}</td>
                             <td data-label="TAREA">${o.type || '<span style="color:var(--text-muted); font-style:italic;">Servicio técnico</span>'}</td>
                             <td data-label="ACCIÓN" style="text-align: right;" onclick="event.stopPropagation();">
@@ -1913,9 +2110,12 @@
         };
 
         // 12. GESTIÓN DEL MODAL NUEVA ORDEN
-        function populateAssigneeSelect() {
+        function populateAssigneeSelect(preserveChecked = []) {
             const container = document.getElementById('order-assignees-checkboxes');
             if (!container) return;
+            const normalizedPreserve = (Array.isArray(preserveChecked) ? preserveChecked : [])
+                .map(normalizeCollabName)
+                .filter(Boolean);
             container.innerHTML = '';
 
             if (colaboradores.length === 0) {
@@ -1933,6 +2133,7 @@
             }
 
             collabs.forEach(c => {
+                const isChecked = normalizedPreserve.includes(normalizeCollabName(c.name)) ? 'checked' : '';
                 const div = document.createElement('div');
                 div.style.display = 'flex';
                 div.style.alignItems = 'center';
@@ -1940,9 +2141,11 @@
                 div.style.marginBottom = '6px';
                 const safeId = `cb-collab-${(c.username || c.name || Math.random()).toString().replace(/[^a-zA-Z0-9]/g, '')}`;
                 div.innerHTML = `
-                    <input type="checkbox" name="order-assignees" id="${safeId}" value="${c.name}">
+                    <input type="checkbox" name="order-assignees" id="${safeId}" value="${c.name}" ${isChecked}>
                     <label for="${safeId}" style="margin-bottom:0; font-weight:normal; color:var(--text-primary); cursor:pointer;">${c.name} ${c.username ? `<span style="color:var(--text-muted); font-size:11px;">(@${c.username})</span>` : ''}</label>
                 `;
+                const cb = div.querySelector('input[type="checkbox"]');
+                if (cb) cb.addEventListener('change', updateOrderCollabAvailability);
                 container.appendChild(div);
             });
             updateOrderCollabAvailability();
@@ -2031,10 +2234,11 @@
                     }
 
                     const addrsPreview = addrsList.length > 0 ? addrsList.slice(0, 2).join(' • ') : (c.address || 'Sin domicilio registrado');
+                    const phonePreview = c.phone ? `<span style="color:#00e676; margin-left:8px;">📞 ${escapeHtmlText(c.phone)}</span>` : '';
                     div.innerHTML = `
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
-                                <strong>${c.name}</strong> ${codeBadge}
+                                <strong>${c.name}</strong> ${codeBadge} ${phonePreview}
                                 <div style="font-size: 11px; opacity: 0.75; margin-top: 2px;">📍 ${addrsPreview}${addrsList.length > 2 ? ` (+${addrsList.length - 2} más)` : ''}</div>
                             </div>
                         </div>
@@ -2278,6 +2482,7 @@
                 try {
                     let clientId = "";
                     let clientName = "";
+                    let clientPhone = "";
 
                     let clientObj = clientes.find(c => c.id === clientVal);
                     if (!clientObj && clientSearchVal) {
@@ -2293,6 +2498,7 @@
                     if (clientObj) {
                         clientId = clientObj.id;
                         clientName = clientObj.name;
+                        clientPhone = String(clientObj.phone || clientObj.telefono || '').trim();
                         if (!address || address === 'Sin especificar') {
                             address = clientObj.address || (Array.isArray(clientObj.addresses) && clientObj.addresses[0]) || 'Sin especificar';
                         }
@@ -2302,6 +2508,7 @@
                         clientId = 'cli-' + Date.now();
                         clientName = clientSearchVal || "Cliente Particular";
                         const newPhone = document.getElementById('order-new-client-phone')?.value.trim() || '';
+                        clientPhone = newPhone;
                         const newClientData = {
                             id: clientId,
                             clientCode: newCode,
@@ -2335,6 +2542,7 @@
                         id: orderIdStr,
                         clientId: clientId,
                         client: clientName,
+                        clientPhone: clientPhone,
                         address: address,
                         assignees: assignees,
                         status: "Pendiente",
@@ -2383,25 +2591,41 @@
                 } catch(e) {}
             }
 
-            const collabs = colaboradores.filter(c => !c.role || c.role === 'Colaborador' || (typeof c.role === 'string' && c.role.toLowerCase() === 'colaborador'));
+            const cleanAssigned = (Array.isArray(assignedList) ? assignedList : [])
+                .map(a => String(a || '').trim())
+                .filter(a => a && a.toLowerCase() !== 'sin asignar');
+            const normalizedAssigned = cleanAssigned.map(normalizeCollabName);
 
-            if (collabs.length === 0) {
+            const collabs = colaboradores.filter(c => !c.role || c.role === 'Colaborador' || (typeof c.role === 'string' && c.role.toLowerCase() === 'colaborador'));
+            const optionsToRender = collabs.map(c => ({ name: c.name, username: c.username || '' }));
+
+            // Incluir técnicos ya asignados a la orden aunque no estén en el listado activo
+            cleanAssigned.forEach(name => {
+                const norm = normalizeCollabName(name);
+                if (!optionsToRender.some(c => normalizeCollabName(c.name) === norm)) {
+                    optionsToRender.push({ name, username: '' });
+                }
+            });
+
+            if (optionsToRender.length === 0) {
                 container.innerHTML = '<div style="color: var(--text-muted); font-size: 12px; padding: 6px;">No hay colaboradores registrados para asignar.</div>';
                 return;
             }
 
-            collabs.forEach(c => {
-                const isChecked = assignedList.includes(c.name) ? 'checked' : '';
+            optionsToRender.forEach((c, idx) => {
+                const isChecked = normalizedAssigned.includes(normalizeCollabName(c.name)) ? 'checked' : '';
                 const div = document.createElement('div');
                 div.style.display = 'flex';
                 div.style.alignItems = 'center';
                 div.style.gap = '8px';
                 div.style.marginBottom = '6px';
-                const safeId = `cb-edit-collab-${(c.username || c.name || Math.random()).toString().replace(/[^a-zA-Z0-9]/g, '')}`;
+                const safeId = `cb-edit-collab-${idx}-${(c.username || c.name || idx).toString().replace(/[^a-zA-Z0-9]/g, '')}`;
                 div.innerHTML = `
                     <input type="checkbox" name="edit-order-assignees" id="${safeId}" value="${c.name}" ${isChecked}>
                     <label for="${safeId}" style="margin-bottom:0; font-weight:normal; color:var(--text-primary); cursor:pointer;">${c.name} ${c.username ? `<span style="color:var(--text-muted); font-size:11px;">(@${c.username})</span>` : ''}</label>
                 `;
+                const cb = div.querySelector('input[type="checkbox"]');
+                if (cb) cb.addEventListener('change', updateDetailOrderCollabAvailability);
                 container.appendChild(div);
             });
             updateDetailOrderCollabAvailability();
@@ -2561,8 +2785,24 @@
             document.getElementById('detail-address').textContent = ord.address || "";
             document.getElementById('detail-type').textContent = ord.type || "";
 
-            const cObj = clientes.find(c => c.id === ord.clientId || (c.name && c.name.toLowerCase() === (ord.client || '').toLowerCase()));
+            const cObj = findClientForOrder(ord);
+            const clientPhone = getOrderClientPhone(ord, cObj);
+            const telHref = getCleanTelHref(clientPhone);
             const mUrl = getGoogleMapsUrl(ord.address, cObj);
+
+            // Teléfono y botón Llamar en Vista Colaborador
+            const collabPhoneEl = document.getElementById('detail-client-phone-collab');
+            if (collabPhoneEl) {
+                if (clientPhone && telHref) {
+                    const safePhone = escapeHtmlText(clientPhone);
+                    collabPhoneEl.innerHTML = `
+                        <span style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${safePhone}</span>
+                        <a href="${telHref}" class="btn-call-client-lg" title="Llamar al cliente">📞 Llamar</a>
+                    `;
+                } else {
+                    collabPhoneEl.innerHTML = `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">Sin teléfono registrado</span>`;
+                }
+            }
 
             // Link Maps Colaborador
             const collabMapsWrap = document.getElementById('detail-address-maps-link');
@@ -2625,6 +2865,23 @@
                 };
             }
 
+            // Link Teléfono Admin
+            const btnDetailCall = document.getElementById('btnDetailCallClient');
+            const updateAdminCallButton = (phoneStr) => {
+                if (!btnDetailCall) return;
+                const href = getCleanTelHref(phoneStr);
+                if (phoneStr && href) {
+                    btnDetailCall.href = href;
+                    btnDetailCall.textContent = `📞 ${phoneStr}`;
+                    btnDetailCall.style.display = 'inline-flex';
+                } else {
+                    btnDetailCall.removeAttribute('href');
+                    btnDetailCall.textContent = '';
+                    btnDetailCall.style.display = 'none';
+                }
+            };
+            updateAdminCallButton(clientPhone);
+
             // Link Maps Admin
             const btnDetailMaps = document.getElementById('btnDetailOpenMaps');
             if (btnDetailMaps) {
@@ -2640,7 +2897,14 @@
             const detailAddressInput = document.getElementById('detail-address-input');
             const detailTypeInput = document.getElementById('detail-type-input');
 
-            if (detailClientInput) detailClientInput.value = ord.client || "";
+            if (detailClientInput) {
+                detailClientInput.value = ord.client || "";
+                detailClientInput.oninput = () => {
+                    const typed = detailClientInput.value.trim().toLowerCase();
+                    const matched = clientes.find(c => c.name && c.name.trim().toLowerCase() === typed);
+                    updateAdminCallButton(matched ? (matched.phone || matched.telefono || '') : '');
+                };
+            }
             if (detailAddressInput) detailAddressInput.value = ord.address || "";
             if (detailTypeInput) detailTypeInput.value = ord.type || "";
 
@@ -2686,8 +2950,6 @@
                 updateStatusNotices();
             }
 
-            populateEditAssigneesCheckboxes(ord.assignees || [], ord.id);
-
             const detailDate = document.getElementById('detail-date');
             const detailTime = document.getElementById('detail-time');
             const detailTimeEnd = document.getElementById('detail-time-end');
@@ -2706,7 +2968,10 @@
             if (detailTime) detailTime.value = startTime;
             if (detailTimeEnd) detailTimeEnd.value = endTime;
 
-            updateDetailOrderCollabAvailability();
+            const currentAssigned = Array.isArray(ord.assignees) && ord.assignees.length > 0
+                ? ord.assignees
+                : (ord.assignee ? [ord.assignee] : []);
+            populateEditAssigneesCheckboxes(currentAssigned, ord.id);
 
             const btnSaveOrderDetail = document.getElementById('btnSaveOrderDetail');
             const btnDetailDelete = document.getElementById('btnDetailDelete');
@@ -2848,6 +3113,12 @@
                 if (time && timeEnd) timeRangeVal = `${time}HS-${timeEnd}HS`;
                 else if (time) timeRangeVal = `${time}HS`;
 
+                const matchedClientObj = clientes.find(c => c.name && c.name.trim().toLowerCase() === clientVal.toLowerCase()) ||
+                    (ordIdx > -1 ? findClientForOrder(ordenesTrabajo[ordIdx]) : null);
+                const resolvedClientPhone = (matchedClientObj && (matchedClientObj.phone || matchedClientObj.telefono))
+                    ? String(matchedClientObj.phone || matchedClientObj.telefono).trim()
+                    : (ordIdx > -1 ? String(ordenesTrabajo[ordIdx].clientPhone || '').trim() : '');
+
                 let newAssignedBy = '';
                 if (ordIdx > -1) {
                     newAssignedBy = ordenesTrabajo[ordIdx].assignedBy || '';
@@ -2867,6 +3138,10 @@
                         ordenesTrabajo[ordIdx].observations = obsVal;
                     } else {
                         ordenesTrabajo[ordIdx].client = clientVal;
+                        if (matchedClientObj && matchedClientObj.id) {
+                            ordenesTrabajo[ordIdx].clientId = matchedClientObj.id;
+                        }
+                        ordenesTrabajo[ordIdx].clientPhone = resolvedClientPhone;
                         ordenesTrabajo[ordIdx].address = addressVal;
                         ordenesTrabajo[ordIdx].type = typeVal;
                         ordenesTrabajo[ordIdx].status = status;
@@ -2900,6 +3175,7 @@
                     } else {
                         const updateData = {
                             client: clientVal,
+                            clientPhone: resolvedClientPhone,
                             address: addressVal,
                             type: typeVal,
                             status: status,
@@ -2912,6 +3188,9 @@
                             assignedBy: newAssignedBy,
                             timestamp: new Date().toISOString()
                         };
+                        if (matchedClientObj && matchedClientObj.id) {
+                            updateData.clientId = matchedClientObj.id;
+                        }
                         if (ordIdx > -1 && ordenesTrabajo[ordIdx]?.createdBy) {
                             updateData.createdBy = ordenesTrabajo[ordIdx].createdBy;
                         }
@@ -3223,6 +3502,9 @@
                     savedClient = clientData;
                 }
                 localStorage.setItem('electrofrio_clients', JSON.stringify(clientes));
+                renderOrdersFullTable();
+                renderLiveWorkSummary();
+                window.parent.postMessage({ type: 'CLIENT_UPDATED' }, '*');
 
                 // 3. Sincronizar en la nube con Firestore usando .doc(targetDocId).set(clientData, { merge: true })
                 if (typeof db !== 'undefined' && db) {
@@ -3419,14 +3701,21 @@
                     } catch(e) {}
                     updateCollabFilterOptions();
 
-                    // Si algún modal de asignación está abierto, actualizarlo en vivo
+                    // Si algún modal de asignación está abierto, actualizarlo en vivo conservando los técnicos marcados
                     if (document.getElementById('modalNuevaOrden')?.classList.contains('show')) {
-                        populateAssigneeSelect();
+                        const checkedNew = Array.from(document.querySelectorAll('input[name="order-assignees"]:checked')).map(cb => cb.value);
+                        populateAssigneeSelect(checkedNew);
                     }
                     if (document.getElementById('modalDetalleOrden')?.classList.contains('show')) {
                         const currentOrderId = document.getElementById('detail-order-id')?.textContent.trim();
-                        const ord = ordenesTrabajo.find(o => o.id === currentOrderId);
-                        const assignedList = ord ? (Array.isArray(ord.assignees) ? ord.assignees : (ord.assignee ? [ord.assignee] : [])) : [];
+                        const existingCheckboxes = document.querySelectorAll('input[name="edit-order-assignees"]');
+                        let assignedList;
+                        if (existingCheckboxes.length > 0) {
+                            assignedList = Array.from(document.querySelectorAll('input[name="edit-order-assignees"]:checked')).map(cb => cb.value);
+                        } else {
+                            const ord = ordenesTrabajo.find(o => o.id === currentOrderId);
+                            assignedList = ord ? (Array.isArray(ord.assignees) ? ord.assignees : (ord.assignee ? [ord.assignee] : [])) : [];
+                        }
                         populateEditAssigneesCheckboxes(assignedList, currentOrderId);
                     }
                 }
@@ -3455,10 +3744,38 @@
                 });
                 clientes = list;
                 try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientes)); } catch(e) {}
+                renderOrdersFullTable();
+                renderLiveWorkSummary();
                 const curClientId = document.getElementById('order-client')?.value;
                 if (curClientId) {
                     const curC = clientes.find(c => c.id === curClientId || c.clientCode === curClientId);
                     if (curC) renderAddressChoices(curC, document.getElementById('order-address')?.value || '');
+                }
+                if (document.getElementById('modalDetalleOrden')?.classList.contains('show')) {
+                    const curOrdId = document.getElementById('detail-order-id')?.textContent.trim();
+                    const curOrd = ordenesTrabajo.find(o => o.id === curOrdId);
+                    if (curOrd) {
+                        const phone = getOrderClientPhone(curOrd);
+                        const telHref = getCleanTelHref(phone);
+                        const collabPhoneEl = document.getElementById('detail-client-phone-collab');
+                        if (collabPhoneEl) {
+                            collabPhoneEl.innerHTML = (phone && telHref)
+                                ? `<span style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${escapeHtmlText(phone)}</span><a href="${telHref}" class="btn-call-client-lg" title="Llamar al cliente">📞 Llamar</a>`
+                                : `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">Sin teléfono registrado</span>`;
+                        }
+                        const btnDetailCall = document.getElementById('btnDetailCallClient');
+                        if (btnDetailCall) {
+                            if (phone && telHref) {
+                                btnDetailCall.href = telHref;
+                                btnDetailCall.textContent = `📞 ${phone}`;
+                                btnDetailCall.style.display = 'inline-flex';
+                            } else {
+                                btnDetailCall.removeAttribute('href');
+                                btnDetailCall.textContent = '';
+                                btnDetailCall.style.display = 'none';
+                            }
+                        }
+                    }
                 }
             });
 

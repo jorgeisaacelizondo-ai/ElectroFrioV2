@@ -711,7 +711,9 @@
                         textColor: statusColor,
                         extendedProps: {
                             orderId: o.id,
+                            clientId: o.clientId || '',
                             client: o.client || o.cliente || 'Sin cliente',
+                            clientPhone: o.clientPhone || o.phone || o.telefono || '',
                             address: o.address || o.domicilio || '',
                             type: o.type || o.trabajo || '',
                             status: o.status || 'Pendiente',
@@ -790,10 +792,35 @@
                 ? `<a href="https://maps.google.com/?q=${encodeURIComponent(props.address)}" target="_blank" class="maps-link">📍 ${props.address} ↗</a>` 
                 : 'Sin especificar';
 
+            let resolvedPhone = String(props.clientPhone || '').trim();
+            if (!resolvedPhone) {
+                try {
+                    const cachedClients = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+                    const targetName = (props.client || '').trim().toLowerCase();
+                    const matchedClient = cachedClients.find(c =>
+                        (props.clientId && (c.id === props.clientId || c.clientCode === props.clientId)) ||
+                        (targetName && c.name && c.name.trim().toLowerCase() === targetName)
+                    );
+                    if (matchedClient && (matchedClient.phone || matchedClient.telefono)) {
+                        resolvedPhone = String(matchedClient.phone || matchedClient.telefono).trim();
+                    }
+                } catch (e) {}
+            }
+            const cleanTel = resolvedPhone.startsWith('+')
+                ? '+' + resolvedPhone.slice(1).replace(/\D/g, '')
+                : resolvedPhone.replace(/\D/g, '');
+            const phoneHtml = (resolvedPhone && cleanTel)
+                ? `<a href="tel:${cleanTel}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:rgba(0,230,118,0.14); border:1px solid rgba(0,230,118,0.45); color:#00e676; border-radius:6px; font-weight:700; font-size:13px; text-decoration:none; width:fit-content;">📞 ${resolvedPhone}</a>`
+                : '<span style="color:var(--text-muted); font-style:italic;">Sin teléfono registrado</span>';
+
             body.innerHTML = `
                 <div class="cal-modal-field">
                     <span class="cal-modal-label">Cliente</span>
                     <span class="cal-modal-val" style="font-weight: 700; font-size: 15px;">${props.client || 'Sin especificar'}</span>
+                </div>
+                <div class="cal-modal-field">
+                    <span class="cal-modal-label">Teléfono</span>
+                    <span class="cal-modal-val">${phoneHtml}</span>
                 </div>
                 <div class="cal-modal-field">
                     <span class="cal-modal-label">Domicilio</span>

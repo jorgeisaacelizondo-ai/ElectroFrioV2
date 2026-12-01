@@ -277,6 +277,39 @@
         .status-reprogramar { background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3); }
         .status-presupuesto { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
 
+        .order-client-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .btn-call-client {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            background: rgba(0, 230, 118, 0.14);
+            border: 1px solid rgba(0, 230, 118, 0.45);
+            color: #00e676;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-call-client:hover {
+            background: rgba(0, 230, 118, 0.28);
+        }
+
+        body.light-mode .btn-call-client {
+            background: rgba(5, 150, 105, 0.12);
+            border-color: rgba(5, 150, 105, 0.5);
+            color: #047857;
+        }
+
         @keyframes pulseGreen {
             0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(76, 217, 100, 0.7); }
             70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(76, 217, 100, 0); }
@@ -436,6 +469,10 @@
 
             .custom-table td[colspan]::before {
                 display: none !important;
+            }
+
+            .order-client-cell {
+                align-items: flex-end;
             }
         }
     </style>
@@ -834,6 +871,46 @@
             return '';
         }
 
+        function escapeHtmlText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function findClientForOrder(o) {
+            if (!o) return null;
+            const targetName = (o.client || '').trim().toLowerCase();
+            return clientes.find(c =>
+                (o.clientId && (c.id === o.clientId || c.clientCode === o.clientId)) ||
+                (targetName && c.name && c.name.trim().toLowerCase() === targetName)
+            ) || null;
+        }
+
+        function getOrderClientPhone(o, cObj = null) {
+            const client = cObj || findClientForOrder(o);
+            const raw = (client && (client.phone || client.telefono)) || (o && (o.clientPhone || o.phone || o.telefono)) || '';
+            return String(raw).trim();
+        }
+
+        function getCleanTelHref(phoneStr) {
+            if (!phoneStr) return '';
+            const trimmed = String(phoneStr).trim();
+            const cleaned = trimmed.startsWith('+')
+                ? '+' + trimmed.slice(1).replace(/\D/g, '')
+                : trimmed.replace(/\D/g, '');
+            return cleaned ? `tel:${cleaned}` : '';
+        }
+
+        function buildClientPhoneBadgeHtml(phoneStr, clientName = '') {
+            const telHref = getCleanTelHref(phoneStr);
+            if (!telHref) return '';
+            const safePhone = escapeHtmlText(phoneStr);
+            const safeTitle = escapeHtmlText(clientName ? `Llamar a ${clientName}` : 'Llamar al cliente');
+            return `<a href="${telHref}" class="btn-call-client" title="${safeTitle}" onclick="event.stopPropagation();">📞 ${safePhone}</a>`;
+        }
+
         // 6. RENDER MONITOREO EN VIVO (TÉCNICOS TRABAJANDO EN DOMICILIO AHORA)
         function renderLiveWorkSummary() {
             if (currentUserRole !== 'Administrador') return;
@@ -867,7 +944,8 @@
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
                             ${workingNow.map(o => {
-                                const nowCObj = clientes.find(c => c.id === o.clientId || (c.name && c.name.toLowerCase() === (o.client || '').toLowerCase()));
+                                const nowCObj = findClientForOrder(o);
+                                const nowPhoneBtn = buildClientPhoneBadgeHtml(getOrderClientPhone(o, nowCObj), o.client);
                                 const nowMUrl = getGoogleMapsUrl(o.address, nowCObj);
                                 const nowMapsBtn = (nowMUrl && o.address && o.address !== 'Sin especificar' && o.address !== 'Sin domicilio')
                                     ? `<a href="${nowMUrl}" target="_blank" rel="noopener noreferrer" style="margin-left:6px; display:inline-flex; align-items:center; gap:3px; padding:2px 7px; background:rgba(0, 180, 216, 0.2); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:4px; font-size:11px; font-weight:700; text-decoration:none;" title="Ver en Google Maps" onclick="event.stopPropagation();">🗺️ Maps</a>`
@@ -879,6 +957,7 @@
                                     <div style="flex: 1; min-width: 200px;">
                                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                             <strong style="color: var(--color-blue); font-size: 14px;">${o.id}</strong> - <strong style="color:#fff;">${o.client || 'Particular'}</strong>
+                                            ${nowPhoneBtn}
                                             ${nowMapsBtn}
                                         </div>
                                         <div style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">
@@ -977,10 +1056,18 @@
 
                 const tr = document.createElement('tr');
                 tr.style.cursor = 'pointer';
-                tr.onclick = () => navigateToPage('ordenes');
+                tr.onclick = (e) => {
+                    if (!e.target.closest('a') && !e.target.closest('button')) navigateToPage('ordenes');
+                };
+                const adminPhoneHtml = buildClientPhoneBadgeHtml(getOrderClientPhone(o), o.client);
                 tr.innerHTML = `
                     <td data-label="ID" style="font-weight:700; color:var(--color-blue);">${o.id}</td>
-                    <td data-label="CLIENTE" style="font-weight:600;">${o.client || 'Particular'}</td>
+                    <td data-label="CLIENTE" style="font-weight:600;">
+                        <div class="order-client-cell">
+                            <span>${o.client || 'Particular'}</span>
+                            ${adminPhoneHtml}
+                        </div>
+                    </td>
                     <td data-label="DESCRIPCIÓN">${o.type || o.equipment || 'Servicio técnico'}</td>
                     <td data-label="HORARIO" style="font-size:12px; font-weight:600; color:#cbd5e1;">⏰ ${timeDisplay}</td>
                     <td data-label="COLABORADORES" style="font-size:12px;">👥 <span style="color:var(--color-yellow); font-weight:600;">${collabsDisplay}</span></td>
@@ -1061,10 +1148,18 @@
 
                 const tr = document.createElement('tr');
                 tr.style.cursor = 'pointer';
-                tr.onclick = () => navigateToPage('ordenes');
+                tr.onclick = (e) => {
+                    if (!e.target.closest('a') && !e.target.closest('button')) navigateToPage('ordenes');
+                };
+                const collabPhoneHtml = buildClientPhoneBadgeHtml(getOrderClientPhone(o), o.client);
                 tr.innerHTML = `
                     <td data-label="ID" style="font-weight:700; color:var(--color-blue);">${o.id}</td>
-                    <td data-label="CLIENTE" style="font-weight:600;">${o.client || 'Particular'}</td>
+                    <td data-label="CLIENTE" style="font-weight:600;">
+                        <div class="order-client-cell">
+                            <span>${o.client || 'Particular'}</span>
+                            ${collabPhoneHtml}
+                        </div>
+                    </td>
                     <td data-label="DIRECCIÓN" style="font-size:12px;">${o.address || 'Sin especificar'}</td>
                     <td data-label="FECHA" style="font-size:12px;">${dateDisplay}</td>
                     <td data-label="HORARIO" style="font-size:12px; font-weight:600; color:#cbd5e1;">⏰ ${timeDisplay}</td>
@@ -1105,7 +1200,7 @@
         });
 
         window.addEventListener('storage', (e) => {
-            if (['electrofrio_workorders', 'electrofrio_collaborators', 'electrofrio_fichajes', 'electrofrio_role', 'electrofrio_name'].includes(e.key)) {
+            if (['electrofrio_workorders', 'electrofrio_collaborators', 'electrofrio_fichajes', 'electrofrio_clients', 'electrofrio_role', 'electrofrio_name'].includes(e.key)) {
                 updateDashboardUI();
             }
         });
