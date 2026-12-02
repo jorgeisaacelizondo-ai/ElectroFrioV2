@@ -17,6 +17,7 @@ const FIREBASE_CONFIG = {
 
 const COLLECTIONS = [
     'clientes',
+    'equipos',
     'ordenes',
     'ordenesTrabajo',
     'planillas',

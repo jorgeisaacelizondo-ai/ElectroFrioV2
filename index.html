@@ -441,7 +441,6 @@
                                 <line x1="12" y1="17" x2="12" y2="21"></line>
                             </svg>
                             <span>Equipos</span>
-                            <span style="font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 1px 5px; border-radius: 4px; margin-left: 4px;">Próx.</span>
                         </button>
                         <button class="nav-item role-admin-only" data-module="materiales">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
@@ -1436,7 +1435,9 @@
                 'CLIENT_DELETED',
                 'ORDER_COMPLETED',
                 'PLANILLA_UPDATED',
-                'PLANILLA_DELETED'
+                'PLANILLA_DELETED',
+                'EQUIPO_UPDATED',
+                'EQUIPO_DELETED'
             ];
             if (broadcastEvents.includes(event.data.type)) {
                 document.querySelectorAll('.page-content iframe').forEach(ifr => {

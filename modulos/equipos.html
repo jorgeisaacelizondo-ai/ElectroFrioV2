@@ -6,172 +6,1307 @@
     <title>Equipos - ElectroFrío</title>
     <!-- Favicon -->
     <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
-    
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <!-- Estilos compartidos del sistema -->
     <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Firebase SDK (Compat v9) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
 
-    <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+    <!-- Catálogo base de equipos del mercado argentino -->
+    <script src="../js/catalogo-equipos-ar.js"></script>
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            min-height: 100%;
-        }
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
 
         body {
             padding: 24px 30px;
             background-color: var(--bg-main, #0b1320);
             color: var(--text-primary, #ffffff);
             font-family: 'Inter', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            align-items: stretch !important;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
-        .working-container {
-            max-width: 680px;
-            width: 100%;
-            background: linear-gradient(145deg, rgba(16, 29, 46, 0.85), rgba(11, 19, 32, 0.95));
-            border: 1px solid rgba(0, 184, 240, 0.25);
+        .eq-header-card {
+            background-color: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .eq-header-title {
+            margin: 0;
+            font-size: 22px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--color-blue, #00b4d8);
+        }
+
+        .eq-stats-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .stat-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color, #1e3656);
             border-radius: 20px;
-            padding: 48px 36px;
-            text-align: center;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5), 0 0 35px rgba(0, 184, 240, 0.08);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .working-container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #00b8f0, #fbbf24, #00b8f0);
-            background-size: 200% 100%;
-            animation: gradientMove 3s linear infinite;
-        }
-
-        @keyframes gradientMove {
-            0% { background-position: 0% 0; }
-            100% { background-position: 200% 0; }
-        }
-
-        .icon-badge {
-            width: 80px;
-            height: 80px;
-            border-radius: 22px;
-            background: rgba(0, 184, 240, 0.12);
-            border: 1px solid rgba(0, 184, 240, 0.35);
+            padding: 6px 13px;
+            font-size: 13px;
             display: flex;
             align-items: center;
-            justify-content: center;
-            margin: 0 auto 24px auto;
-            color: #00b8f0;
-            box-shadow: 0 8px 24px rgba(0, 184, 240, 0.18);
+            gap: 7px;
+            color: var(--text-secondary, #94a3b8);
         }
+        .stat-pill strong { color: var(--text-primary, #ffffff); font-weight: 700; }
 
-        .icon-badge svg {
-            width: 42px;
-            height: 42px;
+        .eq-header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .btn-action-primary, .btn-action-secondary {
+            border-radius: 8px;
+            padding: 9px 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            transition: all 0.2s ease;
         }
+        .btn-action-primary { background: var(--color-blue, #00b4d8); color: #000; border: none; }
+        .btn-action-secondary { background: rgba(0, 180, 216, 0.1); color: var(--color-blue, #00b4d8); border: 1px solid var(--color-blue, #00b4d8); }
+        .btn-action-secondary.has-updates {
+            background: rgba(0, 230, 118, 0.12);
+            color: #00e676;
+            border-color: rgba(0, 230, 118, 0.55);
+        }
+        .btn-action-primary:hover, .btn-action-secondary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-action-primary:disabled, .btn-action-secondary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
-        .status-pill {
+        /* Tabs de Rubros / Categorías */
+        .eq-cat-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .eq-cat-tab {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-secondary, #94a3b8);
+            border-radius: 10px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 6px 14px;
-            border-radius: 20px;
-            background: rgba(245, 158, 11, 0.15);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fbbf24;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            letter-spacing: 0.3px;
+            transition: all 0.2s ease;
         }
-
-        .curiosity-image {
-            display: block;
-            width: 180px;
-            height: 180px;
-            max-width: 100%;
-            object-fit: cover;
-            margin: 0 auto 24px;
-            border: 2px solid rgba(0, 184, 240, 0.45);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        .eq-cat-tab:hover { border-color: var(--color-blue, #00b4d8); color: var(--text-primary, #ffffff); }
+        .eq-cat-tab.active {
+            background: rgba(0, 180, 216, 0.16);
+            border-color: var(--color-blue, #00b4d8);
+            color: var(--color-blue, #00b4d8);
         }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #fbbf24;
-            box-shadow: 0 0 8px #fbbf24;
-            animation: pulse 1.8s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(0.9); opacity: 0.7; }
-            50% { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(0.9); opacity: 0.7; }
-        }
-
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 28px;
+        .eq-cat-count {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
             font-weight: 700;
-            margin: 0 0 12px 0;
-            color: #ffffff;
-            letter-spacing: -0.5px;
+            color: var(--text-primary, #ffffff);
+        }
+        .eq-cat-tab.active .eq-cat-count { background: var(--color-blue, #00b4d8); color: #000; }
+
+        /* Filtros */
+        .eq-filters {
+            display: grid;
+            grid-template-columns: 2fr repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            background: var(--bg-card, #16243d);
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color, #1e3656);
         }
 
-        p.lead {
-            color: #8faed8;
-            font-size: 15px;
-            line-height: 1.6;
-            margin: 0 auto 30px auto;
-            max-width: 520px;
+        .search-box-wrap { position: relative; }
+        .search-box-icon {
+            position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+            color: var(--text-muted, #64748b); pointer-events: none;
+        }
+
+        .eq-input, .eq-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-input, #0d1a2d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 8px;
+            color: var(--text-primary, #ffffff);
+            font-size: 13px;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s ease;
+        }
+        .eq-input:focus, .eq-select:focus { border-color: var(--color-blue, #00b4d8); }
+        .search-box-wrap .eq-input { padding-left: 38px; }
+
+        .eq-result-info { font-size: 12px; color: var(--text-muted, #64748b); margin: -10px 0 10px 4px; }
+
+        /* Badges */
+        .eq-badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .eq-badge.inverter { background: rgba(0, 230, 118, 0.12); color: #00e676; border: 1px solid rgba(0, 230, 118, 0.35); }
+        .eq-badge.on_off { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .eq-badge.digital { background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+        .eq-badge.electromecanico { background: rgba(251, 146, 60, 0.12); color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.35); }
+        .eq-badge.vigente { background: rgba(0, 180, 216, 0.1); color: #00b4d8; border: 1px solid rgba(0, 180, 216, 0.3); }
+        .eq-badge.discontinuado { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .eq-badge.gas { background: rgba(168, 85, 247, 0.1); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+        .eq-badge.gas.eco { background: rgba(20, 184, 166, 0.12); color: #2dd4bf; border-color: rgba(20, 184, 166, 0.35); }
+        .eq-badge.gas.legacy { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+
+        .eq-modelo { font-family: monospace; font-weight: 700; color: var(--text-primary, #fff); }
+        .eq-linea { font-size: 11px; color: var(--text-muted, #64748b); }
+        .eq-code { font-family: monospace; font-weight: 700; color: var(--color-blue, #00b4d8); }
+        .eq-cap-main { font-weight: 700; }
+        .eq-cap-sub { font-size: 11px; color: var(--text-muted, #64748b); }
+        .eq-cat-sub { font-size: 11px; color: var(--text-muted, #64748b); }
+
+        .eq-actions { display: flex; gap: 6px; justify-content: center; }
+        .eq-icon-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-secondary, #94a3b8);
+            border-radius: 6px;
+            padding: 6px 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+        .eq-icon-btn:hover { color: var(--color-blue, #00b4d8); border-color: var(--color-blue, #00b4d8); }
+        .eq-icon-btn.danger:hover { color: #f87171; border-color: #ef4444; }
+
+        .eq-empty {
+            text-align: center;
+            padding: 40px 20px !important;
+            color: var(--text-muted, #64748b);
+        }
+
+        .eq-load-more { display: flex; justify-content: center; margin-top: 14px; }
+
+        /* Modal form */
+        .eq-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .eq-form-grid .input-group { margin: 0; }
+        .eq-form-grid label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; }
+        .eq-cap-hint { font-size: 11px; color: var(--color-blue, #00b4d8); margin-top: 4px; min-height: 14px; }
+
+        /* Toasts */
+        #toastContainer {
+            position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+        }
+        .custom-toast {
+            background: #16243d; border: 1px solid #1e3656; color: #fff;
+            padding: 12px 18px; border-radius: 8px; font-size: 13px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            display: flex; align-items: center; gap: 10px;
+            pointer-events: auto; animation: slideInToast 0.3s ease;
+        }
+        .custom-toast.success { border-color: #00e676; color: #00e676; }
+        .custom-toast.error { border-color: #ef4444; color: #f87171; }
+        .custom-toast.warning { border-color: #f59e0b; color: #f59e0b; }
+        .custom-toast.info { border-color: #00b4d8; color: #00b4d8; }
+        @keyframes slideInToast { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        @media (max-width: 1100px) {
+            .eq-filters { grid-template-columns: 1fr 1fr 1fr; }
+            .eq-filters .search-box-wrap { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 14px; }
+            .eq-header-card { flex-direction: column; align-items: stretch; }
+            .eq-filters { grid-template-columns: 1fr 1fr; }
+            .eq-form-grid { grid-template-columns: 1fr; }
+            .custom-table thead { display: none; }
+            .custom-table, .custom-table tbody, .custom-table tr, .custom-table td { display: block; width: 100%; }
+            .custom-table tr {
+                margin-bottom: 14px; border: 1px solid var(--border-color);
+                border-radius: 10px; background: rgba(0, 0, 0, 0.2); padding: 10px;
+            }
+            .custom-table td {
+                display: flex; justify-content: space-between; align-items: center;
+                padding: 8px 6px; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                font-size: 13px; text-align: right;
+            }
+            .custom-table td:last-child { border-bottom: none; justify-content: flex-end; }
+            .custom-table td::before {
+                content: attr(data-label); font-weight: 600; color: var(--text-muted);
+                text-align: left; margin-right: 10px; font-size: 11px; text-transform: uppercase;
+            }
+            .custom-table td.eq-empty::before { content: none; }
         }
     </style>
 </head>
 <body>
-    <div class="working-container">
-        <div class="icon-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                <line x1="8" y1="21" x2="16" y2="21"></line>
-                <line x1="12" y1="17" x2="12" y2="21"></line>
-            </svg>
+
+    <!-- CABECERA -->
+    <div class="eq-header-card">
+        <div>
+            <h1 class="eq-header-title">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="9" rx="2"></rect>
+                    <line x1="6" y1="10" x2="18" y2="10"></line>
+                    <path d="M7 17c0 1.5 1 2.5 1 4"></path>
+                    <path d="M12 17c0 1.5 1 2.5 1 4"></path>
+                    <path d="M17 17c0 1.5 1 2.5 1 4"></path>
+                </svg>
+                <span>Base de Datos de Equipos</span>
+            </h1>
         </div>
 
-        <div class="status-pill">
-            <span class="pulse-dot"></span>
-            <span>Módulo en Construcción</span>
+        <div class="eq-stats-pills">
+            <div class="stat-pill"><span>Total:</span><strong id="statTotal">0</strong></div>
+            <div class="stat-pill"><span>Aires:</span><strong id="statAires">0</strong></div>
+            <div class="stat-pill"><span>Heladeras:</span><strong id="statHeladeras">0</strong></div>
+            <div class="stat-pill"><span>Electrodom.:</span><strong id="statElectro">0</strong></div>
+            <div class="stat-pill"><span>Marcas:</span><strong id="statMarcas">0</strong></div>
         </div>
 
-        <img class="curiosity-image" src="https://pbs.twimg.com/media/CIytkOeWoAAgr8H.jpg?name=orig" alt="Meme de Chile: Toma por curioso">
-
-        <h1>TOMA POR CURIOSO </h1>
-        
-        <p class="lead">
-            Estamos trabajando... SUPUESTAMENTE 
-        </p>
+        <div class="eq-header-actions">
+            <button type="button" id="btnSeedCatalogo" class="btn-action-secondary" onclick="importarCatalogoArgentina()" title="Agrega aires acondicionados y heladeras del mercado argentino sin duplicar existentes">
+                🇦🇷 Cargar Catálogo Argentina
+            </button>
+            <button type="button" class="btn-action-primary" onclick="openEquipoModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Nuevo Equipo
+            </button>
+        </div>
     </div>
+
+    <!-- PESTAÑAS DE RUBROS -->
+    <div class="eq-cat-tabs" id="catTabs">
+        <button type="button" class="eq-cat-tab active" data-cat="" onclick="seleccionarCategoria('')">
+            Todos <span class="eq-cat-count" id="tabCountAll">0</span>
+        </button>
+        <button type="button" class="eq-cat-tab" data-cat="climatizacion" onclick="seleccionarCategoria('climatizacion')">
+            ❄️ Aires Acondicionados <span class="eq-cat-count" id="tabCountAires">0</span>
+        </button>
+        <button type="button" class="eq-cat-tab" data-cat="refrigeracion" onclick="seleccionarCategoria('refrigeracion')">
+            🧊 Heladeras y Freezers <span class="eq-cat-count" id="tabCountRefri">0</span>
+        </button>
+        <button type="button" class="eq-cat-tab" data-cat="electrodomesticos" onclick="seleccionarCategoria('electrodomesticos')">
+            🔌 Otros Electrodomésticos <span class="eq-cat-count" id="tabCountElectro">0</span>
+        </button>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="eq-filters">
+        <div class="search-box-wrap">
+            <svg class="search-box-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="filtroTexto" class="eq-input" placeholder="Buscar por marca, modelo, línea, tipo, frigorías, litros o gas...">
+        </div>
+        <select id="filtroTipo" class="eq-select"><option value="">Todos los tipos</option></select>
+        <select id="filtroMarca" class="eq-select"><option value="">Todas las marcas</option></select>
+        <select id="filtroTecnologia" class="eq-select"><option value="">Toda tecnología</option></select>
+        <select id="filtroRefrigerante" class="eq-select"><option value="">Todo refrigerante</option></select>
+        <select id="filtroEstado" class="eq-select">
+            <option value="">Nuevos y antiguos</option>
+            <option value="vigente">Vigentes (nuevos)</option>
+            <option value="discontinuado">Discontinuados (antiguos)</option>
+        </select>
+    </div>
+    <div class="eq-result-info" id="resultInfo"></div>
+
+    <!-- TABLA -->
+    <div class="content-card" style="width: 100%;">
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Rubro / Tipo</th>
+                        <th>Marca</th>
+                        <th>Modelo / Línea</th>
+                        <th>Capacidad</th>
+                        <th>Tecnología</th>
+                        <th>Refrigerante</th>
+                        <th>Función / Sistema</th>
+                        <th>Estado</th>
+                        <th style="text-align: center;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="equiposTableBody"></tbody>
+            </table>
+        </div>
+        <div class="eq-load-more" id="loadMoreWrap" style="display: none;">
+            <button type="button" class="btn-action-secondary" onclick="mostrarMas()">Mostrar más equipos</button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL NUEVO / EDITAR EQUIPO                 -->
+    <!-- ========================================== -->
+    <div id="modalEquipo" class="modal-overlay" style="z-index: 3000;">
+        <div class="modal-card" style="max-width: 660px; width: 95%; max-height: 92vh; overflow-y: auto; background-color: var(--bg-card); padding: 25px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <h3 id="equipoModalTitle" style="margin: 0; font-size: 18px; color: var(--color-blue);">Nuevo Equipo</h3>
+                <button type="button" onclick="closeEquipoModal()" style="background: none; border: none; color: var(--text-secondary); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+
+            <form id="formEquipo" onsubmit="handleSaveEquipo(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="hidden" id="eq-id-edit" value="">
+
+                <div class="eq-form-grid">
+                    <div class="input-group">
+                        <label>Código</label>
+                        <input type="text" id="eq-codigo" class="eq-input" readonly style="background: rgba(0, 180, 216, 0.08); border-color: var(--color-blue); color: var(--color-blue); font-weight: 700; font-family: monospace;">
+                    </div>
+                    <div class="input-group">
+                        <label>Rubro / Categoría <span style="color: #ef4444;">*</span></label>
+                        <select id="eq-categoria" class="eq-select" required onchange="onCategoriaFormChange(true)">
+                            <option value="climatizacion">❄️ Aires Acondicionados</option>
+                            <option value="refrigeracion">🧊 Heladeras y Freezers</option>
+                            <option value="electrodomesticos">🔌 Otros Electrodomésticos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="eq-form-grid">
+                    <div class="input-group" id="wrap-eq-tipo">
+                        <label>Tipo de Equipo <span style="color: #ef4444;">*</span></label>
+                        <select id="eq-tipo" class="eq-select" required onchange="onTipoFormChange()"></select>
+                    </div>
+                    <div class="input-group" id="wrap-eq-tipo-custom" style="display: none;">
+                        <label>Especificar Tipo <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="eq-tipo-custom" class="eq-input" placeholder="Ej: Fabricadora de hielo, Caldera, Pava...">
+                    </div>
+                </div>
+
+                <div class="eq-form-grid">
+                    <div class="input-group">
+                        <label>Marca <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="eq-marca" class="eq-input" list="listaMarcas" required placeholder="Ej: BGH, Patrick, Drean, Samsung">
+                        <datalist id="listaMarcas"></datalist>
+                    </div>
+                    <div class="input-group">
+                        <label>Modelo <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="eq-modelo" class="eq-input" required placeholder="Ej: BSI35WCCR / HPK141M00 / Next 8.12">
+                    </div>
+                </div>
+
+                <div class="eq-form-grid">
+                    <div class="input-group">
+                        <label>Línea / Serie</label>
+                        <input type="text" id="eq-linea" class="eq-input" placeholder="Ej: Silent Air / Neo Frost / Concept">
+                    </div>
+                    <div class="input-group">
+                        <label id="lbl-capacidad">Frigorías <span style="color: #ef4444;">*</span></label>
+                        <input type="number" id="eq-frigorias" class="eq-input" min="500" step="50" placeholder="Ej: 3000">
+                        <input type="text" id="eq-capacidad-texto" class="eq-input" style="display: none;" placeholder="Ej: 360 L">
+                        <div class="eq-cap-hint" id="eq-cap-hint"></div>
+                    </div>
+                </div>
+
+                <div class="eq-form-grid">
+                    <div class="input-group">
+                        <label>Tecnología</label>
+                        <select id="eq-tecnologia" class="eq-select"></select>
+                    </div>
+                    <div class="input-group">
+                        <label>Refrigerante</label>
+                        <select id="eq-refrigerante" class="eq-select"></select>
+                    </div>
+                </div>
+
+                <div class="eq-form-grid">
+                    <div class="input-group">
+                        <label id="lbl-funcion">Función / Sistema</label>
+                        <select id="eq-funcion" class="eq-select"></select>
+                    </div>
+                    <div class="input-group">
+                        <label>Estado en el mercado</label>
+                        <select id="eq-estado" class="eq-select">
+                            <option value="vigente">Vigente (nuevo)</option>
+                            <option value="discontinuado">Discontinuado (antiguo)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group" style="margin: 0;">
+                    <label style="font-size: 13px; font-weight: 600;">Notas técnicas</label>
+                    <textarea id="eq-notas" rows="2" class="eq-input" placeholder="Ej: Compresor 1/4 HP, alimentación trifásica, presión de trabajo, particularidades..." style="resize: vertical;"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                    <button type="button" onclick="closeEquipoModal()" class="save-btn" style="width: auto; background: rgba(255,255,255,0.05); color: var(--text-primary); border: 1px solid var(--border-color); margin: 0; padding: 10px 18px;">Cancelar</button>
+                    <button type="submit" id="btnSaveEquipo" class="save-btn" style="width: auto; margin: 0; padding: 10px 22px; background: var(--color-blue); color: #000; font-weight: 700;">Guardar Equipo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer"></div>
+
+    <script>
+        // 1. CONFIGURACIÓN FIREBASE
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
+            authDomain: "electrofriov2.firebaseapp.com",
+            projectId: "electrofriov2",
+            storageBucket: "electrofriov2.firebasestorage.app",
+            messagingSenderId: "905702352769",
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+        const CAT = window.EquiposCatalogoAR;
+        const COLLECTION = 'equipos';
+        const STORAGE_KEY = 'electrofrio_equipos';
+        const ADMIN_KEY = '123';
+        const PAGE_SIZE = 100;
+
+        // Marcas adicionales frecuentes de electrodomésticos en Argentina para sugerencia en datalist
+        const MARCAS_SUGERIDAS_EXTRA = [
+            'Atma', 'Aurora', 'Candy', 'Drean', 'Eskabe', 'Florencia', 'Gafa', 'Inelro',
+            'Koh-i-Noor', 'Liliana', 'Longvie', 'Moulinex', 'Orbis', 'Oster', 'Patrick',
+            'Peabody', 'Philips', 'Rheem', 'Saiar', 'Señorial', 'Sherman', 'Siam', 'Volcan'
+        ];
+
+        const LEGACY_GASES = new Set(['R22', 'R12']);
+        const ECO_GASES = new Set(['R600a', 'R290', 'R32']);
+
+        let equipos = [];
+        let categoriaActiva = '';
+        let visibleCount = PAGE_SIZE;
+        let isSavingEquipo = false;
+        let isSeeding = false;
+        let autoSeedChecked = false;
+
+        // 2. TEMA Y UTILIDADES
+        function applyTheme(theme) {
+            if (theme === 'light') document.body.classList.add('light-mode');
+            else document.body.classList.remove('light-mode');
+        }
+        applyTheme(localStorage.getItem('electrofrio_theme') || 'dark');
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `custom-toast ${type}`;
+            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️';
+            toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'all 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+        window.showToast = showToast;
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function normalizar(txt) {
+            return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        function codeNumber(code) {
+            const m = String(code || '').match(/EQ-(\d+)/i);
+            return m ? parseInt(m[1], 10) : 0;
+        }
+
+        function formatCode(n) {
+            return 'EQ-' + String(n).padStart(4, '0');
+        }
+
+        function getMaxCode(list = equipos) {
+            return list.reduce((max, e) => Math.max(max, codeNumber(e.codigo)), 0);
+        }
+
+        function getCategoria(e) {
+            return CAT.inferCategoria(e);
+        }
+
+        function getTipoLabel(e) {
+            if (CAT.TIPOS_CUSTOM.has(e.tipo) && e.tipoPersonalizado) return e.tipoPersonalizado;
+            return CAT.TIPOS[e.tipo] || e.tipoPersonalizado || e.tipo || '-';
+        }
+
+        function getTipoFilterKey(e) {
+            if (CAT.TIPOS_CUSTOM.has(e.tipo) && e.tipoPersonalizado) {
+                return 'custom:' + normalizar(e.tipoPersonalizado);
+            }
+            return e.tipo || 'otro';
+        }
+
+        function claveEquipo(tipoKey, marca, modelo) {
+            return normalizar(tipoKey).replace(/[^a-z0-9]/g, '') + '|' +
+                   normalizar(marca).replace(/[^a-z0-9]/g, '') + '|' +
+                   normalizar(modelo).replace(/[^a-z0-9]/g, '');
+        }
+
+        function claveMarcaModelo(marca, modelo) {
+            return normalizar(marca).replace(/[^a-z0-9]/g, '') + '|' + normalizar(modelo).replace(/[^a-z0-9]/g, '');
+        }
+
+        function formatNumber(n) {
+            return (Number(n) || 0).toLocaleString('es-AR');
+        }
+
+        function normalizarLista(list) {
+            return (list || []).map(e => ({
+                ...e,
+                categoria: getCategoria(e)
+            }));
+        }
+
+        function sortEquipos(list) {
+            return list.sort((a, b) =>
+                String(a.marca || '').localeCompare(String(b.marca || ''), 'es') ||
+                getTipoLabel(a).localeCompare(getTipoLabel(b), 'es') ||
+                ((Number(a.frigorias) || Number(a.litros) || 0) - (Number(b.frigorias) || Number(b.litros) || 0)) ||
+                String(a.modelo || '').localeCompare(String(b.modelo || ''))
+            );
+        }
+
+        function persistLocal() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(equipos)); } catch (e) { console.warn('No se pudo guardar equipos en localStorage', e); }
+        }
+
+        function notifyParent(type, extra = {}) {
+            try { window.parent.postMessage({ type, ...extra }, '*'); } catch (e) {}
+        }
+
+        function getCatalogoFaltantes() {
+            if (!CAT) return [];
+            const catalogo = CAT.build();
+            const idsExistentes = new Set(equipos.map(e => e.id));
+            const clavesExistentes = new Set(equipos.map(e => claveEquipo(e.tipo, e.marca, e.modelo)));
+            const marcasModelosExistentes = new Set(equipos.map(e => claveMarcaModelo(e.marca, e.modelo)));
+            return catalogo.filter(e =>
+                !idsExistentes.has(e.id) &&
+                !clavesExistentes.has(claveEquipo(e.tipo, e.marca, e.modelo)) &&
+                !marcasModelosExistentes.has(claveMarcaModelo(e.marca, e.modelo))
+            );
+        }
+
+        function actualizarBotonCatalogo() {
+            const btn = document.getElementById('btnSeedCatalogo');
+            if (!btn || isSeeding) return;
+            const faltantes = getCatalogoFaltantes();
+            if (faltantes.length > 0) {
+                btn.classList.add('has-updates');
+                btn.textContent = equipos.length
+                    ? `🇦🇷 Actualizar Catálogo (+${faltantes.length})`
+                    : `🇦🇷 Cargar Catálogo Argentina (${faltantes.length})`;
+            } else {
+                btn.classList.remove('has-updates');
+                btn.textContent = '🇦🇷 Catálogo Argentina al día';
+            }
+        }
+
+        // 3. CATEGORÍAS Y FILTROS
+        window.seleccionarCategoria = function (cat) {
+            categoriaActiva = cat;
+            document.querySelectorAll('#catTabs .eq-cat-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.cat === cat);
+            });
+            document.getElementById('filtroTipo').value = '';
+            document.getElementById('filtroMarca').value = '';
+            visibleCount = PAGE_SIZE;
+            poblarFiltros();
+            renderTable();
+        };
+
+        function poblarFiltros() {
+            const selTipo = document.getElementById('filtroTipo');
+            const selMarca = document.getElementById('filtroMarca');
+            const selTec = document.getElementById('filtroTecnologia');
+            const selGas = document.getElementById('filtroRefrigerante');
+            const listaMarcas = document.getElementById('listaMarcas');
+
+            const prevTipo = selTipo.value, prevMarca = selMarca.value, prevTec = selTec.value, prevGas = selGas.value;
+
+            const base = categoriaActiva ? equipos.filter(e => getCategoria(e) === categoriaActiva) : equipos;
+
+            // Tipos presentes en la vista actual (incluyendo personalizados)
+            const tiposMap = new Map();
+            base.forEach(e => {
+                const k = getTipoFilterKey(e);
+                if (!tiposMap.has(k)) tiposMap.set(k, getTipoLabel(e));
+            });
+            const tiposOrdenados = [...tiposMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+            selTipo.innerHTML = '<option value="">Todos los tipos</option>' +
+                tiposOrdenados.map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join('');
+
+            // Marcas presentes en la vista actual
+            const marcas = [...new Set(base.map(e => e.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+            selMarca.innerHTML = '<option value="">Todas las marcas</option>' +
+                marcas.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+
+            // Datalist global de marcas (todas las cargadas + sugeridas de electrodomésticos AR)
+            const todasMarcas = [...new Set([...equipos.map(e => e.marca).filter(Boolean), ...MARCAS_SUGERIDAS_EXTRA])]
+                .sort((a, b) => a.localeCompare(b, 'es'));
+            listaMarcas.innerHTML = todasMarcas.map(m => `<option value="${escapeHtml(m)}">`).join('');
+
+            // Tecnologías presentes
+            const tecsPresentes = new Set(base.map(e => e.tecnologia).filter(Boolean));
+            const tecOpts = Object.entries(CAT.TECNOLOGIAS).filter(([k]) => tecsPresentes.has(k) || k === 'inverter' || k === 'on_off');
+            selTec.innerHTML = '<option value="">Toda tecnología</option>' +
+                tecOpts.map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+            // Refrigerantes presentes
+            const gases = [...new Set(base.map(e => e.refrigerante).filter(Boolean))].sort();
+            selGas.innerHTML = '<option value="">Todo refrigerante</option>' +
+                gases.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+
+            if ([...selTipo.options].some(o => o.value === prevTipo)) selTipo.value = prevTipo;
+            if ([...selMarca.options].some(o => o.value === prevMarca)) selMarca.value = prevMarca;
+            if ([...selTec.options].some(o => o.value === prevTec)) selTec.value = prevTec;
+            if ([...selGas.options].some(o => o.value === prevGas)) selGas.value = prevGas;
+        }
+
+        function getFiltrados() {
+            const texto = normalizar(document.getElementById('filtroTexto').value.trim());
+            const tipo = document.getElementById('filtroTipo').value;
+            const marca = document.getElementById('filtroMarca').value;
+            const tec = document.getElementById('filtroTecnologia').value;
+            const gas = document.getElementById('filtroRefrigerante').value;
+            const estado = document.getElementById('filtroEstado').value;
+            const terminos = texto.split(/\s+/).filter(Boolean);
+
+            return equipos.filter(e => {
+                if (categoriaActiva && getCategoria(e) !== categoriaActiva) return false;
+                if (tipo && getTipoFilterKey(e) !== tipo) return false;
+                if (marca && e.marca !== marca) return false;
+                if (tec && e.tecnologia !== tec) return false;
+                if (gas && e.refrigerante !== gas) return false;
+                if (estado && e.estado !== estado) return false;
+                if (terminos.length) {
+                    const hay = normalizar([
+                        e.codigo, e.marca, e.modelo, e.linea,
+                        CAT.CATEGORIAS[getCategoria(e)], getTipoLabel(e),
+                        e.frigorias, e.btu, e.litros, e.capacidad,
+                        e.refrigerante, CAT.TECNOLOGIAS[e.tecnologia],
+                        CAT.FUNCIONES[e.funcion], e.notas
+                    ].join(' '));
+                    return terminos.every(t => hay.includes(t));
+                }
+                return true;
+            });
+        }
+
+        // 4. RENDER
+        function renderStats() {
+            const aires = equipos.filter(e => getCategoria(e) === 'climatizacion').length;
+            const refri = equipos.filter(e => getCategoria(e) === 'refrigeracion').length;
+            const electro = equipos.filter(e => getCategoria(e) === 'electrodomesticos').length;
+
+            document.getElementById('statTotal').textContent = equipos.length;
+            document.getElementById('statAires').textContent = aires;
+            document.getElementById('statHeladeras').textContent = refri;
+            document.getElementById('statElectro').textContent = electro;
+            document.getElementById('statMarcas').textContent = new Set(equipos.map(e => e.marca)).size;
+
+            document.getElementById('tabCountAll').textContent = equipos.length;
+            document.getElementById('tabCountAires').textContent = aires;
+            document.getElementById('tabCountRefri').textContent = refri;
+            document.getElementById('tabCountElectro').textContent = electro;
+        }
+
+        function renderCapacidadCell(e) {
+            const cat = getCategoria(e);
+            if (cat === 'climatizacion' && Number(e.frigorias) > 0) {
+                return `<div class="eq-cap-main">${formatNumber(e.frigorias)} fg</div>
+                        <div class="eq-cap-sub">${formatNumber(e.btu)} BTU · ${e.kw ?? '-'} kW</div>`;
+            }
+            if (e.capacidad) {
+                return `<div class="eq-cap-main">${escapeHtml(e.capacidad)}</div>`;
+            }
+            if (Number(e.litros) > 0) {
+                return `<div class="eq-cap-main">${formatNumber(e.litros)} L</div>`;
+            }
+            return '-';
+        }
+
+        function renderGasBadge(gas) {
+            if (!gas) return '-';
+            let cls = 'gas';
+            if (LEGACY_GASES.has(gas)) cls = 'gas legacy';
+            else if (ECO_GASES.has(gas)) cls = 'gas eco';
+            return `<span class="eq-badge ${cls}">${escapeHtml(gas)}</span>`;
+        }
+
+        function renderTechBadge(tec) {
+            if (!tec || tec === 'no_aplica') return '-';
+            return `<span class="eq-badge ${escapeHtml(tec)}">${escapeHtml(CAT.TECNOLOGIAS[tec] || tec)}</span>`;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('equiposTableBody');
+            const filtrados = getFiltrados();
+            const pagina = filtrados.slice(0, visibleCount);
+
+            document.getElementById('resultInfo').textContent = equipos.length
+                ? `Mostrando ${pagina.length} de ${filtrados.length} equipos encontrados`
+                : '';
+            document.getElementById('loadMoreWrap').style.display = filtrados.length > visibleCount ? 'flex' : 'none';
+
+            if (!equipos.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="eq-empty">
+                    No hay equipos cargados todavía.<br><br>
+                    <button type="button" class="btn-action-primary" onclick="importarCatalogoArgentina()">🇦🇷 Cargar Catálogo Argentina</button>
+                </td></tr>`;
+                return;
+            }
+            if (!filtrados.length) {
+                if (categoriaActiva === 'electrodomesticos' && !document.getElementById('filtroTexto').value.trim()) {
+                    tbody.innerHTML = `<tr><td colspan="10" class="eq-empty">
+                        Todavía no agregaste otros electrodomésticos (lavarropas, microondas, hornos, termotanques, etc.).<br><br>
+                        <button type="button" class="btn-action-primary" onclick="openEquipoModal()">+ Agregar Electrodoméstico</button>
+                    </td></tr>`;
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="10" class="eq-empty">No se encontraron equipos con esos filtros.</td></tr>`;
+                }
+                return;
+            }
+
+            tbody.innerHTML = pagina.map(e => {
+                const cat = getCategoria(e);
+                const catIcon = cat === 'climatizacion' ? '❄️' : cat === 'refrigeracion' ? '🧊' : '🔌';
+                return `<tr>
+                    <td data-label="Código"><span class="eq-code">${escapeHtml(e.codigo || '-')}</span></td>
+                    <td data-label="Rubro / Tipo">
+                        <div>${escapeHtml(getTipoLabel(e))}</div>
+                        <div class="eq-cat-sub">${catIcon} ${escapeHtml(CAT.CATEGORIAS[cat] || '')}</div>
+                    </td>
+                    <td data-label="Marca"><strong>${escapeHtml(e.marca)}</strong></td>
+                    <td data-label="Modelo / Línea">
+                        <div class="eq-modelo">${escapeHtml(e.modelo)}</div>
+                        ${e.linea ? `<div class="eq-linea">${escapeHtml(e.linea)}</div>` : ''}
+                    </td>
+                    <td data-label="Capacidad">${renderCapacidadCell(e)}</td>
+                    <td data-label="Tecnología">${renderTechBadge(e.tecnologia)}</td>
+                    <td data-label="Refrigerante">${renderGasBadge(e.refrigerante)}</td>
+                    <td data-label="Función / Sistema">${escapeHtml(CAT.FUNCIONES[e.funcion] || e.funcion || '-')}</td>
+                    <td data-label="Estado"><span class="eq-badge ${escapeHtml(e.estado || 'vigente')}">${escapeHtml(CAT.ESTADOS[e.estado] || 'Vigente')}</span></td>
+                    <td data-label="Acciones">
+                        <div class="eq-actions">
+                            <button type="button" class="eq-icon-btn" title="Editar" onclick="openEquipoModal('${escapeHtml(e.id)}')">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </button>
+                            <button type="button" class="eq-icon-btn danger" title="Eliminar" onclick="deleteEquipo('${escapeHtml(e.id)}')">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderAll() {
+            poblarFiltros();
+            renderStats();
+            renderTable();
+            actualizarBotonCatalogo();
+        }
+
+        window.mostrarMas = function () {
+            visibleCount += PAGE_SIZE;
+            renderTable();
+        };
+
+        ['filtroTexto', 'filtroTipo', 'filtroMarca', 'filtroTecnologia', 'filtroRefrigerante', 'filtroEstado'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener(id === 'filtroTexto' ? 'input' : 'change', () => {
+                visibleCount = PAGE_SIZE;
+                renderTable();
+            });
+        });
+
+        // 5. MODAL CREAR / EDITAR (ADAPTATIVO POR CATEGORÍA)
+        function actualizarHintCapacidad() {
+            const cat = document.getElementById('eq-categoria').value;
+            const hint = document.getElementById('eq-cap-hint');
+            if (cat === 'climatizacion') {
+                const fg = Number(document.getElementById('eq-frigorias').value) || 0;
+                hint.textContent = fg ? `≈ ${formatNumber(CAT.frigoriasToBtu(fg))} BTU · ${CAT.frigoriasToKw(fg)} kW · ${(fg / 3024).toFixed(1)} TR` : '';
+            } else if (cat === 'refrigeracion') {
+                const raw = document.getElementById('eq-capacidad-texto').value.trim();
+                hint.textContent = /^\d+$/.test(raw) ? `Se guardará como ${raw} L` : '';
+            } else {
+                hint.textContent = '';
+            }
+        }
+        document.getElementById('eq-frigorias').addEventListener('input', actualizarHintCapacidad);
+        document.getElementById('eq-capacidad-texto').addEventListener('input', actualizarHintCapacidad);
+
+        window.onTipoFormChange = function () {
+            const tipo = document.getElementById('eq-tipo').value;
+            const isCustom = CAT.TIPOS_CUSTOM.has(tipo);
+            const wrapCustom = document.getElementById('wrap-eq-tipo-custom');
+            const inputCustom = document.getElementById('eq-tipo-custom');
+            const wrapTipo = document.getElementById('wrap-eq-tipo');
+
+            wrapCustom.style.display = isCustom ? '' : 'none';
+            inputCustom.required = isCustom;
+            wrapTipo.style.gridColumn = isCustom ? '' : '1 / -1';
+            if (!isCustom) inputCustom.value = '';
+        };
+
+        window.onCategoriaFormChange = function (setDefaults = false) {
+            const cat = document.getElementById('eq-categoria').value;
+
+            // 1. Tipos de la categoría
+            const selTipo = document.getElementById('eq-tipo');
+            const tiposCat = CAT.TIPOS_POR_CATEGORIA[cat] || CAT.TIPOS_POR_CATEGORIA.electrodomesticos;
+            selTipo.innerHTML = Object.entries(tiposCat).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+            // 2. Capacidad
+            const lblCap = document.getElementById('lbl-capacidad');
+            const inpFg = document.getElementById('eq-frigorias');
+            const inpTxt = document.getElementById('eq-capacidad-texto');
+            const inpMarca = document.getElementById('eq-marca');
+            const inpModelo = document.getElementById('eq-modelo');
+            const inpLinea = document.getElementById('eq-linea');
+
+            if (cat === 'climatizacion') {
+                lblCap.innerHTML = 'Frigorías <span style="color: #ef4444;">*</span>';
+                inpFg.style.display = '';
+                inpFg.required = true;
+                inpTxt.style.display = 'none';
+                inpMarca.placeholder = 'Ej: BGH, Surrey, Samsung, LG';
+                inpModelo.placeholder = 'Ej: BSI35WCCR';
+                inpLinea.placeholder = 'Ej: Silent Air Inverter';
+            } else if (cat === 'refrigeracion') {
+                lblCap.textContent = 'Capacidad (Litros)';
+                inpFg.style.display = 'none';
+                inpFg.required = false;
+                inpTxt.style.display = '';
+                inpTxt.placeholder = 'Ej: 360 L (o 980 L 2 puertas)';
+                inpMarca.placeholder = 'Ej: Patrick, Drean, Gafa, Whirlpool, Inelro';
+                inpModelo.placeholder = 'Ej: HPK141M00 / RT32K5930';
+                inpLinea.placeholder = 'Ej: Neo Frost / Eternity / Master';
+            } else {
+                lblCap.textContent = 'Capacidad / Potencia (opcional)';
+                inpFg.style.display = 'none';
+                inpFg.required = false;
+                inpTxt.style.display = '';
+                inpTxt.placeholder = 'Ej: 8 kg, 28 L, 2000 W, 80 L, 12 cubiertos';
+                inpMarca.placeholder = 'Ej: Drean, Samsung, Atma, Longvie, Rheem';
+                inpModelo.placeholder = 'Ej: Next 8.12 / Quick Chef B228D';
+                inpLinea.placeholder = 'Ej: Eco / Concept / Digital';
+            }
+
+            // 3. Tecnología
+            const selTec = document.getElementById('eq-tecnologia');
+            const tecKeys = CAT.TECNOLOGIAS_POR_CATEGORIA[cat] || Object.keys(CAT.TECNOLOGIAS);
+            selTec.innerHTML = tecKeys.map(k => `<option value="${k}">${CAT.TECNOLOGIAS[k]}</option>`).join('');
+
+            // 4. Refrigerante
+            const selGas = document.getElementById('eq-refrigerante');
+            const gasList = CAT.REFRIGERANTES_POR_CATEGORIA[cat] || [''];
+            selGas.innerHTML = gasList.map(g => `<option value="${g}">${g || 'No aplica / Sin especificar'}</option>`).join('');
+
+            // 5. Función / Sistema
+            const lblFunc = document.getElementById('lbl-funcion');
+            const selFunc = document.getElementById('eq-funcion');
+            const funcKeys = CAT.FUNCIONES_POR_CATEGORIA[cat] || [''];
+            lblFunc.textContent = cat === 'refrigeracion' ? 'Sistema de Frío' : 'Función / Sistema';
+            selFunc.innerHTML = funcKeys.map(k => `<option value="${k}">${k ? CAT.FUNCIONES[k] : 'No especificado'}</option>`).join('');
+
+            if (setDefaults) {
+                if (cat === 'climatizacion') {
+                    selTipo.value = 'split';
+                    selTec.value = 'inverter';
+                    selGas.value = 'R410A';
+                    selFunc.value = 'frio_calor';
+                } else if (cat === 'refrigeracion') {
+                    selTipo.value = 'heladera_nofrost';
+                    selTec.value = 'on_off';
+                    selGas.value = 'R600a';
+                    selFunc.value = 'no_frost';
+                } else {
+                    selTipo.value = 'lavarropas_frontal';
+                    selTec.value = 'on_off';
+                    selGas.value = '';
+                    selFunc.value = '';
+                }
+            }
+
+            onTipoFormChange();
+            actualizarHintCapacidad();
+        };
+
+        window.openEquipoModal = function (id = null) {
+            const modal = document.getElementById('modalEquipo');
+            const form = document.getElementById('formEquipo');
+            form.reset();
+
+            const eq = id ? equipos.find(e => e.id === id) : null;
+            document.getElementById('equipoModalTitle').textContent = eq ? `Editar Equipo (${eq.codigo || ''})` : 'Nuevo Equipo';
+            document.getElementById('eq-id-edit').value = eq ? eq.id : '';
+            document.getElementById('eq-codigo').value = eq ? (eq.codigo || '') : formatCode(getMaxCode() + 1);
+
+            const catInicial = eq ? getCategoria(eq) : (categoriaActiva || 'climatizacion');
+            document.getElementById('eq-categoria').value = catInicial;
+            onCategoriaFormChange(!eq);
+
+            if (eq) {
+                const selTipo = document.getElementById('eq-tipo');
+                const tipoVal = [...selTipo.options].some(o => o.value === eq.tipo)
+                    ? eq.tipo
+                    : (catInicial === 'climatizacion' ? 'otro_aire' : catInicial === 'refrigeracion' ? 'otro_refri' : 'otro');
+                selTipo.value = tipoVal;
+                onTipoFormChange();
+                if (CAT.TIPOS_CUSTOM.has(tipoVal)) {
+                    document.getElementById('eq-tipo-custom').value = eq.tipoPersonalizado || (CAT.TIPOS[eq.tipo] ? '' : eq.tipo || '');
+                }
+
+                document.getElementById('eq-marca').value = eq.marca || '';
+                document.getElementById('eq-modelo').value = eq.modelo || '';
+                document.getElementById('eq-linea').value = eq.linea || '';
+
+                if (catInicial === 'climatizacion') {
+                    document.getElementById('eq-frigorias').value = eq.frigorias || '';
+                } else {
+                    document.getElementById('eq-capacidad-texto').value = eq.capacidad || (eq.litros ? eq.litros + ' L' : '');
+                }
+
+                const setIfPresent = (elId, val) => {
+                    const el = document.getElementById(elId);
+                    if (val !== undefined && val !== null) {
+                        if (![...el.options].some(o => o.value === val)) {
+                            const opt = document.createElement('option');
+                            opt.value = val;
+                            opt.textContent = CAT.TECNOLOGIAS[val] || CAT.FUNCIONES[val] || val;
+                            el.appendChild(opt);
+                        }
+                        el.value = val;
+                    }
+                };
+                setIfPresent('eq-tecnologia', eq.tecnologia || 'on_off');
+                setIfPresent('eq-refrigerante', eq.refrigerante || '');
+                setIfPresent('eq-funcion', eq.funcion || '');
+                document.getElementById('eq-estado').value = eq.estado || 'vigente';
+                document.getElementById('eq-notas').value = eq.notas || '';
+            }
+
+            actualizarHintCapacidad();
+            modal.classList.add('show');
+            notifyParent('MODAL_STATE_CHANGED', { isOpen: true });
+            setTimeout(() => document.getElementById('eq-marca').focus(), 100);
+        };
+
+        window.closeEquipoModal = function () {
+            document.getElementById('modalEquipo').classList.remove('show');
+            notifyParent('MODAL_STATE_CHANGED', { isOpen: false });
+        };
+
+        document.getElementById('modalEquipo').addEventListener('click', (e) => {
+            if (e.target.id === 'modalEquipo') closeEquipoModal();
+        });
+
+        window.handleSaveEquipo = async function (event) {
+            event.preventDefault();
+            if (isSavingEquipo) return;
+
+            const editId = document.getElementById('eq-id-edit').value;
+            const categoria = document.getElementById('eq-categoria').value;
+            const tipo = document.getElementById('eq-tipo').value;
+            const tipoPersonalizado = CAT.TIPOS_CUSTOM.has(tipo) ? document.getElementById('eq-tipo-custom').value.trim() : '';
+            const marca = document.getElementById('eq-marca').value.trim();
+            const modelo = document.getElementById('eq-modelo').value.trim();
+
+            if (!marca || !modelo) {
+                showToast('Marca y modelo son obligatorios', 'warning');
+                return;
+            }
+            if (CAT.TIPOS_CUSTOM.has(tipo) && !tipoPersonalizado) {
+                showToast('Especificá el tipo de equipo', 'warning');
+                document.getElementById('eq-tipo-custom').focus();
+                return;
+            }
+
+            let frigorias = null, btu = null, kw = null, litros = null, capacidad = '';
+            if (categoria === 'climatizacion') {
+                frigorias = Number(document.getElementById('eq-frigorias').value);
+                if (!frigorias || frigorias < 500) {
+                    showToast('Ingresá las frigorías del equipo de aire acondicionado', 'warning');
+                    return;
+                }
+                btu = CAT.frigoriasToBtu(frigorias);
+                kw = CAT.frigoriasToKw(frigorias);
+                capacidad = frigorias + ' fg';
+            } else {
+                const rawCap = document.getElementById('eq-capacidad-texto').value.trim();
+                if (categoria === 'refrigeracion' && rawCap) {
+                    const numMatch = rawCap.match(/(\d+(?:[.,]\d+)?)/);
+                    if (numMatch) litros = Math.round(parseFloat(numMatch[1].replace(',', '.')));
+                    capacidad = /^\d+$/.test(rawCap) ? rawCap + ' L' : rawCap;
+                } else {
+                    capacidad = rawCap;
+                }
+            }
+
+            const tipoKey = tipoPersonalizado || tipo;
+            const clave = claveEquipo(tipoKey, marca, modelo);
+            const duplicado = equipos.find(e => e.id !== editId && claveEquipo(e.tipoPersonalizado || e.tipo, e.marca, e.modelo) === clave);
+            if (duplicado) {
+                showToast(`Ya existe ${duplicado.marca} ${duplicado.modelo} (${duplicado.codigo})`, 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btnSaveEquipo');
+            const originalText = btn.textContent;
+            isSavingEquipo = true;
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+
+            try {
+                const existente = editId ? equipos.find(e => e.id === editId) : null;
+                let id = existente ? existente.id : 'eq_' + CAT.slug(marca + '_' + modelo);
+                if (!existente && equipos.some(e => e.id === id)) {
+                    id = 'eq_' + CAT.slug(tipoKey + '_' + marca + '_' + modelo);
+                }
+                const ahora = new Date().toISOString();
+
+                const data = {
+                    id,
+                    codigo: existente?.codigo || formatCode(getMaxCode() + 1),
+                    categoria,
+                    tipo,
+                    tipoPersonalizado,
+                    marca,
+                    modelo,
+                    linea: document.getElementById('eq-linea').value.trim(),
+                    frigorias,
+                    btu,
+                    kw,
+                    litros,
+                    capacidad,
+                    tecnologia: document.getElementById('eq-tecnologia').value,
+                    refrigerante: document.getElementById('eq-refrigerante').value,
+                    funcion: document.getElementById('eq-funcion').value,
+                    estado: document.getElementById('eq-estado').value,
+                    notas: document.getElementById('eq-notas').value.trim(),
+                    origen: existente?.origen || 'manual',
+                    createdAt: existente?.createdAt || ahora,
+                    updatedAt: ahora
+                };
+
+                // Offline-first: memoria + localStorage inmediato
+                const idx = equipos.findIndex(e => e.id === id);
+                if (idx > -1) equipos[idx] = { ...equipos[idx], ...data };
+                else equipos.push(data);
+                sortEquipos(equipos);
+                persistLocal();
+                renderAll();
+                closeEquipoModal();
+                notifyParent('EQUIPO_UPDATED', { equipoId: id });
+
+                try {
+                    await db.collection(COLLECTION).doc(id).set(data, { merge: true });
+                    showToast(`Equipo guardado (${data.codigo})`, 'success');
+                } catch (cloudErr) {
+                    console.warn('Sincronización diferida de equipo:', cloudErr);
+                    showToast(`Equipo guardado localmente (${data.codigo})`, 'success');
+                }
+            } catch (err) {
+                console.error('Error al guardar equipo:', err);
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                isSavingEquipo = false;
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        };
+
+        // 6. ELIMINAR (protegido con clave administrativa)
+        window.deleteEquipo = async function (id) {
+            const eq = equipos.find(e => e.id === id);
+            if (!eq) return;
+            const clave = prompt(`Eliminar ${eq.marca} ${eq.modelo} (${eq.codigo}).\nIngrese la clave de seguridad administrativa:`);
+            if (clave === null) return;
+            if (clave !== ADMIN_KEY) {
+                showToast('Clave incorrecta. No se eliminó el equipo.', 'error');
+                return;
+            }
+
+            equipos = equipos.filter(e => e.id !== id);
+            persistLocal();
+            renderAll();
+            notifyParent('EQUIPO_UPDATED', { deletedId: id });
+            notifyParent('EQUIPO_DELETED', { deletedId: id });
+
+            try {
+                await db.collection(COLLECTION).doc(id).delete();
+                showToast(`Equipo ${eq.codigo} eliminado`, 'success');
+            } catch (err) {
+                console.warn('Eliminación en la nube diferida:', err);
+                showToast(`Equipo ${eq.codigo} eliminado localmente`, 'warning');
+            }
+        };
+
+        // 7. IMPORTAR CATÁLOGO BASE ARGENTINA (idempotente, no duplica)
+        window.importarCatalogoArgentina = async function (silencioso = false) {
+            if (isSeeding) return;
+            if (!CAT) {
+                showToast('No se pudo cargar el catálogo base', 'error');
+                return;
+            }
+
+            const nuevos = getCatalogoFaltantes();
+            if (!nuevos.length) {
+                if (!silencioso) showToast('El catálogo argentino (aires y heladeras) ya está completo', 'info');
+                return;
+            }
+
+            const cantAires = nuevos.filter(e => e.categoria === 'climatizacion').length;
+            const cantRefri = nuevos.filter(e => e.categoria === 'refrigeracion').length;
+            const detalle = [
+                cantAires ? `${cantAires} aires acondicionados` : '',
+                cantRefri ? `${cantRefri} heladeras, freezers y exhibidoras` : ''
+            ].filter(Boolean).join(' y ');
+
+            if (!silencioso && !confirm(`Se agregarán ${nuevos.length} equipos del mercado argentino (${detalle}).\nLos equipos existentes no se modifican ni duplican. ¿Continuar?`)) {
+                return;
+            }
+
+            isSeeding = true;
+            const btn = document.getElementById('btnSeedCatalogo');
+            if (btn) { btn.disabled = true; btn.textContent = 'Cargando...'; }
+
+            try {
+                const ahora = new Date().toISOString();
+                let next = getMaxCode() + 1;
+                nuevos.forEach(e => {
+                    e.codigo = formatCode(next++);
+                    e.notas = '';
+                    e.createdAt = ahora;
+                    e.updatedAt = ahora;
+                });
+
+                equipos = sortEquipos(equipos.concat(nuevos));
+                persistLocal();
+                localStorage.setItem('electrofrio_equipos_seeded', 'true');
+                renderAll();
+                notifyParent('EQUIPO_UPDATED', { bulk: true });
+
+                try {
+                    for (let i = 0; i < nuevos.length; i += 400) {
+                        const batch = db.batch();
+                        nuevos.slice(i, i + 400).forEach(e => batch.set(db.collection(COLLECTION).doc(e.id), e, { merge: true }));
+                        await batch.commit();
+                    }
+                    showToast(`${nuevos.length} equipos agregados al catálogo`, 'success');
+                } catch (cloudErr) {
+                    console.warn('Sincronización diferida del catálogo:', cloudErr);
+                    showToast(`${nuevos.length} equipos agregados localmente (se sincronizarán luego)`, 'warning');
+                }
+            } finally {
+                isSeeding = false;
+                if (btn) btn.disabled = false;
+                actualizarBotonCatalogo();
+            }
+        };
+
+        // 8. SINCRONIZACIÓN ENTRE PESTAÑAS
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'electrofrio_theme') applyTheme(e.newValue);
+            if (e.key === STORAGE_KEY) {
+                try { equipos = sortEquipos(normalizarLista(JSON.parse(e.newValue) || [])); renderAll(); } catch (err) {}
+            }
+        });
+
+        window.addEventListener('message', (event) => {
+            if (!event.data) return;
+            if (event.data.type === 'EQUIPO_UPDATED' || event.data.type === 'EQUIPO_DELETED') {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                    equipos = sortEquipos(normalizarLista(cached));
+                    renderAll();
+                } catch (err) {}
+            }
+        });
+
+        // 9. INICIALIZACIÓN Y FIRESTORE EN TIEMPO REAL
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                equipos = sortEquipos(normalizarLista(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')));
+            } catch (e) { equipos = []; }
+            renderAll();
+
+            let listenerAttached = false;
+            const attachListener = () => {
+                if (listenerAttached) return;
+                listenerAttached = true;
+                db.collection(COLLECTION).onSnapshot({ includeMetadataChanges: true }, snap => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ ...doc.data(), id: doc.id }));
+
+                    // Confirmación del servidor con colección vacía
+                    if (!snap.metadata.fromCache && list.length === 0) {
+                        if (equipos.length > 0) {
+                            equipos.forEach(e => db.collection(COLLECTION).doc(e.id).set(e, { merge: true }).catch(() => {}));
+                        } else if (!autoSeedChecked && localStorage.getItem('electrofrio_equipos_seeded') !== 'true') {
+                            autoSeedChecked = true;
+                            importarCatalogoArgentina(true);
+                        }
+                        return;
+                    }
+                    if (list.length === 0) return;
+
+                    equipos = sortEquipos(normalizarLista(list));
+                    persistLocal();
+                    renderAll();
+                }, err => console.warn('Aviso Firestore equipos listener:', err));
+            };
+
+            if (auth) auth.onAuthStateChanged(() => attachListener());
+            else attachListener();
+        });
+    </script>
 </body>
 </html>
