@@ -207,14 +207,13 @@
                             </svg>
                             <span>Tareas</span>
                         </button>
-                        <button class="nav-item" data-module="auditoria">
+                        <button class="nav-item role-admin-only" data-module="auditoria">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                                 <path d="m9 12 2 2 4-4"/>
                             </svg>
-                            <span>Auditoría y Aprobaciones</span>
-                            <span style="font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 1px 5px; border-radius: 4px; margin-left: 4px;">Próx.</span>
+                            <span>Panel Administrativo</span>
                         </button>
                     </div>
                 </div>
@@ -702,7 +701,7 @@
                     <iframe data-src="modulos/planillas.html?v=4" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
-                <!-- AUDITORÍA Y APROBACIONES -->
+                <!-- PANEL ADMINISTRATIVO -->
                 <div id="mod-auditoria" class="page-content hidden">
                     <iframe data-src="modulos/auditoria.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
@@ -1180,10 +1179,10 @@
                 allowedModules = ['dashboard', 'ordenes', 'tareas', 'calendario', 'mapa', 'fichajes', 'jornales', 'database', 'colaboradores', 'clientes', 'equipos', 'materiales', 'manodeobra', 'importaciones', 'presupuesto', 'proveedores', 'crm', 'cobros', 'marketing', 'configuracion', 'auditoria', 'simulador', 'vehiculos', 'herramientas', 'reportes', 'informes', 'diagnostico', 'analizador-precios', 'biblioteca', 'constancia'];
             } else if (isPremium) {
                 // Colaborador Premium: Operaciones Diarias + Presupuestos
-                allowedModules = ['dashboard', 'ordenes', 'tareas', 'database', 'fichajes', 'auditoria', 'presupuesto', 'marketing'];
+                allowedModules = ['dashboard', 'ordenes', 'tareas', 'database', 'fichajes', 'presupuesto', 'marketing'];
             } else {
                 // Colaborador Estándar: Exclusivamente Operaciones Diarias
-                allowedModules = ['dashboard', 'ordenes', 'tareas', 'database', 'fichajes', 'auditoria'];
+                allowedModules = ['dashboard', 'ordenes', 'tareas', 'database', 'fichajes'];
             }
 
             if (!allowedModules.includes(moduleName)) {
@@ -1394,6 +1393,18 @@
             // Apertura de modal de Planilla para una Orden
             if (event.data.type === 'OPEN_PLANILLA_FOR_ORDER' && event.data.orderId) {
                 window.openPlanillaModalForOrder(event.data.orderId);
+            }
+
+            // Abrir o imprimir una Planilla específica en el módulo Planillas
+            if ((event.data.type === 'OPEN_PLANILLA_BY_ID' || event.data.type === 'PRINT_PLANILLA_BY_ID') && event.data.planillaId) {
+                switchTab('database');
+                const iframe = document.querySelector('#mod-database iframe');
+                const msg = { type: event.data.type, planillaId: event.data.planillaId };
+                if (iframe) {
+                    const send = () => iframe.contentWindow && iframe.contentWindow.postMessage(msg, '*');
+                    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') send();
+                    else iframe.addEventListener('load', send, { once: true });
+                }
             }
 
             // Orden Completada

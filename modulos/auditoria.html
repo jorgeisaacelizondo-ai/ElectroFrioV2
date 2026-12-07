@@ -3,215 +3,923 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Auditoría y Aprobaciones - ElectroFrío</title>
-    <!-- Favicon -->
+    <title>Panel Administrativo - ElectroFrío</title>
     <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
-    
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Estilos compartidos del sistema -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
 
     <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            min-height: 100%;
-        }
-
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
         body {
-            padding: 24px 30px;
+            padding: 20px 24px 36px;
             background-color: var(--bg-main, #0b1320);
             color: var(--text-primary, #ffffff);
             font-family: 'Inter', sans-serif;
+            display: block !important;
+        }
+        .pa-panel {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
+            gap: 12px;
         }
-
-        .working-container {
-            max-width: 680px;
-            width: 100%;
-            background: linear-gradient(145deg, rgba(16, 29, 46, 0.85), rgba(11, 19, 32, 0.95));
-            border: 1px solid rgba(0, 184, 240, 0.25);
-            border-radius: 20px;
-            padding: 48px 36px;
-            text-align: center;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5), 0 0 35px rgba(0, 184, 240, 0.08);
-            position: relative;
+        .pa-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+        }
+        .pa-title {
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .pa-subtitle {
+            margin: 3px 0 0;
+            font-size: 12px;
+            color: var(--text-muted, #627d98);
+        }
+        .pa-kpis {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: stretch;
+        }
+        .pa-kpis:empty { display: none; }
+        .pa-kpi {
+            background: var(--bg-input, #0a111c);
+            border: 1px solid var(--border-color, #1e3656);
+            border-left: 4px solid var(--kpi-color, #00bfff);
+            border-radius: 9px;
+            padding: 7px 12px;
+            min-width: 105px;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .pa-kpi:hover { transform: translateY(-1px); }
+        .pa-kpi.active {
+            border-color: var(--kpi-color, #00bfff);
+            box-shadow: 0 0 0 1px var(--kpi-color, #00bfff);
+        }
+        .pa-kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.2; }
+        .pa-kpi-count { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; color: var(--kpi-color); margin-top: 1px; line-height: 1.1; }
+        .pa-filters {
+            border-top: 1px solid var(--border-color, #1e3656);
+            padding-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .pa-input, .pa-select {
+            height: 36px;
+            padding: 0 12px;
+            background: var(--bg-input, #0a111c);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #ffffff);
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+        .pa-input { flex: 2; min-width: 200px; }
+        .pa-select { flex: 1; min-width: 175px; cursor: pointer; }
+        .pa-btn-clear {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pa-groups {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(245px, 1fr);
+            gap: 12px;
+            align-items: start;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+        .pa-groups.single {
+            grid-auto-columns: minmax(320px, 1fr);
+        }
+        .pa-card {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-top: 3px solid var(--group-color, #00bfff);
+            border-radius: 12px;
             overflow: hidden;
         }
-
-        .working-container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #00b8f0, #fbbf24, #00b8f0);
-            background-size: 200% 100%;
-            animation: gradientMove 3s linear infinite;
+        .pa-card-head {
+            padding: 11px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            background: rgba(255, 255, 255, 0.02);
         }
-
-        @keyframes gradientMove {
-            0% { background-position: 0% 0; }
-            100% { background-position: 200% 0; }
+        .pa-item {
+            padding: 11px 13px;
+            border-bottom: 1px solid rgba(30, 54, 86, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
-
-        .icon-badge {
-            width: 80px;
-            height: 80px;
-            border-radius: 22px;
-            background: rgba(0, 184, 240, 0.12);
-            border: 1px solid rgba(0, 184, 240, 0.35);
+        .pa-item:last-child { border-bottom: none; }
+        .pa-week-divider {
+            padding: 6px 13px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: var(--text-secondary, #8ab4f8);
+            background: rgba(0, 191, 255, 0.06);
+            border-bottom: 1px solid rgba(30, 54, 86, 0.55);
+        }
+        .pa-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .pa-item-controls {
             display: flex;
             align-items: center;
-            justify-content: center;
-            margin: 0 auto 24px auto;
-            color: #00b8f0;
-            box-shadow: 0 8px 24px rgba(0, 184, 240, 0.18);
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
         }
-
-        .icon-badge svg {
-            width: 42px;
-            height: 42px;
+        .pa-card-title {
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-
-        .status-pill {
+        .pa-badge-count {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--group-color, #00bfff);
+        }
+        .pa-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .pa-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary, #8ab4f8);
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            white-space: nowrap;
+        }
+        .pa-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(30, 54, 86, 0.45);
+            vertical-align: middle;
+        }
+        .pa-table tr:last-child td { border-bottom: none; }
+        .pa-client { font-weight: 700; color: var(--text-primary); }
+        .pa-addr { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .pa-pdt-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--color-blue, #00bfff);
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .pa-pdt-draft {
+            display: inline-block;
+            background: rgba(247, 208, 2, 0.18);
+            color: #f7d002;
+            border: 1px solid rgba(247, 208, 2, 0.4);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pa-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 3px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .pa-week-tag {
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .pa-week-current { background: rgba(0, 191, 255, 0.14); color: #00bfff; }
+        .pa-week-prev { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+        .pa-state-select {
+            flex: 1;
+            min-width: 120px;
+            padding: 4px 7px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+        }
+        .pa-actions { display: inline-flex; gap: 6px; }
+        .pa-icon-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary);
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 20px;
-            background: rgba(245, 158, 11, 0.15);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fbbf24;
+            justify-content: center;
             font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            letter-spacing: 0.3px;
         }
-
-        .curiosity-image {
-            display: block;
-            width: 180px;
-            height: 180px;
-            max-width: 100%;
-            object-fit: cover;
-            margin: 0 auto 24px;
-            border: 2px solid rgba(0, 184, 240, 0.45);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #fbbf24;
-            box-shadow: 0 0 8px #fbbf24;
-            animation: pulse 1.8s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(0.9); opacity: 0.7; }
-            50% { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(0.9); opacity: 0.7; }
-        }
-
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 28px;
-            font-weight: 700;
-            margin: 0 0 12px 0;
-            color: #ffffff;
-            letter-spacing: -0.5px;
-        }
-
-        p.lead {
-            color: #8faed8;
-            font-size: 15px;
-            line-height: 1.6;
-            margin: 0 auto 30px auto;
-            max-width: 520px;
-        }
-
-        .preview-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 14px;
-            text-align: left;
-            margin-top: 10px;
-        }
-
-        .preview-card {
-            background: rgba(17, 30, 49, 0.6);
-            border: 1px solid rgba(37, 69, 107, 0.4);
-            border-radius: 12px;
-            padding: 16px;
-            transition: transform 0.2s, border-color 0.2s;
-        }
-
-        .preview-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(0, 184, 240, 0.4);
-        }
-
-        .preview-card-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: #dce9fa;
-            margin-bottom: 6px;
-            display: flex;
+        .pa-hist-trigger {
+            margin-top: 4px;
+            display: inline-flex;
             align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-align: left;
+        }
+        .pa-hist-trigger:hover { color: var(--color-blue, #00bfff); text-decoration: underline; }
+        .pa-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 10, 18, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9998;
+        }
+        .pa-modal.open { display: flex; }
+        .pa-modal-box {
+            width: 100%;
+            max-width: 560px;
+            max-height: 82vh;
+            overflow-y: auto;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .pa-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            padding-bottom: 10px;
+        }
+        .pa-modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .pa-hist-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .pa-empty {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 18px;
+            font-size: 12px;
+        }
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
             gap: 8px;
         }
-
-        .preview-card-desc {
-            font-size: 12px;
-            color: #7895be;
-            line-height: 1.4;
-            margin: 0;
+        .toast-msg {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            background: #16243d;
+            border: 1px solid #00bfff;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            transition: opacity 0.3s;
+        }
+        .toast-msg.success { border-color: #4caf50; }
+        .toast-msg.error { border-color: #ff5252; }
+        @media (max-width: 640px) {
+            body { padding: 14px 12px 28px; }
+            .pa-kpis { width: 100%; }
+            .pa-kpi { flex: 1 1 calc(50% - 4px); }
+            .pa-groups { grid-auto-columns: minmax(265px, 86vw); }
         }
     </style>
 </head>
 <body>
-    <div class="working-container">
-        <div class="icon-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <path d="m9 12 2 2 4-4"/>
-            </svg>
+    <div id="paApp">
+        <div class="pa-panel">
+            <div class="pa-header">
+                <div>
+                    <h2 class="pa-title"><span>📋</span> Panel Administrativo</h2>
+                    <p class="pa-subtitle" id="paRangeSubtitle">Cargando período semanal...</p>
+                </div>
+                <div class="pa-kpis" id="paKpis"></div>
+            </div>
+
+            <div class="pa-filters">
+                <select id="filterPeriod" class="pa-select" title="Filtrar por semana">
+                    <option value="both">Esta semana y semana pasada</option>
+                    <option value="current">Solo esta semana</option>
+                    <option value="previous">Solo semana pasada</option>
+                    <option value="all">Todas las semanas</option>
+                </select>
+                <select id="filterGroup" class="pa-select" title="Filtrar columna por estado">
+                    <option value="">Todas las columnas con datos</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="revisar">Revisar</option>
+                    <option value="enviar">Enviar</option>
+                    <option value="enviado">Enviado</option>
+                    <option value="cobrado">Cobrado</option>
+                    <option value="otros">Otros estados</option>
+                </select>
+                <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, domicilio o técnico...">
+                <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
+            </div>
         </div>
 
-        <div class="status-pill">
-            <span class="pulse-dot"></span>
-            <span>Módulo en Construcción</span>
-        </div>
+        <div class="pa-groups" id="paGroupsContainer"></div>
+    </div>
 
-        <img class="curiosity-image" src="https://pbs.twimg.com/media/CIytkOeWoAAgr8H.jpg?name=orig" alt="Meme de Chile: Toma por curioso">
-
-        <h1>TOMA POR CURIOSO </h1>
-        
-        <p class="lead">
-            Estamos trabajando... SUPUESTAMENTE 
-        </p>
-            
-            
+    <div id="historyModal" class="pa-modal" onclick="if (event.target === this) closeHistoryModal()">
+        <div class="pa-modal-box">
+            <div class="pa-modal-head">
+                <div>
+                    <h3 class="pa-card-title" id="histModalTitle">Historial de Estado</h3>
+                    <div class="pa-subtitle" id="histModalSub"></div>
+                </div>
+                <button type="button" class="pa-modal-close" onclick="closeHistoryModal()">&times;</button>
+            </div>
+            <div id="histModalBody"></div>
         </div>
     </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
+            authDomain: "electrofriov2.firebaseapp.com",
+            projectId: "electrofriov2",
+            storageBucket: "electrofriov2.firebasestorage.app",
+            messagingSenderId: "905702352769",
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+        const ESTADOS_OPTIONS = [
+            'NO REALIZADO', 'NO ENVIADO', 'REVISAR', 'ENVIAR', 'ENVIADO',
+            'COBRADO', 'FACTURADO', 'GARANTIA', 'PRESUPUESTO', 'OBRA', 'DELIVERY', 'SUMA!'
+        ];
+
+        const ESTADO_COLORS = {
+            'NO REALIZADO': { fg: '#ff5252', bg: 'rgba(255, 82, 82, 0.15)', bd: 'rgba(255, 82, 82, 0.4)' },
+            'NO ENVIADO':   { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
+            'REVISAR':      { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
+            'ENVIAR':       { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.15)', bd: 'rgba(68, 138, 255, 0.4)' },
+            'ENVIADO':      { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.15)', bd: 'rgba(0, 191, 255, 0.4)' },
+            'COBRADO':      { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
+            'FACTURADO':    { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
+            'GARANTIA':     { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)', bd: 'rgba(224, 64, 251, 0.4)' },
+            'PRESUPUESTO':  { fg: '#ff9800', bg: 'rgba(255, 152, 0, 0.15)', bd: 'rgba(255, 152, 0, 0.4)' },
+            'OBRA':         { fg: '#00e5ff', bg: 'rgba(0, 229, 255, 0.15)', bd: 'rgba(0, 229, 255, 0.4)' },
+            'DELIVERY':     { fg: '#b388ff', bg: 'rgba(179, 136, 255, 0.15)', bd: 'rgba(179, 136, 255, 0.4)' },
+            'SUMA!':        { fg: '#f06292', bg: 'rgba(240, 98, 146, 0.15)', bd: 'rgba(240, 98, 146, 0.4)' }
+        };
+
+        const STATE_GROUPS = [
+            { id: 'pendiente', label: 'Pendiente', color: '#ff5252', states: ['NO REALIZADO', 'NO ENVIADO', ''] },
+            { id: 'revisar',   label: 'Revisar',   color: '#ffb300', states: ['REVISAR'] },
+            { id: 'enviar',    label: 'Enviar',    color: '#448aff', states: ['ENVIAR'] },
+            { id: 'enviado',   label: 'Enviado',   color: '#00bfff', states: ['ENVIADO'] },
+            { id: 'cobrado',   label: 'Cobrado',   color: '#4caf50', states: ['COBRADO', 'FACTURADO'] },
+            { id: 'otros',     label: 'Otros Estados', color: '#b388ff', states: ['OBRA', 'SUMA!', 'PRESUPUESTO', 'GARANTIA', 'DELIVERY'], secondary: true }
+        ];
+
+        let planillas = [];
+        const pendingUpdates = {};
+        let snapshotAttached = false;
+
+        function applyTheme(theme) {
+            document.body.classList.toggle('light-mode', theme === 'light');
+        }
+        applyTheme(localStorage.getItem('electrofrio_theme') || 'dark');
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            if (!c) return;
+            const el = document.createElement('div');
+            el.className = `toast-msg ${type}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        // Parseo local (evita desfase UTC en fechas YYYY-MM-DD)
+        function parseLocalDate(str) {
+            if (!str || typeof str !== 'string') return null;
+            const s = str.trim();
+            if (s.includes('/')) {
+                const [d, m, y] = s.split('/').map(Number);
+                if (d && m && y) return new Date(y, m - 1, d);
+            } else if (s.includes('-')) {
+                const p = s.split('T')[0].split('-').map(Number);
+                if (p.length === 3) {
+                    return p[0] > 1900 ? new Date(p[0], p[1] - 1, p[2]) : new Date(p[2], p[1] - 1, p[0]);
+                }
+            }
+            return null;
+        }
+
+        function getWeekInfo(dateObj) {
+            const local = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const dayIdx = (local.getDay() + 6) % 7; // 0 = Lunes .. 6 = Domingo
+            const start = new Date(local); start.setDate(local.getDate() - dayIdx);
+            const end = new Date(start); end.setDate(start.getDate() + 6);
+            const d = new Date(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const num = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            const year = d.getUTCFullYear();
+            return {
+                key: `${year}-W${String(num).padStart(2, '0')}`,
+                num,
+                year,
+                start,
+                end,
+                range: `${formatShortAR(start)} - ${formatShortAR(end)}`
+            };
+        }
+
+        function getWeekWindow(refDate = new Date()) {
+            const curr = getWeekInfo(refDate);
+            const prevRef = new Date(curr.start); prevRef.setDate(curr.start.getDate() - 7);
+            const prev = getWeekInfo(prevRef);
+            return {
+                currentKey: curr.key,
+                previousKey: prev.key,
+                currStart: curr.start, currEnd: curr.end,
+                prevStart: prev.start, prevEnd: prev.end
+            };
+        }
+
+        function formatShortAR(d) {
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatDateTimeAR(isoStr, compact = false) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '-';
+            const datePart = compact ? formatShortAR(d) : `${formatShortAR(d)}/${d.getFullYear()}`;
+            const timePart = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            return `${datePart} ${timePart}`;
+        }
+
+        function classifyGroup(estadoRaw) {
+            const est = (estadoRaw || 'NO REALIZADO').toUpperCase().trim();
+            return STATE_GROUPS.find(g => g.states.includes(est))?.id || 'otros';
+        }
+
+        function getEstadoStyle(est) {
+            const c = ESTADO_COLORS[(est || '').toUpperCase().trim()] || { fg: 'var(--text-primary)', bg: 'var(--bg-input)', bd: 'var(--border-color)' };
+            return `color:${c.fg};background:${c.bg};border:1px solid ${c.bd};`;
+        }
+
+        function getPdtDisplay(p) {
+            if (p.status === 'Borrador') return 'Borrador';
+            if (p.pdtCode) return p.pdtCode;
+            if (typeof p.id === 'string' && p.id.startsWith('PDT-')) return p.id;
+            return p.id || '-';
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                if (Array.isArray(raw)) planillas = raw;
+            } catch (e) {}
+        }
+
+        function mergePending(list) {
+            Object.keys(pendingUpdates).forEach(id => {
+                const item = list.find(p => p.id === id);
+                if (item) Object.assign(item, pendingUpdates[id]);
+            });
+            return list;
+        }
+
+        function startSync() {
+            loadFromLocalStorage();
+            render();
+
+            if (!snapshotAttached) {
+                snapshotAttached = true;
+                db.collection('planillas').onSnapshot(snap => {
+                    const fsList = [];
+                    snap.forEach(doc => {
+                        const d = doc.data();
+                        d.id = doc.id;
+                        if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
+                        fsList.push(d);
+                    });
+                    // Mantener planillas locales que aún no existan en Firestore (offline)
+                    const fsIds = new Set(fsList.map(x => x.id));
+                    const localOnly = planillas.filter(x => x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST');
+                    planillas = mergePending([...fsList, ...localOnly]);
+                    render();
+                }, err => console.warn('Aviso Firestore Panel Administrativo:', err));
+            }
+        }
+
+        window.handleEstadoChange = async function(id, newVal, selectEl) {
+            if (selectEl) selectEl.style.cssText = getEstadoStyle(newVal);
+
+            const idx = planillas.findIndex(p => p.id === id);
+            const curPlanilla = idx > -1 ? planillas[idx] : null;
+            const prevVal = (curPlanilla?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+            const nextVal = (newVal || 'NO REALIZADO').toUpperCase().trim();
+
+            let nextHist = Array.isArray(curPlanilla?.estadoHistorial) ? curPlanilla.estadoHistorial : [];
+            if (prevVal !== nextVal) {
+                const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+                nextHist = [{ estado: nextVal, anterior: prevVal, fecha: new Date().toISOString(), usuario: who }, ...nextHist];
+            }
+
+            if (curPlanilla) {
+                curPlanilla.estadoPDT = nextVal;
+                curPlanilla.estadoHistorial = nextHist;
+            }
+            pendingUpdates[id] = { ...(pendingUpdates[id] || {}), estadoPDT: nextVal, estadoHistorial: nextHist };
+
+            // Actualizar in-place en localStorage sin truncar otras planillas en caché
+            try {
+                const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                const sIdx = stored.findIndex(p => p.id === id);
+                if (sIdx > -1) {
+                    stored[sIdx].estadoPDT = nextVal;
+                    stored[sIdx].estadoHistorial = nextHist;
+                } else if (curPlanilla) {
+                    stored.unshift(curPlanilla);
+                }
+                localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
+            } catch (e) {}
+
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: id }, '*');
+            }
+
+            render();
+
+            try {
+                await db.collection('planillas').doc(id).set({ estadoPDT: nextVal, estadoHistorial: nextHist }, { merge: true });
+                delete pendingUpdates[id];
+                showToast(`Estado actualizado a ${nextVal}`, 'success');
+            } catch (e) {
+                console.warn('Error Firestore estadoPDT:', e);
+                showToast('Guardado local (sin conexión a nube)', 'info');
+            }
+        };
+
+        window.openHistoryModal = function(id) {
+            const p = planillas.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('histModalTitle').textContent = `Historial · ${getPdtDisplay(p)}`;
+            document.getElementById('histModalSub').textContent = `${p.client || 'Cliente Particular'} · Estado actual: ${(p.estadoPDT || 'NO REALIZADO').toUpperCase()}`;
+            const hist = Array.isArray(p.estadoHistorial) ? p.estadoHistorial : [];
+            const body = document.getElementById('histModalBody');
+            if (hist.length === 0) {
+                body.innerHTML = `<div class="pa-empty">Todavía no hay cambios de estado registrados para esta planilla.</div>`;
+            } else {
+                body.innerHTML = `
+                    <table class="pa-table">
+                        <thead>
+                            <tr><th>Fecha y Hora</th><th>Cambio de Estado</th><th>Usuario</th></tr>
+                        </thead>
+                        <tbody>
+                            ${hist.map(h => `
+                                <tr>
+                                    <td style="white-space:nowrap;">${escapeHtml(formatDateTimeAR(h.fecha))}</td>
+                                    <td>
+                                        ${h.anterior ? `<span class="pa-hist-badge" style="${getEstadoStyle(h.anterior)}">${escapeHtml(h.anterior)}</span> → ` : ''}
+                                        <span class="pa-hist-badge" style="${getEstadoStyle(h.estado)}">${escapeHtml(h.estado)}</span>
+                                    </td>
+                                    <td>${escapeHtml(h.usuario || '-')}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>`;
+            }
+            document.getElementById('historyModal')?.classList.add('open');
+        };
+
+        window.closeHistoryModal = function() {
+            document.getElementById('historyModal')?.classList.remove('open');
+        };
+
+        window.sendToPlanillas = function(type, planillaId) {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type, planillaId }, '*');
+            }
+        };
+
+        function populateWeekFilter(win) {
+            const sel = document.getElementById('filterPeriod');
+            if (!sel) return;
+            const prevVal = sel.value || 'both';
+            const extraWeeks = new Map();
+            planillas.forEach(p => {
+                if (!p || (p.orderId === '#IMP-HIST' && !p.estadoPDT)) return;
+                const d = parseLocalDate(p.date) || (p.timestamp ? parseLocalDate(p.timestamp) : null);
+                if (!d || isNaN(d.getTime())) return;
+                const w = getWeekInfo(d);
+                if (w.key !== win.currentKey && w.key !== win.previousKey && !extraWeeks.has(w.key)) {
+                    extraWeeks.set(w.key, w);
+                }
+            });
+            const extraOpts = Array.from(extraWeeks.values())
+                .sort((a, b) => b.key.localeCompare(a.key))
+                .map(w => `<option value="${w.key}">Semana ${w.num} (${w.range})</option>`)
+                .join('');
+            sel.innerHTML = `
+                <option value="both">Esta semana y semana pasada</option>
+                <option value="current">Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)})</option>
+                <option value="previous">Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)})</option>
+                ${extraOpts}
+                <option value="all">Todas las semanas</option>
+            `;
+            const validValues = new Set(['both', 'current', 'previous', 'all', ...extraWeeks.keys()]);
+            sel.value = validValues.has(prevVal) ? prevVal : 'both';
+        }
+
+        function getFilteredWeekRows() {
+            const win = getWeekWindow();
+            populateWeekFilter(win);
+            const period = document.getElementById('filterPeriod')?.value || 'both';
+            const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const terms = search ? search.split(/\s+/).filter(Boolean) : [];
+
+            const subtitle = document.getElementById('paRangeSubtitle');
+            if (subtitle) {
+                subtitle.textContent = `Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)}) · Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)})`;
+            }
+
+            const rows = [];
+            planillas.forEach(p => {
+                if (!p || (p.orderId === '#IMP-HIST' && !p.estadoPDT)) return;
+                const d = parseLocalDate(p.date) || (p.timestamp ? parseLocalDate(p.timestamp) : null);
+                if (!d || isNaN(d.getTime())) return;
+                const weekInfo = getWeekInfo(d);
+                const isCurrent = weekInfo.key === win.currentKey;
+                const isPrev = weekInfo.key === win.previousKey;
+
+                if (period === 'both' && !isCurrent && !isPrev) return;
+                else if (period === 'current' && !isCurrent) return;
+                else if (period === 'previous' && !isPrev) return;
+                else if (!['both', 'current', 'previous', 'all'].includes(period) && weekInfo.key !== period) return;
+
+                if (terms.length > 0) {
+                    const techs = Array.isArray(p.technicians) ? p.technicians.join(' ') : (p.completedBy || '');
+                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''}`
+                        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!terms.every(t => hay.includes(t))) return;
+                }
+
+                rows.push({ planilla: p, dateObj: d, weekInfo, isCurrent, isPrev });
+            });
+
+            rows.sort((a, b) => {
+                const diff = b.dateObj - a.dateObj;
+                if (diff !== 0) return diff;
+                return getPdtDisplay(b.planilla).localeCompare(getPdtDisplay(a.planilla));
+            });
+
+            return rows;
+        }
+
+        function render() {
+            const role = localStorage.getItem('electrofrio_role') || 'Colaborador';
+            const app = document.getElementById('paApp');
+            if (role !== 'Administrador') {
+                app.innerHTML = `<div class="pa-card"><div class="pa-empty">🔒 Acceso exclusivo para Administradores.</div></div>`;
+                return;
+            }
+
+            const rows = getFilteredWeekRows();
+            const buckets = Object.fromEntries(STATE_GROUPS.map(g => [g.id, []]));
+            rows.forEach(r => {
+                buckets[classifyGroup(r.planilla.estadoPDT)].push(r);
+            });
+
+            const activeGroup = document.getElementById('filterGroup')?.value || '';
+
+            // KPIs solo para estados con planillas
+            const visibleKpiGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0);
+            const kpisEl = document.getElementById('paKpis');
+            kpisEl.innerHTML = visibleKpiGroups.map(g => `
+                <button type="button" class="pa-kpi ${activeGroup === g.id ? 'active' : ''}" style="--kpi-color:${g.color}" onclick="toggleGroupFilter('${g.id}')">
+                    <div class="pa-kpi-label">${g.label}</div>
+                    <div class="pa-kpi-count">${buckets[g.id].length}</div>
+                </button>
+            `).join('');
+
+            // Columnas por estado: ocultar las que no tienen registros
+            const groupsToRender = STATE_GROUPS.filter(g => {
+                if (buckets[g.id].length === 0) return false;
+                return !activeGroup || g.id === activeGroup;
+            });
+
+            const container = document.getElementById('paGroupsContainer');
+            if (container.classList) container.classList.toggle('single', groupsToRender.length <= 1);
+
+            if (groupsToRender.length === 0) {
+                container.innerHTML = `<div class="pa-card"><div class="pa-empty">No hay planillas para la semana o filtros seleccionados.</div></div>`;
+                return;
+            }
+
+            container.innerHTML = groupsToRender.map(g => {
+                const list = buckets[g.id];
+                let lastWeekKey = null;
+                const bodyHtml = list.map(({ planilla: p, dateObj, weekInfo, isCurrent, isPrev }) => {
+                    let weekHeaderHtml = '';
+                    if (weekInfo.key !== lastWeekKey) {
+                        lastWeekKey = weekInfo.key;
+                        const wPrefix = isCurrent ? 'Esta semana' : (isPrev ? 'Semana pasada' : `Semana ${weekInfo.num}`);
+                        weekHeaderHtml = `<div class="pa-week-divider">${wPrefix} · ${weekInfo.range}</div>`;
+                    }
+
+                    const estVal = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                    const pdtLabel = getPdtDisplay(p);
+                    const isDraft = p.status === 'Borrador';
+                    const addr = (p.address || p.domicilio || '').trim();
+                    const safeId = escapeHtml(p.id);
+                    const hist = Array.isArray(p.estadoHistorial) ? p.estadoHistorial : [];
+                    const lastHist = hist[0];
+                    const histLabel = lastHist
+                        ? `🕒 ${formatDateTimeAR(lastHist.fecha, true)}${lastHist.usuario ? ` · ${escapeHtml(lastHist.usuario)}` : ''}${hist.length > 1 ? ` (${hist.length})` : ''}`
+                        : '🕒 Sin modificaciones';
+                    const weekBadge = isCurrent
+                        ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
+                        : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
+                    const optionsHtml = ESTADOS_OPTIONS.map(opt =>
+                        `<option value="${opt}" ${estVal === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
+                    ).join('');
+
+                    return `${weekHeaderHtml}
+                        <article class="pa-item">
+                            <div class="pa-item-top">
+                                <div style="min-width:0;">
+                                    <div class="pa-client">${escapeHtml(p.client || 'Cliente Particular')}</div>
+                                    ${addr && addr !== 'Sin especificar' ? `<div class="pa-addr">${escapeHtml(addr)}</div>` : ''}
+                                </div>
+                                ${weekBadge}
+                            </div>
+                            <div class="pa-meta">
+                                <button type="button" class="${isDraft ? 'pa-pdt-draft' : 'pa-pdt-btn'}" data-id="${safeId}" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', this.dataset.id)" title="Abrir planilla en Planillas de Trabajo">
+                                    ${escapeHtml(pdtLabel)}
+                                </button>
+                                <span>· ${formatShortAR(dateObj)}/${dateObj.getFullYear()}</span>
+                            </div>
+                            <div class="pa-item-controls">
+                                <select class="pa-state-select" data-id="${safeId}" style="${getEstadoStyle(estVal)}" onchange="handleEstadoChange(this.dataset.id, this.value, this)">
+                                    ${optionsHtml}
+                                </select>
+                                <div class="pa-actions">
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Historial de estado">🕒</button>
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', this.dataset.id)" title="Editar en Planillas">✏️</button>
+                                </div>
+                            </div>
+                            <button type="button" class="pa-hist-trigger" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Ver historial completo de estados">
+                                ${histLabel}
+                            </button>
+                        </article>`;
+                }).join('');
+
+                return `
+                    <section class="pa-card" style="--group-color:${g.color}">
+                        <div class="pa-card-head">
+                            <h3 class="pa-card-title">${g.label}</h3>
+                            <span class="pa-badge-count">${list.length}</span>
+                        </div>
+                        <div class="pa-col-body">${bodyHtml}</div>
+                    </section>`;
+            }).join('');
+        }
+
+        window.toggleGroupFilter = function(groupId) {
+            const sel = document.getElementById('filterGroup');
+            if (!sel) return;
+            sel.value = sel.value === groupId ? '' : groupId;
+            render();
+        };
+
+        document.getElementById('filterPeriod')?.addEventListener('change', render);
+        document.getElementById('filterGroup')?.addEventListener('change', render);
+        document.getElementById('searchInput')?.addEventListener('input', render);
+        document.getElementById('btnClearFilters')?.addEventListener('click', () => {
+            document.getElementById('filterPeriod').value = 'both';
+            document.getElementById('filterGroup').value = '';
+            document.getElementById('searchInput').value = '';
+            render();
+        });
+
+        window.addEventListener('storage', e => {
+            if (e.key === 'electrofrio_theme') applyTheme(e.newValue);
+            if (e.key === 'electrofrio_worksheets') { loadFromLocalStorage(); render(); }
+            if (e.key === 'electrofrio_role') render();
+        });
+
+        window.addEventListener('message', e => {
+            if (!e.data) return;
+            if (['PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(e.data.type)) {
+                loadFromLocalStorage();
+                render();
+            }
+        });
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHistoryModal(); });
+        document.addEventListener('DOMContentLoaded', startSync);
+    </script>
 </body>
 </html>

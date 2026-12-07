@@ -2097,6 +2097,20 @@
 
         // Guarda de inmediato cuando se sale del campo (blur/change) o presiona Enter
         window.updatePlanillaInline = function(planillaId, field, value) {
+            let nextHist = null;
+            if (field === 'estadoPDT') {
+                const pCur = planillas.find(p => p.id === planillaId);
+                const prev = (pCur?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                const next = (value || 'NO REALIZADO').toUpperCase().trim();
+                if (prev !== next) {
+                    const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+                    const baseHist = Array.isArray(pCur?.estadoHistorial) ? pCur.estadoHistorial : [];
+                    nextHist = [{ estado: next, anterior: prev, fecha: new Date().toISOString(), usuario: who }, ...baseHist];
+                    if (pCur) pCur.estadoHistorial = nextHist;
+                    if (!window._pendingPlanillaUpdates[planillaId]) window._pendingPlanillaUpdates[planillaId] = {};
+                    window._pendingPlanillaUpdates[planillaId].estadoHistorial = nextHist;
+                }
+            }
             window.updatePlanillaMemory(planillaId, field, value);
 
             if (typeof db !== 'undefined') {
@@ -2106,11 +2120,16 @@
                 }
                 const updateObj = {};
                 updateObj[field] = value;
+                if (nextHist) updateObj.estadoHistorial = nextHist;
                 db.collection('planillas').doc(planillaId).update(updateObj).then(() => {
                     if (window._pendingPlanillaUpdates[planillaId]) {
                         delete window._pendingPlanillaUpdates[planillaId][field];
+                        if (nextHist) delete window._pendingPlanillaUpdates[planillaId].estadoHistorial;
                     }
                 }).catch(e => console.error('Error al guardar cambio inline en firebase:', e));
+            }
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
             }
         };
 
@@ -2131,6 +2150,9 @@
 
                     if (typeof db !== 'undefined') {
                         await db.collection('planillas').doc(planillaId).set(planillas[pIndex], { merge: true });
+                    }
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
                     }
                     if (btn) {
                         btn.innerHTML = '✅';
@@ -3904,6 +3926,14 @@
                 estadoPDT: (existingPlanilla && existingPlanilla.estadoPDT === 'REVISAR' && statusVal !== 'Borrador')
                     ? 'ENVIADO'
                     : (existingPlanilla ? (existingPlanilla.estadoPDT || "NO REALIZADO") : "NO REALIZADO"),
+                estadoHistorial: (() => {
+                    const prevHist = existingPlanilla && Array.isArray(existingPlanilla.estadoHistorial) ? existingPlanilla.estadoHistorial : [];
+                    if (existingPlanilla && existingPlanilla.estadoPDT === 'REVISAR' && statusVal !== 'Borrador') {
+                        const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Usuario';
+                        return [{ estado: 'ENVIADO', anterior: 'REVISAR', fecha: new Date().toISOString(), usuario: who }, ...prevHist];
+                    }
+                    return prevHist;
+                })(),
                 impreso: existingPlanilla ? (existingPlanilla.impreso || "NO") : "NO",
                 cargado_por: document.getElementById("pdig-cargado-por").value || (existingPlanilla ? existingPlanilla.cargado_por || "Usuario" : "Usuario"),
                 timestamp: existingPlanilla ? (existingPlanilla.timestamp || new Date().toISOString()) : new Date().toISOString()
@@ -4002,6 +4032,12 @@
             if (!event.data) return;
             if (event.data.type === 'OPEN_PLANILLA_FOR_ORDER' && event.data.orderId) {
                 window.openPlanillaForOrder(event.data.orderId);
+            }
+            if (event.data.type === 'OPEN_PLANILLA_BY_ID' && event.data.planillaId) {
+                setTimeout(() => window.openPlanillaDigitalForEdit(event.data.planillaId), 150);
+            }
+            if (event.data.type === 'PRINT_PLANILLA_BY_ID' && event.data.planillaId) {
+                setTimeout(() => window.printPlanilla(event.data.planillaId), 150);
             }
             if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED', 'PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(event.data.type)) {
                 cargarDatos();
