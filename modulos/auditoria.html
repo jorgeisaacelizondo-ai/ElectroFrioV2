@@ -118,7 +118,7 @@
         .pa-groups {
             display: grid;
             grid-auto-flow: column;
-            grid-auto-columns: minmax(245px, 1fr);
+            grid-auto-columns: minmax(265px, 1fr);
             gap: 12px;
             align-items: start;
             overflow-x: auto;
@@ -256,7 +256,7 @@
         .pa-week-prev { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
         .pa-state-select {
             flex: 1;
-            min-width: 120px;
+            min-width: 100px;
             padding: 4px 7px;
             border-radius: 6px;
             font-size: 11px;
@@ -264,10 +264,10 @@
             cursor: pointer;
             outline: none;
         }
-        .pa-actions { display: inline-flex; gap: 6px; }
+        .pa-actions { display: inline-flex; gap: 4px; }
         .pa-icon-btn {
-            width: 30px;
-            height: 30px;
+            width: 28px;
+            height: 28px;
             border-radius: 6px;
             border: 1px solid var(--border-color, #1e3656);
             background: var(--bg-input, #0a111c);
@@ -277,6 +277,19 @@
             align-items: center;
             justify-content: center;
             font-size: 13px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .pa-save-btn {
+            background: #2e7d32;
+            border-color: #1b5e20;
+            color: #ffffff;
+        }
+        .pa-save-btn:hover { background: #388e3c; }
+        .pa-save-btn.dirty {
+            background: #4caf50;
+            border-color: #a5d6a7;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.4);
+            transform: scale(1.06);
         }
         .pa-hist-trigger {
             margin-top: 4px;
@@ -468,6 +481,7 @@
 
         let planillas = [];
         const pendingUpdates = {};
+        const draftEstados = {};
         let snapshotAttached = false;
 
         function applyTheme(theme) {
@@ -611,24 +625,54 @@
             }
         }
 
-        window.handleEstadoChange = async function(id, newVal, selectEl) {
-            if (selectEl) selectEl.style.cssText = getEstadoStyle(newVal);
+        function findCardControl(selector, id) {
+            return Array.from(document.querySelectorAll(selector)).find(el => el.dataset.id === id) || null;
+        }
 
-            const idx = planillas.findIndex(p => p.id === id);
-            const curPlanilla = idx > -1 ? planillas[idx] : null;
-            const prevVal = (curPlanilla?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+        window.onEstadoSelectChange = function(id, newVal, selectEl) {
+            const curPlanilla = planillas.find(p => p.id === id);
+            const savedVal = (curPlanilla?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
             const nextVal = (newVal || 'NO REALIZADO').toUpperCase().trim();
 
-            let nextHist = Array.isArray(curPlanilla?.estadoHistorial) ? curPlanilla.estadoHistorial : [];
+            if (selectEl) selectEl.style.cssText = getEstadoStyle(nextVal);
+
+            const isDirty = nextVal !== savedVal;
+            if (isDirty) draftEstados[id] = nextVal;
+            else delete draftEstados[id];
+
+            const saveBtn = findCardControl('.pa-save-btn', id);
+            if (saveBtn) {
+                saveBtn.classList.toggle('dirty', isDirty);
+                saveBtn.title = isDirty
+                    ? 'Guardar cambio en Planilla de Trabajo'
+                    : 'Guardar en Planilla de Trabajo';
+            }
+        };
+
+        window.saveEstadoToPlanilla = async function(id) {
+            const idx = planillas.findIndex(p => p.id === id);
+            const curPlanilla = idx > -1 ? planillas[idx] : null;
+            if (!curPlanilla) return;
+
+            const selectEl = findCardControl('.pa-state-select', id);
+            const saveBtn = findCardControl('.pa-save-btn', id);
+            const prevVal = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+            const nextVal = (draftEstados[id] || selectEl?.value || prevVal).toUpperCase().trim();
+
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = '⏳';
+            }
+
+            let nextHist = Array.isArray(curPlanilla.estadoHistorial) ? curPlanilla.estadoHistorial : [];
             if (prevVal !== nextVal) {
                 const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
                 nextHist = [{ estado: nextVal, anterior: prevVal, fecha: new Date().toISOString(), usuario: who }, ...nextHist];
             }
 
-            if (curPlanilla) {
-                curPlanilla.estadoPDT = nextVal;
-                curPlanilla.estadoHistorial = nextHist;
-            }
+            curPlanilla.estadoPDT = nextVal;
+            curPlanilla.estadoHistorial = nextHist;
+            delete draftEstados[id];
             pendingUpdates[id] = { ...(pendingUpdates[id] || {}), estadoPDT: nextVal, estadoHistorial: nextHist };
 
             // Actualizar in-place en localStorage sin truncar otras planillas en caché
@@ -638,26 +682,34 @@
                 if (sIdx > -1) {
                     stored[sIdx].estadoPDT = nextVal;
                     stored[sIdx].estadoHistorial = nextHist;
-                } else if (curPlanilla) {
+                } else {
                     stored.unshift(curPlanilla);
                 }
                 localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
             } catch (e) {}
 
             if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: id }, '*');
+                window.parent.postMessage({
+                    type: 'PLANILLA_UPDATED',
+                    planillaId: id,
+                    updates: { estadoPDT: nextVal, estadoHistorial: nextHist }
+                }, '*');
             }
-
-            render();
 
             try {
                 await db.collection('planillas').doc(id).set({ estadoPDT: nextVal, estadoHistorial: nextHist }, { merge: true });
                 delete pendingUpdates[id];
-                showToast(`Estado actualizado a ${nextVal}`, 'success');
+                showToast(`Guardado en Planilla de Trabajo (${nextVal})`, 'success');
             } catch (e) {
                 console.warn('Error Firestore estadoPDT:', e);
-                showToast('Guardado local (sin conexión a nube)', 'info');
+                showToast('Guardado local en Planilla (sin conexión a nube)', 'info');
             }
+
+            if (saveBtn) {
+                saveBtn.textContent = '✅';
+                saveBtn.classList.remove('dirty');
+            }
+            setTimeout(() => render(), 320);
         };
 
         window.openHistoryModal = function(id) {
@@ -828,7 +880,9 @@
                         weekHeaderHtml = `<div class="pa-week-divider">${wPrefix} · ${weekInfo.range}</div>`;
                     }
 
-                    const estVal = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                    const savedEstVal = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                    const estVal = (draftEstados[p.id] || savedEstVal).toUpperCase().trim();
+                    const isDirty = estVal !== savedEstVal;
                     const pdtLabel = getPdtDisplay(p);
                     const isDraft = p.status === 'Borrador';
                     const addr = (p.address || p.domicilio || '').trim();
@@ -861,10 +915,11 @@
                                 <span>· ${formatShortAR(dateObj)}/${dateObj.getFullYear()}</span>
                             </div>
                             <div class="pa-item-controls">
-                                <select class="pa-state-select" data-id="${safeId}" style="${getEstadoStyle(estVal)}" onchange="handleEstadoChange(this.dataset.id, this.value, this)">
+                                <select class="pa-state-select" data-id="${safeId}" style="${getEstadoStyle(estVal)}" onchange="onEstadoSelectChange(this.dataset.id, this.value, this)">
                                     ${optionsHtml}
                                 </select>
                                 <div class="pa-actions">
+                                    <button type="button" class="pa-icon-btn pa-save-btn ${isDirty ? 'dirty' : ''}" data-id="${safeId}" onclick="saveEstadoToPlanilla(this.dataset.id)" title="${isDirty ? 'Guardar cambio en Planilla de Trabajo' : 'Guardar en Planilla de Trabajo'}">💾</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Historial de estado">🕒</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', this.dataset.id)" title="Editar en Planillas">✏️</button>

@@ -4039,6 +4039,21 @@
             if (event.data.type === 'PRINT_PLANILLA_BY_ID' && event.data.planillaId) {
                 setTimeout(() => window.printPlanilla(event.data.planillaId), 150);
             }
+            if (event.data.type === 'PLANILLA_UPDATED' && event.data.planillaId) {
+                const target = planillas.find(p => p.id === event.data.planillaId);
+                if (target) {
+                    if (event.data.updates && typeof event.data.updates === 'object') {
+                        Object.assign(target, event.data.updates);
+                    } else {
+                        try {
+                            const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                            const fresh = stored.find(p => p.id === event.data.planillaId);
+                            if (fresh) Object.assign(target, fresh);
+                        } catch (e) {}
+                    }
+                    safeSavePlanillasLocalStorage(planillas);
+                }
+            }
             if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED', 'PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(event.data.type)) {
                 cargarDatos();
             }
