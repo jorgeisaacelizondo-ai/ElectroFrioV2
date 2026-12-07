@@ -291,6 +291,39 @@
             box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.4);
             transform: scale(1.06);
         }
+        .pa-item-extra {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        .pa-mini-input {
+            width: 100%;
+            min-width: 0;
+            height: 24px;
+            padding: 2px 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: rgba(10, 17, 28, 0.45);
+            border: 1px solid rgba(30, 54, 86, 0.65);
+            border-radius: 5px;
+            color: var(--text-primary, #ffffff);
+            outline: none;
+        }
+        body.light-mode .pa-mini-input {
+            background: var(--bg-input, #eef2f6);
+            border-color: var(--border-color, #d8e2ef);
+        }
+        .pa-mini-input::placeholder {
+            color: var(--text-muted, #627d98);
+            font-weight: 500;
+            text-transform: none;
+            opacity: 0.8;
+        }
+        .pa-mini-input:focus {
+            border-color: var(--color-blue, #00bfff);
+            background: var(--bg-input, #0a111c);
+        }
         .pa-hist-trigger {
             margin-top: 4px;
             display: inline-flex;
@@ -482,6 +515,7 @@
         let planillas = [];
         const pendingUpdates = {};
         const draftEstados = {};
+        const draftFields = {};
         let snapshotAttached = false;
 
         function applyTheme(theme) {
@@ -629,6 +663,26 @@
             return Array.from(document.querySelectorAll(selector)).find(el => el.dataset.id === id) || null;
         }
 
+        function syncSaveButtonDirty(id) {
+            const curPlanilla = planillas.find(p => p.id === id);
+            if (!curPlanilla) return;
+            const savedEst = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+            const curEst = (draftEstados[id] || savedEst).toUpperCase().trim();
+            const curMo = (draftFields[id]?.manoObra !== undefined ? draftFields[id].manoObra : (curPlanilla.manoObra || '')).trim();
+            const curMat = (draftFields[id]?.materiales !== undefined ? draftFields[id].materiales : (curPlanilla.materiales || '')).trim();
+            const isDirty = curEst !== savedEst
+                || curMo !== (curPlanilla.manoObra || '').trim()
+                || curMat !== (curPlanilla.materiales || '').trim();
+
+            const saveBtn = findCardControl('.pa-save-btn', id);
+            if (saveBtn) {
+                saveBtn.classList.toggle('dirty', isDirty);
+                saveBtn.title = isDirty
+                    ? 'Guardar cambios en Planilla de Trabajo'
+                    : 'Guardar en Planilla de Trabajo';
+            }
+        }
+
         window.onEstadoSelectChange = function(id, newVal, selectEl) {
             const curPlanilla = planillas.find(p => p.id === id);
             const savedVal = (curPlanilla?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
@@ -636,17 +690,20 @@
 
             if (selectEl) selectEl.style.cssText = getEstadoStyle(nextVal);
 
-            const isDirty = nextVal !== savedVal;
-            if (isDirty) draftEstados[id] = nextVal;
+            if (nextVal !== savedVal) draftEstados[id] = nextVal;
             else delete draftEstados[id];
+            syncSaveButtonDirty(id);
+        };
 
-            const saveBtn = findCardControl('.pa-save-btn', id);
-            if (saveBtn) {
-                saveBtn.classList.toggle('dirty', isDirty);
-                saveBtn.title = isDirty
-                    ? 'Guardar cambio en Planilla de Trabajo'
-                    : 'Guardar en Planilla de Trabajo';
+        window.onFieldDraftChange = function(id, field, value) {
+            const curPlanilla = planillas.find(p => p.id === id);
+            if (!draftFields[id]) draftFields[id] = {};
+            draftFields[id][field] = value;
+            if (curPlanilla && value.trim() === (curPlanilla[field] || '').trim()) {
+                delete draftFields[id][field];
+                if (Object.keys(draftFields[id]).length === 0) delete draftFields[id];
             }
+            syncSaveButtonDirty(id);
         };
 
         window.saveEstadoToPlanilla = async function(id) {
@@ -655,9 +712,14 @@
             if (!curPlanilla) return;
 
             const selectEl = findCardControl('.pa-state-select', id);
+            const moEl = findCardControl('.pa-mo-input', id);
+            const matEl = findCardControl('.pa-mat-input', id);
             const saveBtn = findCardControl('.pa-save-btn', id);
+
             const prevVal = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
             const nextVal = (draftEstados[id] || selectEl?.value || prevVal).toUpperCase().trim();
+            const nextMo = (moEl ? moEl.value : (draftFields[id]?.manoObra ?? curPlanilla.manoObra ?? '')).trim().toUpperCase();
+            const nextMat = (matEl ? matEl.value : (draftFields[id]?.materiales ?? curPlanilla.materiales ?? '')).trim().toUpperCase();
 
             if (saveBtn) {
                 saveBtn.disabled = true;
@@ -670,18 +732,23 @@
                 nextHist = [{ estado: nextVal, anterior: prevVal, fecha: new Date().toISOString(), usuario: who }, ...nextHist];
             }
 
-            curPlanilla.estadoPDT = nextVal;
-            curPlanilla.estadoHistorial = nextHist;
+            const patch = {
+                estadoPDT: nextVal,
+                estadoHistorial: nextHist,
+                manoObra: nextMo,
+                materiales: nextMat
+            };
+            Object.assign(curPlanilla, patch);
             delete draftEstados[id];
-            pendingUpdates[id] = { ...(pendingUpdates[id] || {}), estadoPDT: nextVal, estadoHistorial: nextHist };
+            delete draftFields[id];
+            pendingUpdates[id] = { ...(pendingUpdates[id] || {}), ...patch };
 
             // Actualizar in-place en localStorage sin truncar otras planillas en caché
             try {
                 const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
                 const sIdx = stored.findIndex(p => p.id === id);
                 if (sIdx > -1) {
-                    stored[sIdx].estadoPDT = nextVal;
-                    stored[sIdx].estadoHistorial = nextHist;
+                    Object.assign(stored[sIdx], patch);
                 } else {
                     stored.unshift(curPlanilla);
                 }
@@ -692,12 +759,12 @@
                 window.parent.postMessage({
                     type: 'PLANILLA_UPDATED',
                     planillaId: id,
-                    updates: { estadoPDT: nextVal, estadoHistorial: nextHist }
+                    updates: patch
                 }, '*');
             }
 
             try {
-                await db.collection('planillas').doc(id).set({ estadoPDT: nextVal, estadoHistorial: nextHist }, { merge: true });
+                await db.collection('planillas').doc(id).set(patch, { merge: true });
                 delete pendingUpdates[id];
                 showToast(`Guardado en Planilla de Trabajo (${nextVal})`, 'success');
             } catch (e) {
@@ -812,7 +879,7 @@
 
                 if (terms.length > 0) {
                     const techs = Array.isArray(p.technicians) ? p.technicians.join(' ') : (p.completedBy || '');
-                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''}`
+                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${p.manoObra || ''} ${p.materiales || ''}`
                         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                     if (!terms.every(t => hay.includes(t))) return;
                 }
@@ -882,7 +949,11 @@
 
                     const savedEstVal = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
                     const estVal = (draftEstados[p.id] || savedEstVal).toUpperCase().trim();
-                    const isDirty = estVal !== savedEstVal;
+                    const savedMo = (p.manoObra || '').trim();
+                    const savedMat = (p.materiales || '').trim();
+                    const moVal = draftFields[p.id]?.manoObra !== undefined ? draftFields[p.id].manoObra : savedMo;
+                    const matVal = draftFields[p.id]?.materiales !== undefined ? draftFields[p.id].materiales : savedMat;
+                    const isDirty = estVal !== savedEstVal || moVal.trim() !== savedMo || matVal.trim() !== savedMat;
                     const pdtLabel = getPdtDisplay(p);
                     const isDraft = p.status === 'Borrador';
                     const addr = (p.address || p.domicilio || '').trim();
@@ -919,11 +990,14 @@
                                     ${optionsHtml}
                                 </select>
                                 <div class="pa-actions">
-                                    <button type="button" class="pa-icon-btn pa-save-btn ${isDirty ? 'dirty' : ''}" data-id="${safeId}" onclick="saveEstadoToPlanilla(this.dataset.id)" title="${isDirty ? 'Guardar cambio en Planilla de Trabajo' : 'Guardar en Planilla de Trabajo'}">💾</button>
+                                    <button type="button" class="pa-icon-btn pa-save-btn ${isDirty ? 'dirty' : ''}" data-id="${safeId}" onclick="saveEstadoToPlanilla(this.dataset.id)" title="${isDirty ? 'Guardar cambios en Planilla de Trabajo' : 'Guardar en Planilla de Trabajo'}">💾</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Historial de estado">🕒</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
-                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', this.dataset.id)" title="Editar en Planillas">✏️</button>
                                 </div>
+                            </div>
+                            <div class="pa-item-extra">
+                                <input type="text" class="pa-mini-input pa-mo-input" data-id="${safeId}" value="${escapeHtml(moVal)}" placeholder="Mano de obra" title="Mano de obra" oninput="onFieldDraftChange(this.dataset.id, 'manoObra', this.value)">
+                                <input type="text" class="pa-mini-input pa-mat-input" data-id="${safeId}" value="${escapeHtml(matVal)}" placeholder="Materiales" title="Materiales" oninput="onFieldDraftChange(this.dataset.id, 'materiales', this.value)">
                             </div>
                             <button type="button" class="pa-hist-trigger" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Ver historial completo de estados">
                                 ${histLabel}
