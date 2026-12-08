@@ -970,6 +970,9 @@
             // Asegurar que las escrituras a Firestore real estén habilitadas
             localStorage.setItem('ELECTROFRIO_MODO_SEGURO', 'false');
 
+            const legacyTestUsernames = new Set(['carlosgomez', 'marcosdiaz', 'francolopez']);
+            const legacyTestNames = new Set(['carlos gómez', 'marcos díaz', 'franco lópez']);
+
             if (!localStorage.getItem('electrofrio_collaborators')) {
                 const defaultCollabs = [
                     {
@@ -982,52 +985,46 @@
                         schedule: { in: "08:00", out: "17:00", tolerance: 15 },
                         gps: { lat: "-29.418139", lng: "-66.857306", radius: 30 },
                         status: "online"
-                    },
-                    {
-                        name: "Carlos Gómez",
-                        username: "carlosgomez",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 2500,
-                        schedule: { in: "08:00", out: "17:00", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "online"
-                    },
-                    {
-                        name: "Marcos Díaz",
-                        username: "marcosdiaz",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 2200,
-                        schedule: { in: "08:15", out: "17:15", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "online"
-                    },
-                    {
-                        name: "Franco López",
-                        username: "francolopez",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 1800,
-                        schedule: { in: "08:00", out: "17:00", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "offline"
                     }
                 ];
                 localStorage.setItem('electrofrio_collaborators', JSON.stringify(defaultCollabs));
             }
 
+            // Limpiar técnicos de prueba heredados en caché local (sin id/uid real de Firestore)
+            ['electrofrio_collaborators', 'electrofrio_colaboradores'].forEach(storageKey => {
+                const raw = localStorage.getItem(storageKey);
+                if (!raw) return;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        const cleaned = parsed.filter(c => {
+                            if (!c || c.uid || c.id) return true;
+                            const uname = (c.username || '').trim().toLowerCase();
+                            const cname = (c.name || '').trim().toLowerCase();
+                            return !legacyTestUsernames.has(uname) && !legacyTestNames.has(cname);
+                        });
+                        if (cleaned.length !== parsed.length) {
+                            localStorage.setItem(storageKey, JSON.stringify(cleaned));
+                        }
+                    }
+                } catch(e) {}
+            });
+
             if (!localStorage.getItem('electrofrio_fichajes')) {
-                const defaultFichajes = [
-                    { name: "Carlos Gómez", date: "01/07/2026", in: "08:00", out: "-", total: "-", status: "Activo" },
-                    { name: "Marcos Díaz", date: "01/07/2026", in: "08:15", out: "-", total: "-", status: "Activo" },
-                    { name: "Franco López", date: "30/06/2026", in: "08:00", out: "17:00", total: "9.0 hs", status: "Completado" },
-                    { name: "Carlos Gómez", date: "30/06/2026", in: "07:55", out: "17:30", total: "9.5 hs", status: "Completado" }
-                ];
-                localStorage.setItem('electrofrio_fichajes', JSON.stringify(defaultFichajes));
+                localStorage.setItem('electrofrio_fichajes', JSON.stringify([]));
+            } else {
+                try {
+                    const parsedFichajes = JSON.parse(localStorage.getItem('electrofrio_fichajes'));
+                    if (Array.isArray(parsedFichajes)) {
+                        const cleanedFichajes = parsedFichajes.filter(f => {
+                            if (!f || f.id || f.timestamp) return true;
+                            return !legacyTestNames.has((f.name || '').trim().toLowerCase());
+                        });
+                        if (cleanedFichajes.length !== parsedFichajes.length) {
+                            localStorage.setItem('electrofrio_fichajes', JSON.stringify(cleanedFichajes));
+                        }
+                    }
+                } catch(e) {}
             }
 
             if (!localStorage.getItem('electrofrio_workorders')) {

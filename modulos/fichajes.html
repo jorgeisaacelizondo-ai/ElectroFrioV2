@@ -1696,6 +1696,7 @@
         let isPunchingInProgress = false;
         let timeOffset = 0;
         let unsubscribeFichajes = null;
+        let unsubscribeUsuarios = null;
         let historialCompletoCargado = false;
 
         function getCincoDiasAtrasISO() {
@@ -3210,15 +3211,21 @@
         function populateModalCollabsSelect() {
             const selectEl = document.getElementById('fichaje-collab');
             if (!selectEl) return;
+            const currentVal = selectEl.value;
             selectEl.innerHTML = '';
-            colaboradores.forEach(c => {
-                if (c.role === 'Colaborador' || !c.role) {
-                    const opt = document.createElement('option');
-                    opt.value = c.name;
-                    opt.textContent = c.name;
-                    selectEl.appendChild(opt);
-                }
+            const sortedCollabs = [...colaboradores]
+                .filter(c => c.role === 'Colaborador' || !c.role)
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            sortedCollabs.forEach(c => {
+                if (!c.name) return;
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name;
+                selectEl.appendChild(opt);
             });
+            if (currentVal && Array.from(selectEl.options).some(o => o.value === currentVal)) {
+                selectEl.value = currentVal;
+            }
         }
 
         let _editTurnoOrig = null;
@@ -4021,13 +4028,23 @@
             // 1. Obtener rol, usuario y permisos de interfaz
             applyRolePermissionsUI();
 
-            // 2. Colaboradores desde caché (sin bloquear renderizado)
-            const cachedCollabs = localStorage.getItem('electrofrio_collaborators') || localStorage.getItem('electrofrio_colaboradores');
-            if (cachedCollabs) {
-                try { colaboradores = JSON.parse(cachedCollabs); } catch(e) {}
+            function reloadColaboradoresFromCache(shouldRenderAttendance = false) {
+                const cachedCollabs = localStorage.getItem('electrofrio_collaborators') || localStorage.getItem('electrofrio_colaboradores');
+                if (cachedCollabs) {
+                    try {
+                        const parsed = JSON.parse(cachedCollabs);
+                        if (Array.isArray(parsed)) colaboradores = parsed;
+                    } catch(e) {}
+                }
+                populateCollabFiltersList();
+                populateModalCollabsSelect();
+                if (shouldRenderAttendance && isAdminRole()) {
+                    renderTodayAttendanceControl();
+                }
             }
-            populateCollabFiltersList();
-            populateModalCollabsSelect();
+
+            // 2. Colaboradores desde caché (sin bloquear renderizado)
+            reloadColaboradoresFromCache(false);
 
             // 3. Fichajes desde caché (con deduplicación O(N) instantánea)
             const cachedFichajes = localStorage.getItem('electrofrio_fichajes');
@@ -4062,12 +4079,21 @@
             // Precalentar GPS en segundo plano para que al tocar "Marcar Entrada/Salida" sea instantáneo
             prewarmGeolocation();
 
-            // Escuchar cambios de sesión/rol desde el App Shell (index.html)
+            // Escuchar cambios de sesión/rol y colaboradores desde el App Shell (index.html)
             window.addEventListener('storage', (e) => {
                 if (e.key === 'electrofrio_role' || e.key === 'electrofrio_name' || e.key === 'electrofrio_user') {
                     applyRolePermissionsUI();
                     updateCollabFichajeUI();
                     renderAll();
+                } else if (e.key === 'electrofrio_collaborators' || e.key === 'electrofrio_colaboradores') {
+                    reloadColaboradoresFromCache(true);
+                }
+            });
+
+            window.addEventListener('message', (event) => {
+                if (!event.data) return;
+                if (event.data.type === 'COLLABORATOR_UPDATED') {
+                    reloadColaboradoresFromCache(true);
                 }
             });
 
@@ -4087,18 +4113,22 @@
                     }).catch(() => {});
                 }
 
-                if (colaboradores.length === 0) {
-                    db.collection('usuarios').get().then(snap => {
-                        const list = [];
-                        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-                        if (list.length > 0) {
-                            colaboradores = list;
-                            localStorage.setItem('electrofrio_colaboradores', JSON.stringify(colaboradores));
-                            populateCollabFiltersList();
-                            populateModalCollabsSelect();
-                            if (isAdminRole()) renderTodayAttendanceControl();
-                        }
-                    }).catch(() => {});
+                if (!unsubscribeUsuarios) {
+                    try {
+                        unsubscribeUsuarios = db.collection('usuarios').onSnapshot(snap => {
+                            const list = [];
+                            snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                            if (list.length > 0) {
+                                colaboradores = list;
+                                localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
+                                populateCollabFiltersList();
+                                populateModalCollabsSelect();
+                                if (isAdminRole()) renderTodayAttendanceControl();
+                            }
+                        }, err => {
+                            console.warn("Aviso al sincronizar usuarios:", err);
+                        });
+                    } catch(e) {}
                 }
 
                 if (unsubscribeFichajes) return;
