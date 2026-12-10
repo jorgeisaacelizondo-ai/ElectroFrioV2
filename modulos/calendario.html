@@ -874,43 +874,6 @@
             if (e.target === modal) cerrarDetalleCal();
         });
 
-        // 8. SINCRONIZACIÓN EXTERNA CON GOOGLE CALENDAR
-        window.syncOrderToGoogleCalendar = async function(ord) {
-            if (!googleAccessToken || !ord.date || !ord.time) return;
-
-            const startDateTime = `${ord.date}T${ord.time}:00-03:00`;
-            const startObj = new Date(startDateTime);
-            const endObj = new Date(startObj.getTime() + 60 * 60 * 1000);
-            const endDateTime = endObj.toISOString();
-
-            const event = {
-                summary: `ElectroFrío: ${ord.id} - ${ord.client}`,
-                location: ord.address,
-                description: `Descripción: ${ord.type}\nEstado: ${ord.status}\nAsignados: ${ord.assignees ? ord.assignees.join(', ') : ''}`,
-                start: { dateTime: startDateTime, timeZone: 'America/Argentina/Buenos_Aires' },
-                end: { dateTime: endDateTime, timeZone: 'America/Argentina/Buenos_Aires' }
-            };
-
-            try {
-                const res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${googleAccessToken}`,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(event)
-                });
-                
-                if (res.status === 401) {
-                    googleAccessToken = null;
-                    localStorage.removeItem('electrofrio_gcal_token');
-                    updateGoogleAuthUI();
-                }
-            } catch (err) {
-                console.error("Error al sincronizar con Google Calendar:", err);
-            }
-        };
-
         // INICIALIZACIÓN
         document.addEventListener('DOMContentLoaded', () => {
             initGoogleOAuth();

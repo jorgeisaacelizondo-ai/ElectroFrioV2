@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../css/style.css">
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
 
@@ -480,6 +481,7 @@
             measurementId: "G-HDEMWY8T7C"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
         const db = firebase.firestore();
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
@@ -517,6 +519,7 @@
         const draftEstados = {};
         const draftFields = {};
         let snapshotAttached = false;
+        let unsubscribePlanillas = null;
 
         function applyTheme(theme) {
             document.body.classList.toggle('light-mode', theme === 'light');
@@ -624,7 +627,7 @@
         function loadFromLocalStorage() {
             try {
                 const raw = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
-                if (Array.isArray(raw)) planillas = raw;
+                if (Array.isArray(raw)) planillas = mergePending(raw);
             } catch (e) {}
         }
 
@@ -636,26 +639,45 @@
             return list;
         }
 
+        function attachPlanillasListener() {
+            if (unsubscribePlanillas) {
+                unsubscribePlanillas();
+                unsubscribePlanillas = null;
+            }
+            unsubscribePlanillas = db.collection('planillas').onSnapshot(snap => {
+                const fsList = [];
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    d.id = doc.id;
+                    if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
+                    fsList.push(d);
+                });
+                // Mantener planillas locales que aún no existan en Firestore (offline)
+                const fsIds = new Set(fsList.map(x => x.id));
+                const localOnly = planillas.filter(x => x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST');
+                planillas = mergePending([...fsList, ...localOnly]);
+                render();
+            }, err => {
+                console.warn('Aviso Firestore Panel Administrativo:', err);
+                unsubscribePlanillas = null;
+            });
+        }
+
         function startSync() {
             loadFromLocalStorage();
             render();
 
             if (!snapshotAttached) {
                 snapshotAttached = true;
-                db.collection('planillas').onSnapshot(snap => {
-                    const fsList = [];
-                    snap.forEach(doc => {
-                        const d = doc.data();
-                        d.id = doc.id;
-                        if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
-                        fsList.push(d);
-                    });
-                    // Mantener planillas locales que aún no existan en Firestore (offline)
-                    const fsIds = new Set(fsList.map(x => x.id));
-                    const localOnly = planillas.filter(x => x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST');
-                    planillas = mergePending([...fsList, ...localOnly]);
-                    render();
-                }, err => console.warn('Aviso Firestore Panel Administrativo:', err));
+                // Esperar sesión de Firebase Auth porque firestore.rules exige request.auth
+                auth.onAuthStateChanged(user => {
+                    if (user) {
+                        attachPlanillasListener();
+                    } else if (unsubscribePlanillas) {
+                        unsubscribePlanillas();
+                        unsubscribePlanillas = null;
+                    }
+                });
             }
         }
 
@@ -734,16 +756,16 @@
 
             const patch = {
                 estadoPDT: nextVal,
-                estadoHistorial: nextHist,
                 manoObra: nextMo,
                 materiales: nextMat
             };
+            if (prevVal !== nextVal) patch.estadoHistorial = nextHist;
             Object.assign(curPlanilla, patch);
             delete draftEstados[id];
             delete draftFields[id];
             pendingUpdates[id] = { ...(pendingUpdates[id] || {}), ...patch };
 
-            // Actualizar in-place en localStorage sin truncar otras planillas en caché
+            // Actualizar in-place en localStorage con respaldo reducido si excede la cuota de 5MB
             try {
                 const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
                 const sIdx = stored.findIndex(p => p.id === id);
@@ -752,7 +774,11 @@
                 } else {
                     stored.unshift(curPlanilla);
                 }
-                localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
+                try {
+                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
+                } catch (quotaErr) {
+                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored.slice(0, 250)));
+                }
             } catch (e) {}
 
             if (window.parent && window.parent !== window) {
@@ -763,18 +789,25 @@
                 }, '*');
             }
 
+            let savedOk = false;
             try {
                 await db.collection('planillas').doc(id).set(patch, { merge: true });
                 delete pendingUpdates[id];
+                savedOk = true;
                 showToast(`Guardado en Planilla de Trabajo (${nextVal})`, 'success');
             } catch (e) {
                 console.warn('Error Firestore estadoPDT:', e);
-                showToast('Guardado local en Planilla (sin conexión a nube)', 'info');
+                if (e && e.code === 'permission-denied') {
+                    delete pendingUpdates[id];
+                    showToast('Sin sesión en Firebase: volvé a iniciar sesión para guardar', 'error');
+                } else {
+                    showToast('Guardado local en Planilla (sin conexión a nube)', 'info');
+                }
             }
 
             if (saveBtn) {
-                saveBtn.textContent = '✅';
-                saveBtn.classList.remove('dirty');
+                saveBtn.textContent = savedOk ? '✅' : '⚠️';
+                if (savedOk) saveBtn.classList.remove('dirty');
             }
             setTimeout(() => render(), 320);
         };
@@ -929,6 +962,10 @@
             });
 
             const container = document.getElementById('paGroupsContainer');
+            const activeEl = document.activeElement;
+            const activeFocus = activeEl?.dataset?.id && (activeEl.classList.contains('pa-mo-input') || activeEl.classList.contains('pa-mat-input'))
+                ? { cls: activeEl.classList.contains('pa-mo-input') ? '.pa-mo-input' : '.pa-mat-input', id: activeEl.dataset.id, start: activeEl.selectionStart, end: activeEl.selectionEnd }
+                : null;
             if (container.classList) container.classList.toggle('single', groupsToRender.length <= 1);
 
             if (groupsToRender.length === 0) {
@@ -1014,6 +1051,14 @@
                         <div class="pa-col-body">${bodyHtml}</div>
                     </section>`;
             }).join('');
+
+            if (activeFocus) {
+                const restored = findCardControl(activeFocus.cls, activeFocus.id);
+                if (restored) {
+                    restored.focus();
+                    try { restored.setSelectionRange(activeFocus.start, activeFocus.end); } catch (e) {}
+                }
+            }
         }
 
         window.toggleGroupFilter = function(groupId) {
@@ -1041,6 +1086,14 @@
 
         window.addEventListener('message', e => {
             if (!e.data) return;
+            if (e.data.type === 'PLANILLA_UPDATED' && e.data.planillaId && e.data.updates && typeof e.data.updates === 'object') {
+                const target = planillas.find(p => p.id === e.data.planillaId);
+                if (target) {
+                    Object.assign(target, e.data.updates);
+                    render();
+                    return;
+                }
+            }
             if (['PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(e.data.type)) {
                 loadFromLocalStorage();
                 render();

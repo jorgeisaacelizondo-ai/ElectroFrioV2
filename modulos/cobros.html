@@ -3296,13 +3296,6 @@
             }
         }
 
-        function toggleTheme() {
-            const isLight = document.body.classList.contains('light-mode');
-            const next = !isLight;
-            localStorage.setItem('electrofrio_theme', next ? 'light' : 'dark');
-            applyTheme(next);
-        }
-
         // Arranque
         document.addEventListener('DOMContentLoaded', () => {
             const savedTheme = localStorage.getItem('electrofrio_theme') || 'dark';

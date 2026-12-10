@@ -813,14 +813,6 @@
             }
         });
 
-        // 13. MENSAJES DESDE EL PARENT
-        window.addEventListener('message', (event) => {
-            if (!event.data) return;
-            if (event.data.type === 'OPEN_ADD_COLLABORATOR') {
-                openAddCollabModal();
-            }
-        });
-
         // 14. INICIALIZACIÓN Y FIRESTORE LISTENERS
         document.addEventListener('DOMContentLoaded', () => {
             const cached = localStorage.getItem('electrofrio_collaborators');

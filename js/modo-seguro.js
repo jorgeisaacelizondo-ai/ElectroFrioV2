@@ -38,10 +38,11 @@
         }
     }
 
-    // Interceptar Firestore una vez que la librería esté cargada
+    // Interceptar Firestore una vez que la librería esté cargada (cortar tras ~5s si el módulo no usa Firestore)
+    let intentos = 0;
     function inicializarInterceptores() {
         if (!window.firebase || !window.firebase.firestore) {
-            setTimeout(inicializarInterceptores, 50);
+            if (++intentos <= 100) setTimeout(inicializarInterceptores, 50);
             return;
         }
 
@@ -118,15 +119,6 @@
                 return this;
             };
         }
-
-        crearIndicadorVisual();
-    }
-
-    function crearIndicadorVisual() {
-        // Indicador visual desactivado para mantener la interfaz limpia sin widgets flotantes
-        const existing = document.getElementById('modo-seguro-badge');
-        if (existing) existing.remove();
-        return;
     }
 
     // Exponer API global por si se necesita controlar programáticamente

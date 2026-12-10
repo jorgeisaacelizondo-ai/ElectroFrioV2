@@ -1036,7 +1036,6 @@
             }, 3000);
         }
 
-        function getSyncedDate() { return new Date(); }
         function getLocalISODate(d) {
             const date = d || new Date();
             const y = date.getFullYear();
@@ -2083,9 +2082,12 @@
                         try {
                             const updateObj = {};
                             updateObj[field] = value;
-                            await db.collection('planillas').doc(planillaId).update(updateObj);
+                            await db.collection('planillas').doc(planillaId).set(updateObj, { merge: true });
                             if (window._pendingPlanillaUpdates[planillaId]) {
                                 delete window._pendingPlanillaUpdates[planillaId][field];
+                            }
+                            if (window.parent && window.parent !== window) {
+                                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId, updates: updateObj }, '*');
                             }
                         } catch (e) {
                             console.error('Error al actualizar planilla inline en firebase:', e);
@@ -2121,7 +2123,7 @@
                 const updateObj = {};
                 updateObj[field] = value;
                 if (nextHist) updateObj.estadoHistorial = nextHist;
-                db.collection('planillas').doc(planillaId).update(updateObj).then(() => {
+                db.collection('planillas').doc(planillaId).set(updateObj, { merge: true }).then(() => {
                     if (window._pendingPlanillaUpdates[planillaId]) {
                         delete window._pendingPlanillaUpdates[planillaId][field];
                         if (nextHist) delete window._pendingPlanillaUpdates[planillaId].estadoHistorial;
@@ -2129,11 +2131,11 @@
                 }).catch(e => console.error('Error al guardar cambio inline en firebase:', e));
             }
             if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
+                const postUpdates = { [field]: value };
+                if (nextHist) postUpdates.estadoHistorial = nextHist;
+                window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId, updates: postUpdates }, '*');
             }
         };
-
-        window.updatePlanillaField = window.updatePlanillaInline;
 
         window.savePlanillaManual = async function(planillaId) {
             const pIndex = planillas.findIndex(p => p.id === planillaId);
@@ -2152,7 +2154,15 @@
                         await db.collection('planillas').doc(planillaId).set(planillas[pIndex], { merge: true });
                     }
                     if (window.parent && window.parent !== window) {
-                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
+                        const updates = {
+                            manoObra: planillas[pIndex].manoObra || '',
+                            materiales: planillas[pIndex].materiales || '',
+                            estadoPDT: planillas[pIndex].estadoPDT || 'NO REALIZADO'
+                        };
+                        if (Array.isArray(planillas[pIndex].estadoHistorial)) {
+                            updates.estadoHistorial = planillas[pIndex].estadoHistorial;
+                        }
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId, updates }, '*');
                     }
                     if (btn) {
                         btn.innerHTML = '✅';
@@ -2869,8 +2879,6 @@
             tbody.appendChild(tr);
             return tr;
         };
-
-        window.agregarFilaManoObraArea = window.agregarFilaManoObra;
 
         window.agregarAreaDigital = function(areaKey = "", datos = null) {
             pdigAreaCounter++;
@@ -4040,14 +4048,30 @@
                 setTimeout(() => window.printPlanilla(event.data.planillaId), 150);
             }
             if (event.data.type === 'PLANILLA_UPDATED' && event.data.planillaId) {
-                const target = planillas.find(p => p.id === event.data.planillaId);
+                const targetId = event.data.planillaId;
+                const incoming = (event.data.updates && typeof event.data.updates === 'object') ? event.data.updates : null;
+                const target = planillas.find(p => p.id === targetId);
                 if (target) {
-                    if (event.data.updates && typeof event.data.updates === 'object') {
-                        Object.assign(target, event.data.updates);
+                    if (incoming) {
+                        Object.assign(target, incoming);
+                        // Proteger el patch breve tiempo contra snapshots previos mientras Firestore confirma
+                        if (!window._pendingPlanillaUpdates[targetId]) window._pendingPlanillaUpdates[targetId] = {};
+                        Object.entries(incoming).forEach(([k, v]) => {
+                            window._pendingPlanillaUpdates[targetId][k] = v;
+                            const extKey = `ext_${targetId}_${k}`;
+                            clearTimeout(window._planillaUpdateTimers[extKey]);
+                            window._planillaUpdateTimers[extKey] = setTimeout(() => {
+                                const pending = window._pendingPlanillaUpdates[targetId];
+                                if (pending && pending[k] === v) {
+                                    delete pending[k];
+                                    if (Object.keys(pending).length === 0) delete window._pendingPlanillaUpdates[targetId];
+                                }
+                            }, 8000);
+                        });
                     } else {
                         try {
                             const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
-                            const fresh = stored.find(p => p.id === event.data.planillaId);
+                            const fresh = stored.find(p => p.id === targetId);
                             if (fresh) Object.assign(target, fresh);
                         } catch (e) {}
                     }

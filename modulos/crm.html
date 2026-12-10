@@ -442,37 +442,6 @@
             border-color: var(--border-focus);
         }
 
-        .filter-chips {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
-            font-size: 0.78rem;
-            color: var(--text-muted);
-        }
-
-        .filter-chip {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-color);
-            padding: 3px 9px;
-            border-radius: var(--radius-full);
-            cursor: pointer;
-            transition: var(--transition);
-            color: var(--text-secondary);
-        }
-
-        .filter-chip:hover {
-            border-color: var(--color-blue);
-            background: rgba(0, 191, 255, 0.08);
-        }
-
-        .filter-chip.active {
-            background: rgba(0, 191, 255, 0.2);
-            border-color: var(--color-blue);
-            color: #ffffff;
-            font-weight: 600;
-        }
-
         .filter-summary {
             display: flex;
             justify-content: space-between;
@@ -1538,7 +1507,6 @@
         let crmData = [];
         let filteredData = [];
         let activeView = 'table';
-        let activeTagFilter = null;
         let importedRowsData = [];
 
         function formatEmail(input) {
@@ -1787,14 +1755,6 @@
                     if (phoneFilter === 'no_phone' && item.phone && item.phone !== 'Sin teléfono') return false;
                 }
 
-                // Filtro Tag Activo
-                if (activeTagFilter) {
-                    const tags = item.tags || [];
-                    if (!tags.some(t => t.toLowerCase() === activeTagFilter.toLowerCase())) {
-                        return false;
-                    }
-                }
-
                 return true;
             });
 
@@ -1810,27 +1770,12 @@
             }
         }
 
-        function toggleTagFilter(tag, btnEl) {
-            if (activeTagFilter === tag) {
-                activeTagFilter = null;
-                btnEl.classList.remove('active');
-            } else {
-                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-                activeTagFilter = tag;
-                btnEl.classList.add('active');
-            }
-            applyFilters();
-        }
-
         function clearFilters() {
             if (document.getElementById('filter-search')) document.getElementById('filter-search').value = '';
             if (document.getElementById('filter-type')) document.getElementById('filter-type').value = 'all';
             if (document.getElementById('filter-stage')) document.getElementById('filter-stage').value = 'all';
             if (document.getElementById('filter-phone')) document.getElementById('filter-phone').value = 'all';
             if (document.getElementById('filter-priority')) document.getElementById('filter-priority').value = 'all';
-            
-            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-            activeTagFilter = null;
 
             applyFilters();
         }
@@ -2882,13 +2827,6 @@
                 const icon = document.getElementById('theme-icon');
                 if (icon) icon.textContent = '🌙';
             }
-        }
-
-        function toggleCRMTheme() {
-            const isLight = document.body.classList.contains('light-mode');
-            const nextLight = !isLight;
-            localStorage.setItem('electrofrio_theme', nextLight ? 'light' : 'dark');
-            applyCRMTheme(nextLight);
         }
 
         // --- 15. ARRANQUE AL CARGAR PÁGINA ---

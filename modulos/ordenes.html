@@ -3634,9 +3634,6 @@
             if (event.data.type === 'OPEN_ORDER_DETAIL' && event.data.orderId) {
                 openOrderDetailsModal(event.data.orderId);
             }
-            if (event.data.type === 'OPEN_NEW_ORDER') {
-                openAddOrderModal();
-            }
             if (event.data.type === 'ORDER_UPDATED' || event.data.type === 'ORDER_COMPLETED') {
                 try {
                     const cached = localStorage.getItem('electrofrio_workorders');

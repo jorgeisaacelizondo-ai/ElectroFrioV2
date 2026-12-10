@@ -703,7 +703,7 @@
 
                 <!-- PANEL ADMINISTRATIVO -->
                 <div id="mod-auditoria" class="page-content hidden">
-                    <iframe data-src="modulos/auditoria.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/paneladministrativo.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- SIMULADOR DE FINANCIACIÓN -->
@@ -903,14 +903,6 @@
         }
 
         // 2. UTILIDADES GLOBALES
-        function debounce(func, wait) {
-            let timeout;
-            return function(...args) {
-                clearTimeout(timeout);
-                timeout = setTimeout(() => func.apply(this, args), wait);
-            };
-        }
-
         function formatEmail(user) {
             if (!user) return '';
             if (user.includes('@')) return user;
@@ -919,10 +911,7 @@
 
         window.showToast = function (msg, type = 'info') {
             const toast = document.getElementById('toastNotification');
-            if (!toast) {
-                console.log("Toast: " + msg);
-                return;
-            }
+            if (!toast) return;
             toast.innerHTML = msg;
 
             if (type === 'success') {
@@ -970,86 +959,8 @@
             // Asegurar que las escrituras a Firestore real estén habilitadas
             localStorage.setItem('ELECTROFRIO_MODO_SEGURO', 'false');
 
-            if (!localStorage.getItem('electrofrio_collaborators')) {
-                const defaultCollabs = [
-                    {
-                        name: "Jorge Isaac",
-                        username: "jorgeisaac",
-                        password: "ARG12345man.",
-                        role: "Administrador",
-                        premium: false,
-                        hourlyRate: 3000,
-                        schedule: { in: "08:00", out: "17:00", tolerance: 15 },
-                        gps: { lat: "-29.418139", lng: "-66.857306", radius: 30 },
-                        status: "online"
-                    },
-                    {
-                        name: "Carlos Gómez",
-                        username: "carlosgomez",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 2500,
-                        schedule: { in: "08:00", out: "17:00", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "online"
-                    },
-                    {
-                        name: "Marcos Díaz",
-                        username: "marcosdiaz",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 2200,
-                        schedule: { in: "08:15", out: "17:15", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "online"
-                    },
-                    {
-                        name: "Franco López",
-                        username: "francolopez",
-                        password: "colab12345",
-                        role: "Colaborador",
-                        premium: false,
-                        hourlyRate: 1800,
-                        schedule: { in: "08:00", out: "17:00", tolerance: 10 },
-                        gps: { lat: "", lng: "", radius: 50 },
-                        status: "offline"
-                    }
-                ];
-                localStorage.setItem('electrofrio_collaborators', JSON.stringify(defaultCollabs));
-            }
-
-            if (!localStorage.getItem('electrofrio_fichajes')) {
-                const defaultFichajes = [
-                    { name: "Carlos Gómez", date: "01/07/2026", in: "08:00", out: "-", total: "-", status: "Activo" },
-                    { name: "Marcos Díaz", date: "01/07/2026", in: "08:15", out: "-", total: "-", status: "Activo" },
-                    { name: "Franco López", date: "30/06/2026", in: "08:00", out: "17:00", total: "9.0 hs", status: "Completado" },
-                    { name: "Carlos Gómez", date: "30/06/2026", in: "07:55", out: "17:30", total: "9.5 hs", status: "Completado" }
-                ];
-                localStorage.setItem('electrofrio_fichajes', JSON.stringify(defaultFichajes));
-            }
-
-            if (!localStorage.getItem('electrofrio_workorders')) {
-                const defaultOrders = [
-                    { id: "#OT-000005", clientId: "cli-1", client: "Heladería Polar", address: "Av. San Martín 150", assignees: ["Carlos Gómez"], status: "En Proceso", date: "2026-07-02", time: "09:30", type: "Cámara Frigorífica", timestamp: new Date("2026-07-02T09:30:00").toISOString() },
-                    { id: "#OT-000004", clientId: "cli-2", client: "Supermercado Sol", address: "Calle Belgrano 482", assignees: ["Marcos Díaz"], status: "Completado", date: "2026-07-01", time: "16:45", type: "Mueble Exhibidor", timestamp: new Date("2026-07-01T16:45:00").toISOString() },
-                    { id: "#OT-000003", clientId: "cli-3", client: "Ignacio Pérez", address: "Pellegrini 921 4B", assignees: ["Sin Asignar"], status: "Pendiente", date: "2026-06-30", time: "10:00", type: "Aire Acondicionado 5000Fr", timestamp: new Date("2026-06-30T10:00:00").toISOString() },
-                    { id: "#OT-000002", clientId: "cli-4", client: "Clínica Central", address: "Mitre 1050", assignees: ["Carlos Gómez"], status: "Completado", date: "2026-06-29", time: "08:30", type: "Sistema Central Chiller", timestamp: new Date("2026-06-29T08:30:00").toISOString() },
-                    { id: "#OT-000001", clientId: "cli-1", client: "Heladería Polar", address: "Av. San Martín 150", assignees: ["Franco López"], status: "Pendiente", date: "", time: "14:00", type: "Heladora de Mostrador", timestamp: new Date("2026-06-28T14:00:00").toISOString() }
-                ];
-                localStorage.setItem('electrofrio_workorders', JSON.stringify(defaultOrders));
-            }
-
-            if (!localStorage.getItem('electrofrio_clients')) {
-                const deletedIds = JSON.parse(localStorage.getItem('electrofrio_deleted_clients') || '[]');
-                const defaultClients = [
-                    { id: "cli-0001", clientCode: "CLI-0001", name: "Perez Juan", address: "Av. San Martín 150", phone: "3804349027", history: [] },
-                    { id: "cli-0002", clientCode: "CLI-0002", name: "Supermercado Sol", address: "Calle Belgrano 482", phone: "3804112233", history: [] },
-                    { id: "cli-0003", clientCode: "CLI-0003", name: "Ignacio Pérez", address: "Pellegrini 921 4B", phone: "3804445566", history: [] },
-                    { id: "cli-0004", clientCode: "CLI-0004", name: "Clínica Central", address: "Mitre 1050", phone: "3804778899", history: [] }
-                ].filter(c => !deletedIds.includes(c.id) && !deletedIds.includes(c.clientCode));
-                localStorage.setItem('electrofrio_clients', JSON.stringify(defaultClients));
+            for (const key of ['electrofrio_collaborators', 'electrofrio_fichajes', 'electrofrio_workorders', 'electrofrio_clients']) {
+                if (!localStorage.getItem(key)) localStorage.setItem(key, '[]');
             }
         }
 
@@ -1302,8 +1213,6 @@
             localStorage.setItem('electrofrio_active_module', moduleName);
         };
 
-        window.switchPage = window.switchTab;
-
         window.toggleMobileSidebar = function() {
             if (sidebar) {
                 sidebar.classList.toggle('open');
@@ -1319,23 +1228,6 @@
                 const send = () => {
                     if (iframe.contentWindow) {
                         iframe.contentWindow.postMessage({ type: 'OPEN_ORDER_DETAIL', orderId: orderId }, '*');
-                    }
-                };
-                if (iframe.contentWindow && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
-                    send();
-                } else {
-                    iframe.onload = send;
-                }
-            }
-        };
-
-        window.openAddOrderModal = function() {
-            switchTab('ordenes');
-            const iframe = document.querySelector('#mod-ordenes iframe');
-            if (iframe) {
-                const send = () => {
-                    if (iframe.contentWindow) {
-                        iframe.contentWindow.postMessage({ type: 'OPEN_NEW_ORDER' }, '*');
                     }
                 };
                 if (iframe.contentWindow && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
