@@ -962,6 +962,24 @@
             for (const key of ['electrofrio_collaborators', 'electrofrio_fichajes', 'electrofrio_workorders', 'electrofrio_clients']) {
                 if (!localStorage.getItem(key)) localStorage.setItem(key, '[]');
             }
+
+            // Limpiar técnicos y fichajes de prueba heredados en caché local (sin id/uid real de Firestore)
+            const legacyTestUsernames = new Set(['carlosgomez', 'marcosdiaz', 'francolopez']);
+            const legacyTestNames = new Set(['carlos gómez', 'marcos díaz', 'franco lópez']);
+            const cleanLegacy = (storageKey, isLegacy) => {
+                const raw = localStorage.getItem(storageKey);
+                if (!raw) return;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed)) return;
+                    const cleaned = parsed.filter(item => !item || !isLegacy(item));
+                    if (cleaned.length !== parsed.length) localStorage.setItem(storageKey, JSON.stringify(cleaned));
+                } catch (e) {}
+            };
+            ['electrofrio_collaborators', 'electrofrio_colaboradores'].forEach(k =>
+                cleanLegacy(k, c => !c.uid && !c.id && (legacyTestUsernames.has((c.username || '').trim().toLowerCase()) || legacyTestNames.has((c.name || '').trim().toLowerCase())))
+            );
+            cleanLegacy('electrofrio_fichajes', f => !f.id && !f.timestamp && legacyTestNames.has((f.name || '').trim().toLowerCase()));
         }
 
         // 5. GESTIÓN DE ROLES Y UI
