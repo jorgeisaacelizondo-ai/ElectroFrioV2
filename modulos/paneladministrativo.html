@@ -68,23 +68,78 @@
             border: 1px solid var(--border-color, #1e3656);
             border-left: 4px solid var(--kpi-color, #00bfff);
             border-radius: 9px;
-            padding: 7px 12px;
-            min-width: 105px;
+            padding: 7px 11px;
+            min-width: 108px;
             cursor: pointer;
             text-align: left;
             color: var(--text-primary);
             display: flex;
             flex-direction: column;
             justify-content: center;
-            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            gap: 2px;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
         }
-        .pa-kpi:hover { transform: translateY(-1px); }
+        .pa-kpi:hover { transform: translateY(-1px); opacity: 1 !important; }
         .pa-kpi.active {
             border-color: var(--kpi-color, #00bfff);
             box-shadow: 0 0 0 1px var(--kpi-color, #00bfff);
+            background: color-mix(in srgb, var(--kpi-color, #00bfff) 11%, var(--bg-input, #0a111c));
+        }
+        .pa-kpis.has-selection .pa-kpi:not(.active):not(.pa-kpi-total) {
+            opacity: 0.58;
+        }
+        .pa-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+        .pa-kpi-check {
+            width: 15px;
+            height: 15px;
+            border-radius: 4px;
+            border: 1.5px solid rgba(148, 163, 184, 0.48);
+            background: rgba(255, 255, 255, 0.03);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1;
+            flex-shrink: 0;
+            color: #06111c;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .pa-kpi.active .pa-kpi-check {
+            background: var(--kpi-color, #00bfff);
+            border-color: var(--kpi-color, #00bfff);
+            color: #06111c;
+        }
+        .pa-kpi-total {
+            --kpi-color: #e2e8f0;
+            border-left-color: #38bdf8;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.13), rgba(10, 17, 28, 0.94));
+            min-width: 126px;
+        }
+        .pa-kpi-total:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+        }
+        body.light-mode .pa-kpi-total {
+            --kpi-color: #0f172a;
+            border-left-color: #0284c7;
+            background: linear-gradient(135deg, rgba(2, 132, 199, 0.11), #eef2f6);
+        }
+        .pa-kpi-cal {
+            font-size: 11px;
+            line-height: 1;
+            opacity: 0.85;
+            flex-shrink: 0;
         }
         .pa-kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.2; }
-        .pa-kpi-count { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; color: var(--kpi-color); margin-top: 1px; line-height: 1.1; }
+        .pa-kpi-count { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; color: var(--kpi-color); line-height: 1.05; }
+        .pa-kpi-sub { font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.15; white-space: nowrap; }
         .pa-filters {
             border-top: 1px solid var(--border-color, #1e3656);
             padding-top: 12px;
@@ -360,6 +415,65 @@
             border-radius: 14px;
             padding: 18px 20px;
         }
+        .pa-modal-box-wide { max-width: 680px; }
+        .pa-week-row { cursor: pointer; transition: background-color 0.15s ease; }
+        .pa-week-row:hover td { background: rgba(0, 191, 255, 0.08); }
+        .pa-week-row.active td { background: rgba(0, 191, 255, 0.14); }
+        .pa-week-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+        .pa-week-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            white-space: nowrap;
+        }
+        body.light-mode .pa-week-pill {
+            background: rgba(15, 23, 42, 0.05);
+            border-color: rgba(15, 23, 42, 0.12);
+        }
+        .pa-week-total-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 30px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.16);
+            color: #38bdf8;
+        }
+        body.light-mode .pa-week-total-badge {
+            background: rgba(2, 132, 199, 0.12);
+            color: #0284c7;
+        }
+        .pa-weeks-quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pa-weeks-quick-btn {
+            padding: 5px 10px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pa-weeks-quick-btn.active {
+            border-color: #38bdf8;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+        }
         .pa-modal-head {
             display: flex;
             justify-content: space-between;
@@ -416,6 +530,7 @@
             body { padding: 14px 12px 28px; }
             .pa-kpis { width: 100%; }
             .pa-kpi { flex: 1 1 calc(50% - 4px); }
+            .pa-kpi-total { flex: 1 1 100%; }
             .pa-groups { grid-auto-columns: minmax(265px, 86vw); }
         }
     </style>
@@ -465,6 +580,19 @@
                 <button type="button" class="pa-modal-close" onclick="closeHistoryModal()">&times;</button>
             </div>
             <div id="histModalBody"></div>
+        </div>
+    </div>
+
+    <div id="weeksModal" class="pa-modal" onclick="if (event.target === this) closeWeeksModal()">
+        <div class="pa-modal-box pa-modal-box-wide">
+            <div class="pa-modal-head">
+                <div>
+                    <h3 class="pa-card-title">📅 Registro de Planillas por Semana</h3>
+                    <div class="pa-subtitle" id="weeksModalSub"></div>
+                </div>
+                <button type="button" class="pa-modal-close" onclick="closeWeeksModal()">&times;</button>
+            </div>
+            <div id="weeksModalBody"></div>
         </div>
     </div>
 
@@ -518,6 +646,7 @@
         const pendingUpdates = {};
         const draftEstados = {};
         const draftFields = {};
+        const selectedGroups = new Set();
         let snapshotAttached = false;
         let unsubscribePlanillas = null;
 
@@ -854,38 +983,153 @@
             }
         };
 
-        function populateWeekFilter(win) {
-            const sel = document.getElementById('filterPeriod');
-            if (!sel) return;
-            const prevVal = sel.value || 'both';
-            const extraWeeks = new Map();
+        function getWeeklySummary(win) {
+            const byWeek = new Map();
+            let totalAll = 0;
+
             planillas.forEach(p => {
                 if (!p || (p.orderId === '#IMP-HIST' && !p.estadoPDT)) return;
                 const d = parseLocalDate(p.date) || (p.timestamp ? parseLocalDate(p.timestamp) : null);
                 if (!d || isNaN(d.getTime())) return;
                 const w = getWeekInfo(d);
-                if (w.key !== win.currentKey && w.key !== win.previousKey && !extraWeeks.has(w.key)) {
-                    extraWeeks.set(w.key, w);
+                if (!byWeek.has(w.key)) {
+                    byWeek.set(w.key, {
+                        ...w,
+                        total: 0,
+                        isCurrent: w.key === win.currentKey,
+                        isPrev: w.key === win.previousKey,
+                        counts: Object.fromEntries(STATE_GROUPS.map(g => [g.id, 0]))
+                    });
                 }
+                const entry = byWeek.get(w.key);
+                entry.total++;
+                entry.counts[classifyGroup(p.estadoPDT)]++;
+                totalAll++;
             });
-            const extraOpts = Array.from(extraWeeks.values())
-                .sort((a, b) => b.key.localeCompare(a.key))
-                .map(w => `<option value="${w.key}">Semana ${w.num} (${w.range})</option>`)
+
+            const list = Array.from(byWeek.values()).sort((a, b) => b.key.localeCompare(a.key));
+            return { byWeek, list, totalAll };
+        }
+
+        function syncFilterGroupSelect() {
+            const sel = document.getElementById('filterGroup');
+            if (!sel) return;
+            let multiOpt = sel.querySelector('option[data-multi="1"]');
+            if (selectedGroups.size === 0) {
+                if (multiOpt) multiOpt.remove();
+                sel.value = '';
+            } else if (selectedGroups.size === 1) {
+                if (multiOpt) multiOpt.remove();
+                sel.value = Array.from(selectedGroups)[0];
+            } else {
+                if (!multiOpt) {
+                    multiOpt = document.createElement('option');
+                    multiOpt.value = '__multi__';
+                    multiOpt.dataset.multi = '1';
+                    sel.insertBefore(multiOpt, sel.options[1] || null);
+                }
+                multiOpt.textContent = `${selectedGroups.size} columnas tildadas`;
+                sel.value = '__multi__';
+            }
+        }
+
+        window.openWeeksModal = function() {
+            const win = getWeekWindow();
+            const summary = getWeeklySummary(win);
+            const curPeriod = document.getElementById('filterPeriod')?.value || 'both';
+            const sub = document.getElementById('weeksModalSub');
+            const body = document.getElementById('weeksModalBody');
+            if (!body) return;
+
+            if (sub) {
+                sub.textContent = `${summary.totalAll} planilla${summary.totalAll === 1 ? '' : 's'} en ${summary.list.length} semana${summary.list.length === 1 ? '' : 's'} · Hacé clic en una semana para filtrarla`;
+            }
+
+            if (summary.list.length === 0) {
+                body.innerHTML = `<div class="pa-empty">Todavía no hay planillas registradas.</div>`;
+            } else {
+                const currCount = summary.byWeek.get(win.currentKey)?.total || 0;
+                const prevCount = summary.byWeek.get(win.previousKey)?.total || 0;
+                const bothCount = currCount + prevCount;
+                body.innerHTML = `
+                    <div class="pa-weeks-quick">
+                        <button type="button" class="pa-weeks-quick-btn ${curPeriod === 'both' ? 'active' : ''}" onclick="selectWeekFromModal('both')">Esta y pasada (${bothCount})</button>
+                        <button type="button" class="pa-weeks-quick-btn ${curPeriod === 'all' ? 'active' : ''}" onclick="selectWeekFromModal('all')">Todas las semanas (${summary.totalAll})</button>
+                    </div>
+                    <table class="pa-table">
+                        <thead>
+                            <tr><th>Semana</th><th style="text-align:center;">Planillas</th><th>Detalle por estado</th></tr>
+                        </thead>
+                        <tbody>
+                            ${summary.list.map(w => {
+                                const periodVal = w.isCurrent ? 'current' : (w.isPrev ? 'previous' : w.key);
+                                const isActive = (curPeriod === 'both' && (w.isCurrent || w.isPrev))
+                                    || curPeriod === periodVal
+                                    || curPeriod === 'all';
+                                const label = w.isCurrent
+                                    ? `Esta semana (Sem. ${w.num})`
+                                    : (w.isPrev ? `Semana pasada (Sem. ${w.num})` : `Semana ${w.num} · ${w.year}`);
+                                const pills = STATE_GROUPS
+                                    .filter(g => w.counts[g.id] > 0)
+                                    .map(g => `<span class="pa-week-pill" style="color:${g.color};">${g.label}: ${w.counts[g.id]}</span>`)
+                                    .join('');
+                                return `
+                                    <tr class="pa-week-row ${isActive ? 'active' : ''}" onclick="selectWeekFromModal('${escapeHtml(periodVal)}')" title="Ver planillas de esta semana">
+                                        <td>
+                                            <div class="pa-client">${escapeHtml(label)}</div>
+                                            <div class="pa-addr">${escapeHtml(w.range)}</div>
+                                        </td>
+                                        <td style="text-align:center;"><span class="pa-week-total-badge">${w.total}</span></td>
+                                        <td><div class="pa-week-pills">${pills}</div></td>
+                                    </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>`;
+            }
+
+            document.getElementById('weeksModal')?.classList.add('open');
+        };
+
+        window.closeWeeksModal = function() {
+            document.getElementById('weeksModal')?.classList.remove('open');
+        };
+
+        window.selectWeekFromModal = function(periodVal) {
+            const win = getWeekWindow();
+            populateWeekFilter(win, getWeeklySummary(win));
+            const sel = document.getElementById('filterPeriod');
+            if (sel) sel.value = periodVal;
+            closeWeeksModal();
+            render();
+        };
+
+        function populateWeekFilter(win, summary) {
+            const sel = document.getElementById('filterPeriod');
+            if (!sel) return;
+            const prevVal = sel.value || 'both';
+            const currCount = summary.byWeek.get(win.currentKey)?.total || 0;
+            const prevCount = summary.byWeek.get(win.previousKey)?.total || 0;
+            const bothCount = currCount + prevCount;
+
+            const extraWeeks = summary.list.filter(w => w.key !== win.currentKey && w.key !== win.previousKey);
+            const extraOpts = extraWeeks
+                .map(w => `<option value="${w.key}">Semana ${w.num} (${w.range}) · ${w.total}</option>`)
                 .join('');
             sel.innerHTML = `
-                <option value="both">Esta semana y semana pasada</option>
-                <option value="current">Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)})</option>
-                <option value="previous">Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)})</option>
+                <option value="both">Esta semana y semana pasada · ${bothCount}</option>
+                <option value="current">Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)}) · ${currCount}</option>
+                <option value="previous">Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)}) · ${prevCount}</option>
                 ${extraOpts}
-                <option value="all">Todas las semanas</option>
+                <option value="all">Todas las semanas · ${summary.totalAll}</option>
             `;
-            const validValues = new Set(['both', 'current', 'previous', 'all', ...extraWeeks.keys()]);
+            const validValues = new Set(['both', 'current', 'previous', 'all', ...extraWeeks.map(w => w.key)]);
             sel.value = validValues.has(prevVal) ? prevVal : 'both';
         }
 
         function getFilteredWeekRows() {
             const win = getWeekWindow();
-            populateWeekFilter(win);
+            const summary = getWeeklySummary(win);
+            populateWeekFilter(win, summary);
             const period = document.getElementById('filterPeriod')?.value || 'both';
             const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -926,7 +1170,7 @@
                 return getPdtDisplay(b.planilla).localeCompare(getPdtDisplay(a.planilla));
             });
 
-            return rows;
+            return { rows, period, win, summary };
         }
 
         function render() {
@@ -937,28 +1181,61 @@
                 return;
             }
 
-            const rows = getFilteredWeekRows();
+            const { rows, period, win, summary } = getFilteredWeekRows();
             const buckets = Object.fromEntries(STATE_GROUPS.map(g => [g.id, []]));
             rows.forEach(r => {
                 buckets[classifyGroup(r.planilla.estadoPDT)].push(r);
             });
 
-            const activeGroup = document.getElementById('filterGroup')?.value || '';
+            syncFilterGroupSelect();
+            const hasSelection = selectedGroups.size > 0;
 
-            // KPIs solo para estados con planillas
-            const visibleKpiGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0);
+            let totalSubLabel = 'Ver por semana';
+            if (period === 'both') {
+                const currCount = rows.filter(r => r.isCurrent).length;
+                const prevCount = rows.filter(r => r.isPrev).length;
+                totalSubLabel = `Esta: ${currCount} · Pas.: ${prevCount}`;
+            } else if (period === 'current') {
+                totalSubLabel = `Esta sem. (${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)})`;
+            } else if (period === 'previous') {
+                totalSubLabel = `Sem. pas. (${formatShortAR(win.prevStart)}-${formatShortAR(win.prevEnd)})`;
+            } else if (period === 'all') {
+                const weekSet = new Set(rows.map(r => r.weekInfo.key));
+                totalSubLabel = `${weekSet.size} semana${weekSet.size === 1 ? '' : 's'}`;
+            } else {
+                const wInfo = summary.byWeek.get(period);
+                totalSubLabel = wInfo ? `Sem. ${wInfo.num} (${wInfo.range})` : period;
+            }
+
+            // KPI contador total de planillas + KPIs tildables por estado
+            const visibleKpiGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0 || selectedGroups.has(g.id));
             const kpisEl = document.getElementById('paKpis');
-            kpisEl.innerHTML = visibleKpiGroups.map(g => `
-                <button type="button" class="pa-kpi ${activeGroup === g.id ? 'active' : ''}" style="--kpi-color:${g.color}" onclick="toggleGroupFilter('${g.id}')">
-                    <div class="pa-kpi-label">${g.label}</div>
+            kpisEl.classList.toggle('has-selection', hasSelection);
+            const totalCardHtml = `
+                <button type="button" class="pa-kpi pa-kpi-total" onclick="openWeeksModal()" title="Ver registro de planillas por semana">
+                    <div class="pa-kpi-top">
+                        <span class="pa-kpi-label">Planillas</span>
+                        <span class="pa-kpi-cal" aria-hidden="true">📅</span>
+                    </div>
+                    <div class="pa-kpi-count">${rows.length}</div>
+                    <div class="pa-kpi-sub">${escapeHtml(totalSubLabel)}</div>
+                </button>`;
+            kpisEl.innerHTML = totalCardHtml + visibleKpiGroups.map(g => {
+                const isSelected = selectedGroups.has(g.id);
+                return `
+                <button type="button" class="pa-kpi ${isSelected ? 'active' : ''}" style="--kpi-color:${g.color}" aria-pressed="${isSelected}" onclick="toggleGroupFilter('${g.id}')" title="${isSelected ? 'Quitar tilde para ocultar ' + g.label : 'Tildar para ver ' + g.label}">
+                    <div class="pa-kpi-top">
+                        <span class="pa-kpi-label">${g.label}</span>
+                        <span class="pa-kpi-check" aria-hidden="true">${isSelected ? '✓' : ''}</span>
+                    </div>
                     <div class="pa-kpi-count">${buckets[g.id].length}</div>
-                </button>
-            `).join('');
+                </button>`;
+            }).join('');
 
-            // Columnas por estado: ocultar las que no tienen registros
+            // Columnas por estado: si hay estados tildados mostrar solo esos; si no, mostrar todas las que tienen registros
             const groupsToRender = STATE_GROUPS.filter(g => {
                 if (buckets[g.id].length === 0) return false;
-                return !activeGroup || g.id === activeGroup;
+                return !hasSelection || selectedGroups.has(g.id);
             });
 
             const container = document.getElementById('paGroupsContainer');
@@ -969,7 +1246,7 @@
             if (container.classList) container.classList.toggle('single', groupsToRender.length <= 1);
 
             if (groupsToRender.length === 0) {
-                container.innerHTML = `<div class="pa-card"><div class="pa-empty">No hay planillas para la semana o filtros seleccionados.</div></div>`;
+                container.innerHTML = `<div class="pa-card"><div class="pa-empty">${hasSelection ? 'No hay planillas en los estados tildados para esta semana.' : 'No hay planillas para la semana o filtros seleccionados.'}</div></div>`;
                 return;
             }
 
@@ -1062,17 +1339,24 @@
         }
 
         window.toggleGroupFilter = function(groupId) {
-            const sel = document.getElementById('filterGroup');
-            if (!sel) return;
-            sel.value = sel.value === groupId ? '' : groupId;
+            if (selectedGroups.has(groupId)) selectedGroups.delete(groupId);
+            else selectedGroups.add(groupId);
+            syncFilterGroupSelect();
             render();
         };
 
         document.getElementById('filterPeriod')?.addEventListener('change', render);
-        document.getElementById('filterGroup')?.addEventListener('change', render);
+        document.getElementById('filterGroup')?.addEventListener('change', e => {
+            const val = e.target.value;
+            if (val === '__multi__') return;
+            selectedGroups.clear();
+            if (val) selectedGroups.add(val);
+            render();
+        });
         document.getElementById('searchInput')?.addEventListener('input', render);
         document.getElementById('btnClearFilters')?.addEventListener('click', () => {
             document.getElementById('filterPeriod').value = 'both';
+            selectedGroups.clear();
             document.getElementById('filterGroup').value = '';
             document.getElementById('searchInput').value = '';
             render();
@@ -1100,7 +1384,12 @@
             }
         });
 
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHistoryModal(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeHistoryModal();
+                closeWeeksModal();
+            }
+        });
         document.addEventListener('DOMContentLoaded', startSync);
     </script>
 </body>
