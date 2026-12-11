@@ -1396,14 +1396,16 @@
                 case 'NO REALIZADO': 
                     return base + ' color: #ff5252; background-color: rgba(255, 82, 82, 0.15); border: 1px solid rgba(255, 82, 82, 0.4);';
                 case 'COBRADO': 
-                case 'FACTURADO': 
                     return base + ' color: #4caf50; background-color: rgba(76, 175, 80, 0.15); border: 1px solid rgba(76, 175, 80, 0.4);';
+                case 'FACTURADO': 
+                    return base + ' color: #8bc34a; background-color: rgba(139, 195, 74, 0.15); border: 1px solid rgba(139, 195, 74, 0.4);';
                 case 'ENVIAR':
                 case 'ENVIADO': 
                     return base + ' color: #448aff; background-color: rgba(68, 138, 255, 0.15); border: 1px solid rgba(68, 138, 255, 0.4);';
                 case 'REVISAR':
-                case 'NO ENVIADO': 
                     return base + ' color: #ffb300; background-color: rgba(255, 179, 0, 0.15); border: 1px solid rgba(255, 179, 0, 0.4);';
+                case 'NO ENVIADO': 
+                    return base + ' color: #ff7043; background-color: rgba(255, 112, 67, 0.15); border: 1px solid rgba(255, 112, 67, 0.4);';
                 case 'PRESUPUESTO': 
                     return base + ' color: #ff9800; background-color: rgba(255, 152, 0, 0.15); border: 1px solid rgba(255, 152, 0, 0.4);';
                 case 'GARANTIA': 
@@ -1414,6 +1416,9 @@
                     return base + ' color: #b388ff; background-color: rgba(179, 136, 255, 0.15); border: 1px solid rgba(179, 136, 255, 0.4);';
                 case 'SUMA!': 
                     return base + ' color: #f06292; background-color: rgba(240, 98, 146, 0.15); border: 1px solid rgba(240, 98, 146, 0.4);';
+                case 'ELECTRODOMESTICOS':
+                case 'ELECTRODOMÉSTICOS':
+                    return base + ' color: #2dd4bf; background-color: rgba(45, 212, 191, 0.15); border: 1px solid rgba(45, 212, 191, 0.4);';
                 default: 
                     return base + ' color: var(--text-primary); background-color: var(--bg-input); border: 1px solid var(--border-color);';
             }
@@ -1768,17 +1773,18 @@
                     <td data-label="ESTADO" class="role-admin-only">
                         <select class="inline-select" onchange="window.handleEstadoChange(this, '${p.id}')" style="width: 100%; min-width: 135px; ${estColorStyle}">
                             <option value="NO REALIZADO" ${estValue === 'NO REALIZADO' ? 'selected' : ''} style="color: #ff5252; background: #16243d;">NO REALIZADO</option>
-                            <option value="NO ENVIADO" ${estValue === 'NO ENVIADO' ? 'selected' : ''} style="color: #ffb300; background: #16243d;">NO ENVIADO</option>
+                            <option value="NO ENVIADO" ${estValue === 'NO ENVIADO' ? 'selected' : ''} style="color: #ff7043; background: #16243d;">NO ENVIADO</option>
                             <option value="REVISAR" ${estValue === 'REVISAR' ? 'selected' : ''} style="color: #ffb300; background: #16243d;">REVISAR</option>
                             <option value="ENVIAR" ${estValue === 'ENVIAR' ? 'selected' : ''} style="color: #448aff; background: #16243d;">ENVIAR</option>
                             <option value="ENVIADO" ${estValue === 'ENVIADO' ? 'selected' : ''} style="color: #448aff; background: #16243d;">ENVIADO</option>
                             <option value="COBRADO" ${estValue === 'COBRADO' ? 'selected' : ''} style="color: #4caf50; background: #16243d;">COBRADO</option>
-                            <option value="FACTURADO" ${estValue === 'FACTURADO' ? 'selected' : ''} style="color: #4caf50; background: #16243d;">FACTURADO</option>
+                            <option value="FACTURADO" ${estValue === 'FACTURADO' ? 'selected' : ''} style="color: #8bc34a; background: #16243d;">FACTURADO</option>
                             <option value="GARANTIA" ${estValue === 'GARANTIA' ? 'selected' : ''} style="color: #e040fb; background: #16243d;">GARANTIA</option>
                             <option value="PRESUPUESTO" ${estValue === 'PRESUPUESTO' ? 'selected' : ''} style="color: #ff9800; background: #16243d;">PRESUPUESTO</option>
                             <option value="OBRA" ${estValue === 'OBRA' ? 'selected' : ''} style="color: #00e5ff; background: #16243d;">OBRA</option>
                             <option value="DELIVERY" ${estValue === 'DELIVERY' ? 'selected' : ''} style="color: #b388ff; background: #16243d;">DELIVERY</option>
                             <option value="SUMA!" ${estValue === 'SUMA!' ? 'selected' : ''} style="color: #f06292; background: #16243d;">SUMA!</option>
+                            <option value="ELECTRODOMESTICOS" ${(estValue === 'ELECTRODOMESTICOS' || estValue === 'ELECTRODOMÉSTICOS') ? 'selected' : ''} style="color: #2dd4bf; background: #16243d;">ELECTRODOMESTICOS</option>
                         </select>
                     </td>
                     <td data-label="🖨️" class="role-admin-only" style="text-align: center;">

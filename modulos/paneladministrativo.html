@@ -29,54 +29,117 @@
             background: var(--bg-card, #16243d);
             border: 1px solid var(--border-color, #1e3656);
             border-radius: 14px;
-            padding: 14px 16px;
-            margin-bottom: 16px;
+            padding: 11px 14px;
+            margin-bottom: 14px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
         .pa-header {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 12px 16px;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 12px;
+            min-width: 0;
+        }
+        .pa-brand {
+            flex-shrink: 0;
         }
         .pa-title {
             margin: 0;
             font-family: 'Outfit', sans-serif;
-            font-size: 20px;
+            font-size: 18px;
             font-weight: 700;
             display: flex;
             align-items: center;
-            gap: 9px;
+            gap: 7px;
+            white-space: nowrap;
         }
         .pa-subtitle {
-            margin: 3px 0 0;
-            font-size: 12px;
+            margin: 2px 0 0;
+            font-size: 11px;
             color: var(--text-muted, #627d98);
+            white-space: nowrap;
+        }
+        .pa-kpi-tools {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .pa-kpi-tools:empty { display: none; }
+        .pa-kpi-tools-count {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted, #627d98);
+            padding: 4px 7px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color, #1e3656);
+            white-space: nowrap;
+        }
+        .pa-tool-btn {
+            height: 28px;
+            padding: 0 9px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+        }
+        .pa-tool-btn:hover:not(:disabled) {
+            border-color: var(--color-blue, #00bfff);
+            color: var(--color-blue, #00bfff);
+        }
+        .pa-tool-btn.active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+        }
+        .pa-tool-btn:disabled {
+            opacity: 0.42;
+            cursor: default;
+        }
+        body.light-mode .pa-tool-btn.active {
+            border-color: #0284c7;
+            background: rgba(2, 132, 199, 0.12);
+            color: #0284c7;
         }
         .pa-kpis {
+            flex: 1 1 auto;
+            min-width: 0;
             display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+            flex-wrap: nowrap;
+            gap: 6px;
             align-items: stretch;
+            overflow-x: auto;
+            padding: 2px 2px 3px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
         }
+        .pa-kpis::-webkit-scrollbar { height: 5px; }
+        .pa-kpis::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
         .pa-kpis:empty { display: none; }
         .pa-kpi {
             background: var(--bg-input, #0a111c);
             border: 1px solid var(--border-color, #1e3656);
             border-left: 4px solid var(--kpi-color, #00bfff);
             border-radius: 9px;
-            padding: 7px 11px;
-            min-width: 108px;
+            padding: 5px 9px;
+            flex: 0 0 auto;
             cursor: pointer;
             text-align: left;
             color: var(--text-primary);
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 2px;
+            gap: 1px;
             transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
         }
         .pa-kpi:hover { transform: translateY(-1px); opacity: 1 !important; }
@@ -85,26 +148,26 @@
             box-shadow: 0 0 0 1px var(--kpi-color, #00bfff);
             background: color-mix(in srgb, var(--kpi-color, #00bfff) 11%, var(--bg-input, #0a111c));
         }
-        .pa-kpis.has-selection .pa-kpi:not(.active):not(.pa-kpi-total) {
-            opacity: 0.58;
+        .pa-kpi:not(.active):not(.pa-kpi-total) {
+            opacity: 0.62;
         }
         .pa-kpi-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 6px;
             width: 100%;
         }
         .pa-kpi-check {
-            width: 15px;
-            height: 15px;
+            width: 14px;
+            height: 14px;
             border-radius: 4px;
             border: 1.5px solid rgba(148, 163, 184, 0.48);
             background: rgba(255, 255, 255, 0.03);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 800;
             line-height: 1;
             flex-shrink: 0;
@@ -120,7 +183,7 @@
             --kpi-color: #e2e8f0;
             border-left-color: #38bdf8;
             background: linear-gradient(135deg, rgba(56, 189, 248, 0.13), rgba(10, 17, 28, 0.94));
-            min-width: 126px;
+            padding: 5px 10px;
         }
         .pa-kpi-total:hover {
             border-color: #38bdf8;
@@ -137,9 +200,9 @@
             opacity: 0.85;
             flex-shrink: 0;
         }
-        .pa-kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.2; }
-        .pa-kpi-count { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; color: var(--kpi-color); line-height: 1.05; }
-        .pa-kpi-sub { font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.15; white-space: nowrap; }
+        .pa-kpi-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.3px; line-height: 1.2; white-space: nowrap; }
+        .pa-kpi-count { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; color: var(--kpi-color); line-height: 1.05; }
+        .pa-kpi-sub { font-size: 9.5px; font-weight: 600; color: var(--text-muted); line-height: 1.15; white-space: nowrap; }
         .pa-filters {
             border-top: 1px solid var(--border-color, #1e3656);
             padding-top: 12px;
@@ -526,11 +589,16 @@
         }
         .toast-msg.success { border-color: #4caf50; }
         .toast-msg.error { border-color: #ff5252; }
+        @media (max-width: 960px) {
+            .pa-header { flex-wrap: wrap; }
+            .pa-kpis { order: 3; flex: 1 1 100%; }
+        }
         @media (max-width: 640px) {
             body { padding: 14px 12px 28px; }
-            .pa-kpis { width: 100%; }
+            .pa-kpis { width: 100%; flex-wrap: wrap; overflow-x: visible; }
             .pa-kpi { flex: 1 1 calc(50% - 4px); }
             .pa-kpi-total { flex: 1 1 100%; }
+            .pa-kpi-tools { flex-wrap: wrap; }
             .pa-groups { grid-auto-columns: minmax(265px, 86vw); }
         }
     </style>
@@ -539,11 +607,12 @@
     <div id="paApp">
         <div class="pa-panel">
             <div class="pa-header">
-                <div>
+                <div class="pa-brand">
                     <h2 class="pa-title"><span>📋</span> Panel Administrativo</h2>
                     <p class="pa-subtitle" id="paRangeSubtitle">Cargando período semanal...</p>
                 </div>
                 <div class="pa-kpis" id="paKpis"></div>
+                <div class="pa-kpi-tools" id="paKpiTools"></div>
             </div>
 
             <div class="pa-filters">
@@ -553,14 +622,22 @@
                     <option value="previous">Solo semana pasada</option>
                     <option value="all">Todas las semanas</option>
                 </select>
-                <select id="filterGroup" class="pa-select" title="Filtrar columna por estado">
-                    <option value="">Todas las columnas con datos</option>
-                    <option value="pendiente">Pendiente</option>
+                <select id="filterGroup" class="pa-select" title="Filtrar columnas por estado">
+                    <option value="__default__">6 estados predeterminados</option>
+                    <option value="__all__">Todos los estados (13)</option>
+                    <option value="no_realizado">No Realizado</option>
+                    <option value="no_enviado">No Enviado</option>
                     <option value="revisar">Revisar</option>
                     <option value="enviar">Enviar</option>
                     <option value="enviado">Enviado</option>
                     <option value="cobrado">Cobrado</option>
-                    <option value="otros">Otros estados</option>
+                    <option value="facturado">Facturado</option>
+                    <option value="garantia">Garantía</option>
+                    <option value="presupuesto">Presupuesto</option>
+                    <option value="obra">Obra</option>
+                    <option value="delivery">Delivery</option>
+                    <option value="suma">Suma!</option>
+                    <option value="electrodomesticos">Electrodomésticos</option>
                 </select>
                 <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, domicilio o técnico...">
                 <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
@@ -615,38 +692,51 @@
 
         const ESTADOS_OPTIONS = [
             'NO REALIZADO', 'NO ENVIADO', 'REVISAR', 'ENVIAR', 'ENVIADO',
-            'COBRADO', 'FACTURADO', 'GARANTIA', 'PRESUPUESTO', 'OBRA', 'DELIVERY', 'SUMA!'
+            'COBRADO', 'FACTURADO', 'GARANTIA', 'PRESUPUESTO', 'OBRA', 'DELIVERY', 'SUMA!',
+            'ELECTRODOMESTICOS'
         ];
 
         const ESTADO_COLORS = {
-            'NO REALIZADO': { fg: '#ff5252', bg: 'rgba(255, 82, 82, 0.15)', bd: 'rgba(255, 82, 82, 0.4)' },
-            'NO ENVIADO':   { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
-            'REVISAR':      { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
-            'ENVIAR':       { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.15)', bd: 'rgba(68, 138, 255, 0.4)' },
-            'ENVIADO':      { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.15)', bd: 'rgba(0, 191, 255, 0.4)' },
-            'COBRADO':      { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
-            'FACTURADO':    { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
-            'GARANTIA':     { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)', bd: 'rgba(224, 64, 251, 0.4)' },
-            'PRESUPUESTO':  { fg: '#ff9800', bg: 'rgba(255, 152, 0, 0.15)', bd: 'rgba(255, 152, 0, 0.4)' },
-            'OBRA':         { fg: '#00e5ff', bg: 'rgba(0, 229, 255, 0.15)', bd: 'rgba(0, 229, 255, 0.4)' },
-            'DELIVERY':     { fg: '#b388ff', bg: 'rgba(179, 136, 255, 0.15)', bd: 'rgba(179, 136, 255, 0.4)' },
-            'SUMA!':        { fg: '#f06292', bg: 'rgba(240, 98, 146, 0.15)', bd: 'rgba(240, 98, 146, 0.4)' }
+            'NO REALIZADO':      { fg: '#ff5252', bg: 'rgba(255, 82, 82, 0.15)', bd: 'rgba(255, 82, 82, 0.4)' },
+            'NO ENVIADO':        { fg: '#ff7043', bg: 'rgba(255, 112, 67, 0.15)', bd: 'rgba(255, 112, 67, 0.4)' },
+            'REVISAR':           { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
+            'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.15)', bd: 'rgba(68, 138, 255, 0.4)' },
+            'ENVIADO':           { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.15)', bd: 'rgba(0, 191, 255, 0.4)' },
+            'COBRADO':           { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
+            'FACTURADO':         { fg: '#8bc34a', bg: 'rgba(139, 195, 74, 0.15)', bd: 'rgba(139, 195, 74, 0.4)' },
+            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)', bd: 'rgba(224, 64, 251, 0.4)' },
+            'PRESUPUESTO':       { fg: '#ff9800', bg: 'rgba(255, 152, 0, 0.15)', bd: 'rgba(255, 152, 0, 0.4)' },
+            'OBRA':              { fg: '#00e5ff', bg: 'rgba(0, 229, 255, 0.15)', bd: 'rgba(0, 229, 255, 0.4)' },
+            'DELIVERY':          { fg: '#b388ff', bg: 'rgba(179, 136, 255, 0.15)', bd: 'rgba(179, 136, 255, 0.4)' },
+            'SUMA!':             { fg: '#f06292', bg: 'rgba(240, 98, 146, 0.15)', bd: 'rgba(240, 98, 146, 0.4)' },
+            'ELECTRODOMESTICOS': { fg: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.15)', bd: 'rgba(45, 212, 191, 0.4)' }
         };
 
         const STATE_GROUPS = [
-            { id: 'pendiente', label: 'Pendiente', color: '#ff5252', states: ['NO REALIZADO', 'NO ENVIADO', ''] },
-            { id: 'revisar',   label: 'Revisar',   color: '#ffb300', states: ['REVISAR'] },
-            { id: 'enviar',    label: 'Enviar',    color: '#448aff', states: ['ENVIAR'] },
-            { id: 'enviado',   label: 'Enviado',   color: '#00bfff', states: ['ENVIADO'] },
-            { id: 'cobrado',   label: 'Cobrado',   color: '#4caf50', states: ['COBRADO', 'FACTURADO'] },
-            { id: 'otros',     label: 'Otros Estados', color: '#b388ff', states: ['OBRA', 'SUMA!', 'PRESUPUESTO', 'GARANTIA', 'DELIVERY'], secondary: true }
+            { id: 'no_realizado',      label: 'No Realizado',      color: '#ff5252', states: ['NO REALIZADO', ''] },
+            { id: 'no_enviado',        label: 'No Enviado',        color: '#ff7043', states: ['NO ENVIADO'] },
+            { id: 'revisar',           label: 'Revisar',           color: '#ffb300', states: ['REVISAR'] },
+            { id: 'enviar',            label: 'Enviar',            color: '#448aff', states: ['ENVIAR'] },
+            { id: 'enviado',           label: 'Enviado',           color: '#00bfff', states: ['ENVIADO'] },
+            { id: 'cobrado',           label: 'Cobrado',           color: '#4caf50', states: ['COBRADO'] },
+            { id: 'facturado',         label: 'Facturado',         color: '#8bc34a', states: ['FACTURADO'] },
+            { id: 'garantia',          label: 'Garantía',          color: '#e040fb', states: ['GARANTIA'] },
+            { id: 'presupuesto',       label: 'Presupuesto',       color: '#ff9800', states: ['PRESUPUESTO'] },
+            { id: 'obra',              label: 'Obra',              color: '#00e5ff', states: ['OBRA'] },
+            { id: 'delivery',          label: 'Delivery',          color: '#b388ff', states: ['DELIVERY'] },
+            { id: 'suma',              label: 'Suma!',             color: '#f06292', states: ['SUMA!'] },
+            { id: 'electrodomesticos', label: 'Electrodomésticos', color: '#2dd4bf', states: ['ELECTRODOMESTICOS'] }
+        ];
+
+        const DEFAULT_SELECTED_GROUPS = [
+            'no_realizado', 'no_enviado', 'revisar', 'enviar', 'enviado', 'cobrado'
         ];
 
         let planillas = [];
         const pendingUpdates = {};
         const draftEstados = {};
         const draftFields = {};
-        const selectedGroups = new Set();
+        const selectedGroups = new Set(DEFAULT_SELECTED_GROUPS);
         let snapshotAttached = false;
         let unsubscribePlanillas = null;
 
@@ -736,13 +826,17 @@
             return `${datePart} ${timePart}`;
         }
 
+        function normalizeEstadoKey(str) {
+            return (str || 'NO REALIZADO').toUpperCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
         function classifyGroup(estadoRaw) {
-            const est = (estadoRaw || 'NO REALIZADO').toUpperCase().trim();
-            return STATE_GROUPS.find(g => g.states.includes(est))?.id || 'otros';
+            const est = normalizeEstadoKey(estadoRaw);
+            return STATE_GROUPS.find(g => g.states.includes(est))?.id || 'no_realizado';
         }
 
         function getEstadoStyle(est) {
-            const c = ESTADO_COLORS[(est || '').toUpperCase().trim()] || { fg: 'var(--text-primary)', bg: 'var(--bg-input)', bd: 'var(--border-color)' };
+            const c = ESTADO_COLORS[normalizeEstadoKey(est)] || { fg: 'var(--text-primary)', bg: 'var(--bg-input)', bd: 'var(--border-color)' };
             return `color:${c.fg};background:${c.bg};border:1px solid ${c.bd};`;
         }
 
@@ -1011,24 +1105,50 @@
             return { byWeek, list, totalAll };
         }
 
-        function syncFilterGroupSelect() {
+        function isDefaultSelection() {
+            return selectedGroups.size === DEFAULT_SELECTED_GROUPS.length
+                && DEFAULT_SELECTED_GROUPS.every(id => selectedGroups.has(id));
+        }
+
+        function isAllSelection() {
+            return selectedGroups.size === STATE_GROUPS.length;
+        }
+
+        function syncFilterGroupSelect(availableGroups) {
             const sel = document.getElementById('filterGroup');
             if (!sel) return;
-            let multiOpt = sel.querySelector('option[data-multi="1"]');
-            if (selectedGroups.size === 0) {
-                if (multiOpt) multiOpt.remove();
-                sel.value = '';
-            } else if (selectedGroups.size === 1) {
-                if (multiOpt) multiOpt.remove();
+            const visibleSelected = availableGroups.filter(g => selectedGroups.has(g.id));
+            const defaultAvailable = availableGroups.filter(g => DEFAULT_SELECTED_GROUPS.includes(g.id));
+            const isDefVisible = availableGroups.length > 0
+                ? (visibleSelected.length === defaultAvailable.length && defaultAvailable.every(g => selectedGroups.has(g.id)))
+                : isDefaultSelection();
+            const isAllVisible = availableGroups.length > 0
+                ? visibleSelected.length === availableGroups.length
+                : isAllSelection();
+
+            let dynOpt = sel.querySelector('option[data-multi="1"]');
+            if (visibleSelected.length === 1 && !(isDefVisible && defaultAvailable.length === 1) && !(isAllVisible && availableGroups.length === 1)) {
+                if (dynOpt) dynOpt.remove();
+                sel.value = visibleSelected[0].id;
+            } else if (visibleSelected.length === 0 && selectedGroups.size === 1) {
+                if (dynOpt) dynOpt.remove();
                 sel.value = Array.from(selectedGroups)[0];
+            } else if (isDefVisible) {
+                if (dynOpt) dynOpt.remove();
+                sel.value = '__default__';
+            } else if (isAllVisible) {
+                if (dynOpt) dynOpt.remove();
+                sel.value = '__all__';
             } else {
-                if (!multiOpt) {
-                    multiOpt = document.createElement('option');
-                    multiOpt.value = '__multi__';
-                    multiOpt.dataset.multi = '1';
-                    sel.insertBefore(multiOpt, sel.options[1] || null);
+                if (!dynOpt) {
+                    dynOpt = document.createElement('option');
+                    dynOpt.value = '__multi__';
+                    dynOpt.dataset.multi = '1';
+                    sel.insertBefore(dynOpt, sel.options[2] || null);
                 }
-                multiOpt.textContent = `${selectedGroups.size} columnas tildadas`;
+                dynOpt.textContent = visibleSelected.length === 0
+                    ? 'Ningún estado tildado'
+                    : `${visibleSelected.length} estados tildados`;
                 sel.value = '__multi__';
             }
         }
@@ -1137,7 +1257,7 @@
 
             const subtitle = document.getElementById('paRangeSubtitle');
             if (subtitle) {
-                subtitle.textContent = `Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)}) · Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)})`;
+                subtitle.textContent = `Esta: ${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)} · Pas.: ${formatShortAR(win.prevStart)}-${formatShortAR(win.prevEnd)}`;
             }
 
             const rows = [];
@@ -1187,8 +1307,25 @@
                 buckets[classifyGroup(r.planilla.estadoPDT)].push(r);
             });
 
-            syncFilterGroupSelect();
-            const hasSelection = selectedGroups.size > 0;
+            const availableGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0);
+            const visibleSelectedGroups = availableGroups.filter(g => selectedGroups.has(g.id));
+            const defaultAvailable = availableGroups.filter(g => DEFAULT_SELECTED_GROUPS.includes(g.id));
+            const allSelected = availableGroups.length > 0 && visibleSelectedGroups.length === availableGroups.length;
+            const defaultSelected = availableGroups.length > 0
+                && visibleSelectedGroups.length === defaultAvailable.length
+                && defaultAvailable.every(g => selectedGroups.has(g.id));
+
+            syncFilterGroupSelect(availableGroups);
+
+            const toolsEl = document.getElementById('paKpiTools');
+            if (toolsEl) {
+                toolsEl.innerHTML = availableGroups.length === 0 ? '' : `
+                    <span class="pa-kpi-tools-count" title="${visibleSelectedGroups.length} de ${availableGroups.length} estados tildados">${visibleSelectedGroups.length}/${availableGroups.length}</span>
+                    <button type="button" class="pa-tool-btn ${allSelected ? 'active' : ''}" onclick="selectAllGroups()" title="Tildar y ver todos los estados con planillas">✓ Todos</button>
+                    <button type="button" class="pa-tool-btn ${defaultSelected ? 'active' : ''}" onclick="selectDefaultGroups()" title="Volver a los 6 estados predeterminados">6 pred.</button>
+                    <button type="button" class="pa-tool-btn" onclick="clearSelectedGroups()" ${visibleSelectedGroups.length === 0 ? 'disabled' : ''} title="Quitar todos los tildes">Destildar</button>
+                `;
+            }
 
             let totalSubLabel = 'Ver por semana';
             if (period === 'both') {
@@ -1207,10 +1344,8 @@
                 totalSubLabel = wInfo ? `Sem. ${wInfo.num} (${wInfo.range})` : period;
             }
 
-            // KPI contador total de planillas + KPIs tildables por estado
-            const visibleKpiGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0 || selectedGroups.has(g.id));
+            // KPI contador total de planillas + solo los estados que tienen planillas
             const kpisEl = document.getElementById('paKpis');
-            kpisEl.classList.toggle('has-selection', hasSelection);
             const totalCardHtml = `
                 <button type="button" class="pa-kpi pa-kpi-total" onclick="openWeeksModal()" title="Ver registro de planillas por semana">
                     <div class="pa-kpi-top">
@@ -1220,23 +1355,21 @@
                     <div class="pa-kpi-count">${rows.length}</div>
                     <div class="pa-kpi-sub">${escapeHtml(totalSubLabel)}</div>
                 </button>`;
-            kpisEl.innerHTML = totalCardHtml + visibleKpiGroups.map(g => {
+            kpisEl.innerHTML = totalCardHtml + availableGroups.map(g => {
                 const isSelected = selectedGroups.has(g.id);
+                const count = buckets[g.id].length;
                 return `
                 <button type="button" class="pa-kpi ${isSelected ? 'active' : ''}" style="--kpi-color:${g.color}" aria-pressed="${isSelected}" onclick="toggleGroupFilter('${g.id}')" title="${isSelected ? 'Quitar tilde para ocultar ' + g.label : 'Tildar para ver ' + g.label}">
                     <div class="pa-kpi-top">
                         <span class="pa-kpi-label">${g.label}</span>
                         <span class="pa-kpi-check" aria-hidden="true">${isSelected ? '✓' : ''}</span>
                     </div>
-                    <div class="pa-kpi-count">${buckets[g.id].length}</div>
+                    <div class="pa-kpi-count">${count}</div>
                 </button>`;
             }).join('');
 
-            // Columnas por estado: si hay estados tildados mostrar solo esos; si no, mostrar todas las que tienen registros
-            const groupsToRender = STATE_GROUPS.filter(g => {
-                if (buckets[g.id].length === 0) return false;
-                return !hasSelection || selectedGroups.has(g.id);
-            });
+            // Columnas por estado: mostrar únicamente los estados tildados que tengan planillas
+            const groupsToRender = visibleSelectedGroups;
 
             const container = document.getElementById('paGroupsContainer');
             const activeEl = document.activeElement;
@@ -1246,7 +1379,16 @@
             if (container.classList) container.classList.toggle('single', groupsToRender.length <= 1);
 
             if (groupsToRender.length === 0) {
-                container.innerHTML = `<div class="pa-card"><div class="pa-empty">${hasSelection ? 'No hay planillas en los estados tildados para esta semana.' : 'No hay planillas para la semana o filtros seleccionados.'}</div></div>`;
+                const untickedCount = availableGroups.reduce((acc, g) => acc + (!selectedGroups.has(g.id) ? buckets[g.id].length : 0), 0);
+                let emptyMsg = 'No hay planillas para la semana o filtros seleccionados.';
+                if (availableGroups.length > 0 && visibleSelectedGroups.length === 0) {
+                    emptyMsg = untickedCount > 0
+                        ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en esta semana). Tildá los estados arriba o tocá «Ver todos».`
+                        : 'Ningún estado tildado. Tildá los estados arriba o tocá «Ver todos».';
+                } else if (untickedCount > 0) {
+                    emptyMsg = `No hay planillas en los estados tildados para esta semana (hay ${untickedCount} en otros estados sin tildar — tildalos arriba o tocá «Ver todos»).`;
+                }
+                container.innerHTML = `<div class="pa-card"><div class="pa-empty">${emptyMsg}</div></div>`;
                 return;
             }
 
@@ -1280,8 +1422,9 @@
                     const weekBadge = isCurrent
                         ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
                         : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
+                    const estKey = normalizeEstadoKey(estVal);
                     const optionsHtml = ESTADOS_OPTIONS.map(opt =>
-                        `<option value="${opt}" ${estVal === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
+                        `<option value="${opt}" ${estKey === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
                     ).join('');
 
                     return `${weekHeaderHtml}
@@ -1341,7 +1484,22 @@
         window.toggleGroupFilter = function(groupId) {
             if (selectedGroups.has(groupId)) selectedGroups.delete(groupId);
             else selectedGroups.add(groupId);
-            syncFilterGroupSelect();
+            render();
+        };
+
+        window.selectAllGroups = function() {
+            STATE_GROUPS.forEach(g => selectedGroups.add(g.id));
+            render();
+        };
+
+        window.selectDefaultGroups = function() {
+            selectedGroups.clear();
+            DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
+            render();
+        };
+
+        window.clearSelectedGroups = function() {
+            selectedGroups.clear();
             render();
         };
 
@@ -1349,6 +1507,14 @@
         document.getElementById('filterGroup')?.addEventListener('change', e => {
             const val = e.target.value;
             if (val === '__multi__') return;
+            if (val === '__default__') {
+                selectDefaultGroups();
+                return;
+            }
+            if (val === '__all__') {
+                selectAllGroups();
+                return;
+            }
             selectedGroups.clear();
             if (val) selectedGroups.add(val);
             render();
@@ -1357,7 +1523,7 @@
         document.getElementById('btnClearFilters')?.addEventListener('click', () => {
             document.getElementById('filterPeriod').value = 'both';
             selectedGroups.clear();
-            document.getElementById('filterGroup').value = '';
+            DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
             document.getElementById('searchInput').value = '';
             render();
         });
