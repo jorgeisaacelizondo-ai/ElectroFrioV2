@@ -294,6 +294,11 @@
             color: var(--color-blue, #00b4d8);
         }
 
+        .address-choice-card.selected {
+            border-color: var(--color-blue, #00b4d8) !important;
+            background: rgba(0, 180, 216, 0.12) !important;
+        }
+
         /* Conflict tag & rows */
         .collab-busy-tag {
             font-size: 11px;
@@ -927,21 +932,31 @@
 
                 <!-- Formulario Exclusivo para Administrador -->
                 <form id="formEditarOrden" class="role-admin-only" style="display:flex; flex-direction:column; gap:12px; margin-top:5px;">
+                    <input type="hidden" id="detail-order-id-hidden" value="">
                     <!-- Campos editables solo para Administrador -->
                     <div class="input-group role-admin-only">
                         <label for="detail-client-input">Cliente</label>
-                        <div style="display:flex; gap:6px; align-items:center;">
-                            <input type="text" id="detail-client-input" style="flex:1; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
-                            <a id="btnDetailCallClient" href="#" class="btn-call-client" style="display:none; height: 38px; padding: 0 12px; font-size: 12px; align-items:center; justify-content:center;" title="Llamar al cliente"></a>
+                        <div class="autocomplete-container">
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <input type="text" id="detail-client-input" placeholder="Escriba o toque para elegir cliente..." autocomplete="off" style="flex:1; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
+                                <a id="btnDetailCallClient" href="#" class="btn-call-client" style="display:none; height: 38px; padding: 0 10px; font-size: 12px; align-items:center; justify-content:center; white-space:nowrap;" title="Llamar al cliente"></a>
+                                <button type="button" class="role-admin-only" onclick="openNewClientModalForDetailOrder()" title="Crear Nuevo Cliente" style="height: 38px; padding: 0 10px; background: rgba(0, 180, 216, 0.15); border: 1px solid var(--color-blue); color: var(--color-blue); border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Nuevo</span>
+                                </button>
+                            </div>
+                            <input type="hidden" id="detail-client-id" value="">
+                            <div id="detail-client-suggestions" class="autocomplete-suggestions" style="display: none;"></div>
                         </div>
                     </div>
 
                     <div class="input-group role-admin-only">
-                        <label for="detail-address-input">Dirección</label>
+                        <label for="detail-address-input">Dirección / Domicilio del Cliente</label>
+                        <div id="detail-address-choices" class="collab-checkbox-list" style="display: none; margin-bottom: 8px; max-height: 150px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input); flex-direction: column; gap: 6px;"></div>
                         <div style="display:flex; gap:6px;">
                             <input type="text" id="detail-address-input" list="detail-address-suggestions" placeholder="Dirección del servicio..." style="flex:1; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
                             <datalist id="detail-address-suggestions"></datalist>
-                            <a id="btnDetailOpenMaps" href="#" target="_blank" rel="noopener noreferrer" style="display:none; align-items:center; justify-content:center; padding:0 12px; background:rgba(0,180,216,0.18); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:6px; font-size:12px; font-weight:700; text-decoration:none;" title="Ver en Google Maps">🗺️ Maps</a>
+                            <a id="btnDetailOpenMaps" href="#" target="_blank" rel="noopener noreferrer" style="display:none; align-items:center; justify-content:center; padding:0 12px; background:rgba(0,180,216,0.18); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:6px; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap;" title="Ver en Google Maps">🗺️ Maps</a>
                         </div>
                     </div>
 
@@ -1149,13 +1164,13 @@
             }
             if (e.key === 'electrofrio_workorders') {
                 try {
-                    ordenesTrabajo = JSON.parse(e.newValue) || [];
+                    ordenesTrabajo = dedupeById(JSON.parse(e.newValue) || []);
                     renderOrdersFullTable();
                 } catch(err) {}
             }
             if (e.key === 'electrofrio_clients') {
                 try {
-                    clientes = JSON.parse(e.newValue) || [];
+                    clientes = dedupeById(JSON.parse(e.newValue) || []);
                     renderOrdersFullTable();
                     renderLiveWorkSummary();
                     const curClientId = document.getElementById('order-client')?.value;
@@ -1163,6 +1178,7 @@
                         const curC = clientes.find(c => c.id === curClientId || c.clientCode === curClientId);
                         if (curC) renderAddressChoices(curC, document.getElementById('order-address')?.value || '');
                     }
+                    syncDetailModalClientInfo();
                 } catch(err) {}
             }
         });
@@ -1354,6 +1370,50 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        function dedupeById(list) {
+            if (!Array.isArray(list)) return [];
+            const seen = new Set();
+            const result = [];
+            for (const item of list) {
+                if (!item) continue;
+                const key = item.id !== undefined && item.id !== null ? String(item.id).trim() : '';
+                if (!key) {
+                    result.push(item);
+                    continue;
+                }
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    result.push(item);
+                }
+            }
+            return result;
+        }
+
+        function normalizeSearchStr(str) {
+            return String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function getClientRegisteredAddresses(c) {
+            if (!c) return [];
+            const addrs = [];
+            const seen = new Set();
+            const pushUnique = (raw, toFront = false) => {
+                const str = typeof raw === 'object' && raw !== null ? (raw.address || raw.dir || '') : String(raw || '');
+                const clean = str.trim();
+                const norm = clean.toLowerCase();
+                if (!clean || norm === 'sin especificar' || norm === 'sin domicilio' || seen.has(norm)) return;
+                seen.add(norm);
+                if (toFront) addrs.unshift(clean);
+                else addrs.push(clean);
+            };
+            if (Array.isArray(c.addresses)) {
+                c.addresses.forEach(a => pushUnique(a, false));
+            }
+            pushUnique(c.address, true);
+            pushUnique(c.domicilio, false);
+            return addrs;
         }
 
         function findClientForOrder(o) {
@@ -2182,117 +2242,313 @@
         };
 
         // Autocomplete Clientes en Nueva Orden
+        function findExactClient(rawVal) {
+            const val = normalizeSearchStr(rawVal);
+            if (!val) return null;
+            return clientes.find(c =>
+                normalizeSearchStr(c.name) === val ||
+                normalizeSearchStr(c.clientCode) === val ||
+                normalizeSearchStr(c.id) === val
+            ) || null;
+        }
+
+        // Lista desplegable compartida entre Crear y Editar Orden
+        function renderClientSuggestionsList(sug, rawVal, { currentId = '', filterByInput = true, onSelect, onCreate }) {
+            const val = filterByInput ? normalizeSearchStr(rawVal) : '';
+            sug.innerHTML = '';
+
+            const unique = dedupeById(clientes);
+            let matches;
+            if (!val) {
+                const cur = currentId ? unique.find(c => c.id === currentId || c.clientCode === currentId) : null;
+                matches = (cur ? [cur, ...unique.filter(c => c.id !== cur.id)] : unique).slice(0, 50);
+            } else {
+                matches = unique.filter(c =>
+                    normalizeSearchStr(c.name).includes(val) ||
+                    normalizeSearchStr(c.clientCode || c.id).includes(val) ||
+                    normalizeSearchStr(getClientRegisteredAddresses(c).join(' ')).includes(val) ||
+                    normalizeSearchStr(c.phone || c.telefono).includes(val)
+                ).slice(0, 50);
+            }
+
+            if (matches.length === 0) {
+                const div = document.createElement('div');
+                div.className = 'autocomplete-suggestion';
+                div.style.cssText = 'color: var(--color-blue); font-weight: 600;';
+                div.textContent = rawVal ? `+ Crear "${rawVal}" como nuevo cliente` : '+ Crear nuevo cliente';
+                div.onmousedown = div.onpointerdown = (e) => e.preventDefault();
+                div.onclick = (e) => { e.stopPropagation(); sug.style.display = 'none'; onCreate(rawVal); };
+                sug.appendChild(div);
+                sug.style.display = 'block';
+                return;
+            }
+
+            matches.forEach(c => {
+                const isCurrent = Boolean(currentId) && (c.id === currentId || c.clientCode === currentId);
+                const div = document.createElement('div');
+                div.className = 'autocomplete-suggestion';
+                if (isCurrent) {
+                    div.style.background = 'rgba(0, 180, 216, 0.14)';
+                    div.style.borderLeft = '3px solid var(--color-blue)';
+                }
+                const codeBadge = c.clientCode ? `<span style="color: var(--color-blue); font-size: 11px; font-weight: 700; margin-left: 6px;">[${escapeHtmlText(c.clientCode)}]</span>` : '';
+                const currentBadge = isCurrent ? `<span style="background: rgba(0, 180, 216, 0.22); color: var(--color-blue); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; margin-left: 6px;">✓ Actual</span>` : '';
+                const addrs = getClientRegisteredAddresses(c);
+                const addrsPreview = addrs.length > 0 ? addrs.slice(0, 2).join(' • ') : (c.address || 'Sin domicilio registrado');
+                const phonePreview = c.phone ? `<span style="color:#00e676; margin-left:8px;">📞 ${escapeHtmlText(c.phone)}</span>` : '';
+                div.innerHTML = `
+                    <div>
+                        <strong>${escapeHtmlText(c.name || '')}</strong> ${codeBadge} ${phonePreview} ${currentBadge}
+                        <div style="font-size: 11px; opacity: 0.75; margin-top: 2px;">📍 ${escapeHtmlText(addrsPreview)}${addrs.length > 2 ? ` (+${addrs.length - 2} más)` : ''}</div>
+                    </div>
+                `;
+                div.onmousedown = div.onpointerdown = (e) => e.preventDefault();
+                div.onclick = (e) => { e.stopPropagation(); sug.style.display = 'none'; onSelect(c); };
+                sug.appendChild(div);
+            });
+            sug.style.display = 'block';
+        }
+
         function setupClientAutocomplete() {
             const input = document.getElementById('order-client-search');
             const hidden = document.getElementById('order-client');
             const sug = document.getElementById('order-client-suggestions');
             if (!input || !sug) return;
 
-            const showSuggestions = () => {
-                const val = input.value.trim().toLowerCase();
-                sug.innerHTML = '';
-
-                let matches;
-                if (!val) {
-                    matches = clientes.slice(0, 15);
-                } else {
-                    matches = clientes.filter(c => {
-                        const name = (c.name || '').toLowerCase();
-                        const code = (c.clientCode || c.id || '').toLowerCase();
-                        const addrsStr = (Array.isArray(c.addresses) ? c.addresses.join(' ') : (c.address || '')).toLowerCase();
-                        const phone = (c.phone || '').toLowerCase();
-                        return name.includes(val) || code.includes(val) || addrsStr.includes(val) || phone.includes(val);
-                    });
-                }
-
-                if (matches.length === 0) {
-                    sug.innerHTML = `
-                        <div class="autocomplete-suggestion" style="color: var(--color-blue); font-weight: 600;" onclick="openNewClientModalForOrder('${input.value.trim()}')">
-                            + Crear "${input.value.trim()}" como nuevo cliente
-                        </div>
-                    `;
-                    sug.style.display = 'block';
-                    return;
-                }
-
-                matches.forEach(c => {
-                    const div = document.createElement('div');
-                    div.className = 'autocomplete-suggestion';
-                    const codeBadge = c.clientCode ? `<span style="color: var(--color-blue); font-size: 11px; font-weight: 700; margin-left: 6px;">[${c.clientCode}]</span>` : '';
-                    
-                    const addrsList = [];
-                    if (Array.isArray(c.addresses)) {
-                        c.addresses.forEach(a => {
-                            const str = typeof a === 'object' ? (a.address || a.dir || '') : String(a || '');
-                            if (str && str.trim() && str.toLowerCase() !== 'sin especificar' && str.toLowerCase() !== 'sin domicilio' && !addrsList.includes(str.trim())) {
-                                addrsList.push(str.trim());
-                            }
-                        });
-                    }
-                    if (c.address && c.address.trim() && c.address.toLowerCase() !== 'sin especificar' && c.address.toLowerCase() !== 'sin domicilio' && !addrsList.includes(c.address.trim())) {
-                        addrsList.unshift(c.address.trim());
-                    }
-
-                    const addrsPreview = addrsList.length > 0 ? addrsList.slice(0, 2).join(' • ') : (c.address || 'Sin domicilio registrado');
-                    const phonePreview = c.phone ? `<span style="color:#00e676; margin-left:8px;">📞 ${escapeHtmlText(c.phone)}</span>` : '';
-                    div.innerHTML = `
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <strong>${c.name}</strong> ${codeBadge} ${phonePreview}
-                                <div style="font-size: 11px; opacity: 0.75; margin-top: 2px;">📍 ${addrsPreview}${addrsList.length > 2 ? ` (+${addrsList.length - 2} más)` : ''}</div>
-                            </div>
-                        </div>
-                    `;
-                    div.onmousedown = (e) => e.preventDefault();
-                    div.onpointerdown = (e) => e.preventDefault();
-                    div.onclick = (e) => {
-                        e.stopPropagation();
-                        input.value = c.name;
-                        if (hidden) hidden.value = c.id;
-                        sug.style.display = 'none';
-                        renderAddressChoices(c);
-                    };
-                    sug.appendChild(div);
-                });
-                sug.style.display = 'block';
-            };
+            const show = () => renderClientSuggestionsList(sug, input.value.trim(), {
+                onSelect: (c) => { input.value = c.name; if (hidden) hidden.value = c.id; renderAddressChoices(c); },
+                onCreate: (val) => openNewClientModalForOrder(val)
+            });
 
             input.addEventListener('input', () => {
-                showSuggestions();
-                const val = input.value.trim().toLowerCase();
-                if (val) {
-                    const exact = clientes.find(c => 
-                        (c.name && c.name.trim().toLowerCase() === val) ||
-                        (c.clientCode && c.clientCode.trim().toLowerCase() === val) ||
-                        (c.id && c.id.trim().toLowerCase() === val)
-                    );
-                    if (exact) {
-                        if (hidden) hidden.value = exact.id;
-                        renderAddressChoices(exact, document.getElementById('order-address')?.value || '');
-                    }
-                }
+                show();
+                const exact = findExactClient(input.value);
+                if (hidden) hidden.value = exact ? exact.id : '';
+                if (exact) renderAddressChoices(exact, document.getElementById('order-address')?.value || '');
             });
-            input.addEventListener('focus', showSuggestions);
-            input.addEventListener('click', showSuggestions);
-
+            input.addEventListener('focus', show);
+            input.addEventListener('click', show);
             input.addEventListener('blur', () => {
                 setTimeout(() => {
-                    const val = input.value.trim().toLowerCase();
-                    if (val) {
-                        const matched = clientes.find(c => 
-                            (c.name && c.name.trim().toLowerCase() === val) ||
-                            (c.clientCode && c.clientCode.trim().toLowerCase() === val) ||
-                            (c.id && c.id.trim().toLowerCase() === val)
-                        ) || clientes.find(c => c.name && c.name.trim().toLowerCase().startsWith(val))
-                          || clientes.find(c => c.name && c.name.trim().toLowerCase().includes(val));
-                        if (matched) {
-                            input.value = matched.name;
-                            if (hidden) hidden.value = matched.id;
-                            renderAddressChoices(matched, document.getElementById('order-address')?.value || '');
-                        }
+                    const val = normalizeSearchStr(input.value);
+                    if (!val) return;
+                    const matched = findExactClient(input.value)
+                        || clientes.find(c => normalizeSearchStr(c.name).startsWith(val))
+                        || clientes.find(c => normalizeSearchStr(c.name).includes(val));
+                    if (matched) {
+                        input.value = matched.name;
+                        if (hidden) hidden.value = matched.id;
+                        renderAddressChoices(matched, document.getElementById('order-address')?.value || '');
                     }
                 }, 250);
             });
+            document.addEventListener('click', (e) => {
+                if (e.target !== input && !sug.contains(e.target)) sug.style.display = 'none';
+            });
+        }
+
+        function updateDetailAdminCallButton(phoneStr) {
+            const btn = document.getElementById('btnDetailCallClient');
+            if (!btn) return;
+            const href = getCleanTelHref(phoneStr);
+            if (phoneStr && href) {
+                btn.href = href;
+                btn.textContent = `📞 ${phoneStr}`;
+                btn.style.display = 'inline-flex';
+            } else {
+                btn.removeAttribute('href');
+                btn.textContent = '';
+                btn.style.display = 'none';
+            }
+        }
+
+        function updateDetailAdminMapsButton(addressStr, clientObj = null) {
+            const btn = document.getElementById('btnDetailOpenMaps');
+            if (!btn) return;
+            const clean = String(addressStr || '').trim();
+            const mUrl = getGoogleMapsUrl(clean, clientObj);
+            if (mUrl && clean && clean.toLowerCase() !== 'sin especificar' && clean.toLowerCase() !== 'sin domicilio') {
+                btn.href = mUrl;
+                btn.style.display = 'inline-flex';
+            } else {
+                btn.removeAttribute('href');
+                btn.style.display = 'none';
+            }
+        }
+
+        function renderDetailAddressChoices(c, selectedAddr = '') {
+            const cont = document.getElementById('detail-address-choices');
+            const dList = document.getElementById('detail-address-suggestions');
+            const addrInput = document.getElementById('detail-address-input');
+
+            const addrs = getClientRegisteredAddresses(c);
+            if (dList) dList.innerHTML = addrs.map(a => `<option value="${escapeHtmlText(a)}">`).join('');
+            if (!cont) return;
+            cont.innerHTML = '';
+            if (!c || addrs.length === 0) { cont.style.display = 'none'; return; }
+
+            cont.style.display = 'flex';
+            const cleanSelected = String(selectedAddr || '').trim().toLowerCase();
+            const markSelected = (targetCard) => {
+                cont.querySelectorAll('.address-choice-card').forEach(el => el.classList.remove('selected'));
+                targetCard.classList.add('selected');
+            };
+
+            addrs.forEach((addr, i) => {
+                const isSelected = cleanSelected && addr.toLowerCase() === cleanSelected;
+                const mapsUrl = getGoogleMapsUrl(addr, c);
+                const mapsBtn = mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Abrir ubicación en Google Maps" style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:rgba(0,180,216,0.15); border:1px solid var(--color-blue); color:var(--color-blue); border-radius:4px; font-size:11px; font-weight:700; text-decoration:none; flex-shrink:0;">🗺️ Maps</a>` : '';
+                const card = document.createElement('label');
+                card.className = `address-choice-card ${isSelected ? 'selected' : ''}`;
+                card.htmlFor = `addr-detail-opt-${i}`;
+                card.dataset.addr = addr.toLowerCase();
+                card.style.cssText = 'display:flex; align-items:center; gap:8px; cursor:pointer; padding:7px 10px; border-radius:6px; border:1px solid var(--border-color); background:rgba(255,255,255,0.02); transition:all 0.2s;';
+                card.innerHTML = `<input type="radio" name="detail-addr-choice" id="addr-detail-opt-${i}" value="${escapeHtmlText(addr)}" ${isSelected ? 'checked' : ''} style="cursor:pointer;"><span style="font-size:13px; flex-shrink:0;">📍</span><span style="font-size:12.5px; font-weight:600; color:var(--text-primary); flex:1; text-align:left; word-break:break-word;">${escapeHtmlText(addr)}</span>${mapsBtn}`;
+                const radio = card.querySelector('input');
+                const pick = () => { radio.checked = true; if (addrInput) addrInput.value = addr; markSelected(card); updateDetailAdminMapsButton(addr, c); };
+                radio.onchange = pick;
+                card.onclick = (e) => { if (e.target !== radio && !e.target.closest('a')) pick(); };
+                cont.appendChild(card);
+            });
+
+            const isCustom = Boolean(cleanSelected) && !addrs.some(a => a.toLowerCase() === cleanSelected);
+            const customCard = document.createElement('label');
+            customCard.className = `address-choice-card ${isCustom ? 'selected' : ''}`;
+            customCard.htmlFor = 'addr-detail-opt-custom';
+            customCard.dataset.addr = '__custom__';
+            customCard.style.cssText = 'display:flex; align-items:center; gap:8px; cursor:pointer; padding:7px 10px; border-radius:6px; border:1px dashed var(--color-blue); background:rgba(0,180,216,0.05);';
+            customCard.innerHTML = `<input type="radio" name="detail-addr-choice" id="addr-detail-opt-custom" value="CUSTOM" ${isCustom ? 'checked' : ''} style="cursor:pointer;"><span style="font-size:12.5px; font-weight:700; color:var(--color-blue); flex:1; text-align:left;">+ Otro Domicilio (escribir abajo)</span>`;
+            const customRadio = customCard.querySelector('input');
+            const pickCustom = () => {
+                customRadio.checked = true;
+                markSelected(customCard);
+                if (addrInput) {
+                    if (addrs.some(a => a.toLowerCase() === addrInput.value.trim().toLowerCase())) addrInput.value = '';
+                    addrInput.focus();
+                    updateDetailAdminMapsButton(addrInput.value, c);
+                }
+            };
+            customRadio.onchange = pickCustom;
+            customCard.onclick = (e) => { if (e.target !== customRadio) pickCustom(); };
+            cont.appendChild(customCard);
+        }
+
+        function selectClientForDetailOrder(clientObj, keepExistingAddress = false) {
+            if (!clientObj) return;
+            const input = document.getElementById('detail-client-input');
+            const hiddenId = document.getElementById('detail-client-id');
+            const addrInput = document.getElementById('detail-address-input');
+            const sug = document.getElementById('detail-client-suggestions');
+            if (input) input.value = clientObj.name || '';
+            if (hiddenId) hiddenId.value = clientObj.id || '';
+            if (sug) sug.style.display = 'none';
+
+            updateDetailAdminCallButton(clientObj.phone || clientObj.telefono || '');
+            const regAddrs = getClientRegisteredAddresses(clientObj);
+            let targetAddr = addrInput ? addrInput.value.trim() : '';
+            if (!keepExistingAddress) {
+                targetAddr = regAddrs[0] || clientObj.address || '';
+                if (addrInput) addrInput.value = targetAddr;
+            }
+            renderDetailAddressChoices(clientObj, targetAddr);
+            updateDetailAdminMapsButton(targetAddr, clientObj);
+        }
+
+        function syncDetailModalClientInfo() {
+            const modal = document.getElementById('modalDetalleOrden');
+            if (!modal || !modal.classList.contains('show')) return;
+
+            const curOrdId = (document.getElementById('detail-order-id-hidden')?.value || document.getElementById('detail-order-id')?.textContent || '').trim();
+            const curOrd = ordenesTrabajo.find(o => o.id === curOrdId);
+            if (curOrd) {
+                const phone = getOrderClientPhone(curOrd);
+                const telHref = getCleanTelHref(phone);
+                const collabPhoneEl = document.getElementById('detail-client-phone-collab');
+                if (collabPhoneEl) {
+                    collabPhoneEl.innerHTML = (phone && telHref)
+                        ? `<span style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${escapeHtmlText(phone)}</span><a href="${telHref}" class="btn-call-client-lg" title="Llamar al cliente">📞 Llamar</a>`
+                        : `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">Sin teléfono registrado</span>`;
+                }
+            }
+
+            const hiddenId = document.getElementById('detail-client-id')?.value.trim() || '';
+            const activeClient = (hiddenId && clientes.find(c => c.id === hiddenId || c.clientCode === hiddenId))
+                || findExactClient(document.getElementById('detail-client-input')?.value);
+            if (activeClient) {
+                const curAddr = document.getElementById('detail-address-input')?.value || '';
+                updateDetailAdminCallButton(activeClient.phone || activeClient.telefono || '');
+                renderDetailAddressChoices(activeClient, curAddr);
+                updateDetailAdminMapsButton(curAddr, activeClient);
+            }
+        }
+
+        function setupDetailClientAutocomplete() {
+            const input = document.getElementById('detail-client-input');
+            const hiddenId = document.getElementById('detail-client-id');
+            const sug = document.getElementById('detail-client-suggestions');
+            const addrInput = document.getElementById('detail-address-input');
+            if (!input || !sug) return;
+
+            const show = (filterByInput) => renderClientSuggestionsList(sug, input.value.trim(), {
+                currentId: hiddenId ? hiddenId.value.trim() : '',
+                filterByInput,
+                onSelect: (c) => {
+                    const prevId = hiddenId ? hiddenId.value.trim() : '';
+                    selectClientForDetailOrder(c, Boolean(prevId) && (prevId === c.id || prevId === c.clientCode));
+                },
+                onCreate: (val) => openNewClientModalForDetailOrder(val)
+            });
+
+            input.addEventListener('focus', () => show(false));
+            input.addEventListener('click', () => show(false));
+            input.addEventListener('input', () => {
+                show(true);
+                const exact = findExactClient(input.value);
+                const curAddr = addrInput ? addrInput.value : '';
+                if (!exact) {
+                    if (hiddenId) hiddenId.value = '';
+                    updateDetailAdminCallButton('');
+                    renderDetailAddressChoices(null, curAddr);
+                    updateDetailAdminMapsButton(curAddr, null);
+                    return;
+                }
+                const prevId = hiddenId ? hiddenId.value.trim() : '';
+                if (hiddenId) hiddenId.value = exact.id;
+                updateDetailAdminCallButton(exact.phone || exact.telefono || '');
+                const nextAddr = (prevId !== exact.id && addrInput && !curAddr.trim())
+                    ? (getClientRegisteredAddresses(exact)[0] || '')
+                    : curAddr;
+                if (addrInput && nextAddr !== curAddr) addrInput.value = nextAddr;
+                renderDetailAddressChoices(exact, nextAddr);
+                updateDetailAdminMapsButton(nextAddr, exact);
+            });
+
+            if (addrInput) {
+                addrInput.addEventListener('input', () => {
+                    const cid = hiddenId ? hiddenId.value.trim() : '';
+                    const curClient = cid ? clientes.find(c => c.id === cid || c.clientCode === cid) : null;
+                    updateDetailAdminMapsButton(addrInput.value, curClient);
+                    const cont = document.getElementById('detail-address-choices');
+                    if (!cont || cont.style.display === 'none') return;
+                    const typed = addrInput.value.trim().toLowerCase();
+                    let matched = false;
+                    cont.querySelectorAll('.address-choice-card').forEach(card => {
+                        const hit = card.dataset.addr !== '__custom__' && card.dataset.addr === typed;
+                        card.classList.toggle('selected', hit);
+                        const r = card.querySelector('input[type="radio"]');
+                        if (r) r.checked = hit;
+                        if (hit) matched = true;
+                    });
+                    if (!matched) {
+                        const custom = cont.querySelector('.address-choice-card[data-addr="__custom__"]');
+                        if (custom) {
+                            custom.classList.add('selected');
+                            const r = custom.querySelector('input[type="radio"]');
+                            if (r) r.checked = true;
+                        }
+                    }
+                });
+            }
 
             document.addEventListener('click', (e) => {
                 if (e.target !== input && !sug.contains(e.target)) sug.style.display = 'none';
@@ -2323,23 +2579,8 @@
             }
 
             // Recolectar todas las direcciones reales del cliente
-            const addrs = [];
-            if (Array.isArray(c.addresses)) {
-                c.addresses.forEach(a => {
-                    const str = typeof a === 'object' ? (a.address || a.dir || '') : String(a || '');
-                    if (str && str.trim() && str.toLowerCase() !== 'sin especificar' && str.toLowerCase() !== 'sin domicilio' && !addrs.includes(str.trim())) {
-                        addrs.push(str.trim());
-                    }
-                });
-            }
-            if (c.address && c.address.trim() && c.address.toLowerCase() !== 'sin especificar' && c.address.toLowerCase() !== 'sin domicilio' && !addrs.includes(c.address.trim())) {
-                addrs.unshift(c.address.trim());
-            }
-            if (c.domicilio && c.domicilio.trim() && c.domicilio.toLowerCase() !== 'sin especificar' && c.domicilio.toLowerCase() !== 'sin domicilio' && !addrs.includes(c.domicilio.trim())) {
-                addrs.push(c.domicilio.trim());
-            }
-
-            if (selectedAddr && selectedAddr.trim() && selectedAddr.toLowerCase() !== 'sin especificar' && selectedAddr.toLowerCase() !== 'sin domicilio' && !addrs.includes(selectedAddr.trim())) {
+            const addrs = getClientRegisteredAddresses(c);
+            if (selectedAddr && selectedAddr.trim() && selectedAddr.toLowerCase() !== 'sin especificar' && selectedAddr.toLowerCase() !== 'sin domicilio' && !addrs.some(a => a.toLowerCase() === selectedAddr.trim().toLowerCase())) {
                 addrs.push(selectedAddr.trim());
             }
 
@@ -2438,14 +2679,16 @@
         }
 
         // Enviar formulario Nueva Orden
+        let isSavingNewOrder = false;
         const formNuevaOrden = document.getElementById('formNuevaOrden');
         if (formNuevaOrden) {
             formNuevaOrden.addEventListener('submit', async (event) => {
                 event.preventDefault();
+                if (isSavingNewOrder) return;
 
                 const clientVal = document.getElementById('order-client').value;
                 const clientSearchVal = document.getElementById('order-client-search').value.trim();
-                const address = document.getElementById('order-address').value.trim();
+                let address = document.getElementById('order-address').value.trim();
                 const type = document.getElementById('order-type').value.trim();
                 const dateVal = document.getElementById('order-date').value;
                 const timeVal = document.getElementById('order-time') ? document.getElementById('order-time').value : "";
@@ -2479,6 +2722,13 @@
                     }
                 }
 
+                const submitNewBtn = formNuevaOrden.querySelector('button[type="submit"]');
+                isSavingNewOrder = true;
+                if (submitNewBtn) {
+                    submitNewBtn.disabled = true;
+                    submitNewBtn.textContent = 'Guardando...';
+                }
+
                 try {
                     let clientId = "";
                     let clientName = "";
@@ -2486,13 +2736,13 @@
 
                     let clientObj = clientes.find(c => c.id === clientVal);
                     if (!clientObj && clientSearchVal) {
-                        const searchLower = clientSearchVal.trim().toLowerCase();
-                        clientObj = clientes.find(c => 
-                            (c.name && c.name.trim().toLowerCase() === searchLower) ||
-                            (c.clientCode && c.clientCode.trim().toLowerCase() === searchLower) ||
-                            (c.id && c.id.trim().toLowerCase() === searchLower)
-                        ) || clientes.find(c => c.name && c.name.trim().toLowerCase().startsWith(searchLower))
-                          || clientes.find(c => c.name && c.name.trim().toLowerCase().includes(searchLower));
+                        const searchLower = normalizeSearchStr(clientSearchVal);
+                        clientObj = clientes.find(c =>
+                            normalizeSearchStr(c.name) === searchLower ||
+                            normalizeSearchStr(c.clientCode) === searchLower ||
+                            normalizeSearchStr(c.id) === searchLower
+                        ) || clientes.find(c => normalizeSearchStr(c.name).startsWith(searchLower))
+                          || clientes.find(c => normalizeSearchStr(c.name).includes(searchLower));
                     }
 
                     if (clientObj) {
@@ -2522,7 +2772,7 @@
                             notes: 'Creado desde Orden de Trabajo',
                             updatedAt: new Date().toISOString()
                         };
-                        clientes.unshift(newClientData);
+                        clientes = dedupeById([newClientData, ...clientes]);
                         try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientes)); } catch(e) {}
                         if (typeof db !== 'undefined' && db) {
                             await db.collection('clientes').doc(clientId).set(newClientData, { merge: true }).catch(err => console.warn(err));
@@ -2556,15 +2806,15 @@
                         timestamp: new Date().toISOString()
                     };
 
-                    // Optimistic update
-                    ordenesTrabajo.unshift(nuevaOT);
+                    // Optimistic update (sin duplicados por ID)
+                    ordenesTrabajo = dedupeById([nuevaOT, ...ordenesTrabajo]);
                     localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
                     renderOrdersFullTable();
                     renderLiveWorkSummary();
                     closeAddOrderModal();
 
                     // Guardar en Firestore
-                    await db.collection('ordenes').doc(orderIdStr).set(nuevaOT);
+                    await db.collection('ordenes').doc(orderIdStr).set(nuevaOT, { merge: true });
                     await saveNewAddressToClient(clientId, clientName, address);
 
                     showToast("¡Orden de trabajo creada y sincronizada!", "success");
@@ -2574,6 +2824,12 @@
                 } catch (error) {
                     console.error("Error al abrir orden:", error);
                     showToast("Error al abrir orden: " + error.message, "error");
+                } finally {
+                    isSavingNewOrder = false;
+                    if (submitNewBtn) {
+                        submitNewBtn.disabled = false;
+                        submitNewBtn.textContent = 'Crear Orden';
+                    }
                 }
             });
         }
@@ -2766,10 +3022,21 @@
         };
 
         window.openOrderDetailsModal = function (orderId) {
+            try {
+                const cached = localStorage.getItem('electrofrio_clients');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length > 0) clientes = dedupeById(parsed);
+                }
+            } catch(e) {}
+
             const ord = ordenesTrabajo.find(o => o.id === orderId);
             if (!ord) return;
 
+            isSavingOrderEdit = false;
             document.getElementById('detail-order-id').textContent = ord.id;
+            const detailOrderHidden = document.getElementById('detail-order-id-hidden');
+            if (detailOrderHidden) detailOrderHidden.value = ord.id;
 
             const detailCreatedBy = document.getElementById('detail-created-by');
             if (detailCreatedBy) {
@@ -2865,65 +3132,24 @@
                 };
             }
 
-            // Link Teléfono Admin
-            const btnDetailCall = document.getElementById('btnDetailCallClient');
-            const updateAdminCallButton = (phoneStr) => {
-                if (!btnDetailCall) return;
-                const href = getCleanTelHref(phoneStr);
-                if (phoneStr && href) {
-                    btnDetailCall.href = href;
-                    btnDetailCall.textContent = `📞 ${phoneStr}`;
-                    btnDetailCall.style.display = 'inline-flex';
-                } else {
-                    btnDetailCall.removeAttribute('href');
-                    btnDetailCall.textContent = '';
-                    btnDetailCall.style.display = 'none';
-                }
-            };
-            updateAdminCallButton(clientPhone);
-
-            // Link Maps Admin
-            const btnDetailMaps = document.getElementById('btnDetailOpenMaps');
-            if (btnDetailMaps) {
-                if (mUrl && ord.address && ord.address !== 'Sin especificar') {
-                    btnDetailMaps.href = mUrl;
-                    btnDetailMaps.style.display = 'inline-flex';
-                } else {
-                    btnDetailMaps.style.display = 'none';
-                }
-            }
+            // Link Teléfono y Maps Admin
+            updateDetailAdminCallButton(clientPhone);
+            updateDetailAdminMapsButton(ord.address || "", cObj);
 
             const detailClientInput = document.getElementById('detail-client-input');
+            const detailClientIdInput = document.getElementById('detail-client-id');
+            const detailClientSug = document.getElementById('detail-client-suggestions');
             const detailAddressInput = document.getElementById('detail-address-input');
             const detailTypeInput = document.getElementById('detail-type-input');
 
-            if (detailClientInput) {
-                detailClientInput.value = ord.client || "";
-                detailClientInput.oninput = () => {
-                    const typed = detailClientInput.value.trim().toLowerCase();
-                    const matched = clientes.find(c => c.name && c.name.trim().toLowerCase() === typed);
-                    updateAdminCallButton(matched ? (matched.phone || matched.telefono || '') : '');
-                };
-            }
+            if (detailClientInput) detailClientInput.value = ord.client || "";
+            if (detailClientIdInput) detailClientIdInput.value = cObj ? (cObj.id || "") : (ord.clientId || "");
+            if (detailClientSug) detailClientSug.style.display = 'none';
             if (detailAddressInput) detailAddressInput.value = ord.address || "";
             if (detailTypeInput) detailTypeInput.value = ord.type || "";
 
-            // Llenar sugerencias de domicilios del cliente para selección rápida
-            const dList = document.getElementById('detail-address-suggestions');
-            if (dList && cObj) {
-                const addrs = [];
-                if (Array.isArray(cObj.addresses)) {
-                    cObj.addresses.forEach(a => {
-                        if (a && a.trim() && a.toLowerCase() !== 'sin especificar' && a.toLowerCase() !== 'sin domicilio' && !addrs.includes(a.trim())) {
-                            addrs.push(a.trim());
-                        }
-                    });
-                }
-                if (cObj.address && cObj.address.trim() && cObj.address.toLowerCase() !== 'sin especificar' && cObj.address.toLowerCase() !== 'sin domicilio' && !addrs.includes(cObj.address.trim())) {
-                    addrs.unshift(cObj.address.trim());
-                }
-                dList.innerHTML = addrs.map(a => `<option value="${a}">`).join('');
-            }
+            // Renderizar tarjetas de domicilios y sugerencias del cliente actual
+            renderDetailAddressChoices(cObj, ord.address || "");
 
             const statusSelect = document.getElementById('detail-status');
             if (statusSelect) statusSelect.value = ord.status || "Pendiente";
@@ -2976,7 +3202,10 @@
             const btnSaveOrderDetail = document.getElementById('btnSaveOrderDetail');
             const btnDetailDelete = document.getElementById('btnDetailDelete');
 
-            if (btnSaveOrderDetail) btnSaveOrderDetail.textContent = 'Guardar Cambios';
+            if (btnSaveOrderDetail) {
+                btnSaveOrderDetail.disabled = false;
+                btnSaveOrderDetail.textContent = 'Guardar Cambios';
+            }
             if (btnDetailDelete) btnDetailDelete.style.display = role === 'Administrador' ? 'block' : 'none';
 
             // Sincronizar aviso y botón de planilla con el estado real
@@ -3067,15 +3296,19 @@
         };
 
         window.closeDetailModal = function() {
+            const sug = document.getElementById('detail-client-suggestions');
+            if (sug) sug.style.display = 'none';
             const modal = document.getElementById('modalDetalleOrden');
             if (modal) modal.classList.remove('show');
         };
 
-        // Formulario Guardar Cambios Detalle (Solo Administrador)
+        // Formulario Guardar Cambios Detalle (Solo Administrador) — actualización estricta por ID, sin duplicados
+        let isSavingOrderEdit = false;
         const formEditarOrden = document.getElementById('formEditarOrden');
         if (formEditarOrden) {
             formEditarOrden.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (isSavingOrderEdit) return;
 
                 if (role === 'Colaborador') {
                     showToast("Los colaboradores no pueden modificar las órdenes. Utilice la Planilla de Trabajo para registrar su labor.", "warning");
@@ -3083,17 +3316,29 @@
                     return;
                 }
 
-                const orderId = document.getElementById('detail-order-id').textContent.trim();
+                const orderId = (document.getElementById('detail-order-id-hidden')?.value || document.getElementById('detail-order-id')?.textContent || '').trim();
+                if (!orderId) {
+                    showToast("No se identificó el código de la orden a editar.", "error");
+                    return;
+                }
+
                 const status = document.getElementById('detail-status').value;
                 const obsVal = document.getElementById('detail-observations') ? document.getElementById('detail-observations').value.trim() : "";
 
                 const clientVal = document.getElementById('detail-client-input') ? document.getElementById('detail-client-input').value.trim() : "";
+                const selectedClientId = document.getElementById('detail-client-id') ? document.getElementById('detail-client-id').value.trim() : "";
                 const addressVal = document.getElementById('detail-address-input') ? document.getElementById('detail-address-input').value.trim() : "";
                 const typeVal = document.getElementById('detail-type-input') ? document.getElementById('detail-type-input').value.trim() : "";
                 const date = document.getElementById('detail-date') ? document.getElementById('detail-date').value : "";
                 const time = document.getElementById('detail-time') ? document.getElementById('detail-time').value : "";
                 const timeEnd = document.getElementById('detail-time-end') ? document.getElementById('detail-time-end').value : "";
                 const assignees = Array.from(document.querySelectorAll('input[name="edit-order-assignees"]:checked')).map(cb => cb.value);
+
+                if (!clientVal) {
+                    showToast("Por favor, seleccioná o ingresá un cliente.", "warning");
+                    document.getElementById('detail-client-input')?.focus();
+                    return;
+                }
 
                 if (role !== 'Colaborador' && date && time) {
                     for (const assignee of assignees) {
@@ -3106,75 +3351,66 @@
                     }
                 }
 
-                // 1. Optimistic Update
-                const currentAdminName = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
-                const ordIdx = ordenesTrabajo.findIndex(o => o.id === orderId);
-                let timeRangeVal = "";
-                if (time && timeEnd) timeRangeVal = `${time}HS-${timeEnd}HS`;
-                else if (time) timeRangeVal = `${time}HS`;
-
-                const matchedClientObj = clientes.find(c => c.name && c.name.trim().toLowerCase() === clientVal.toLowerCase()) ||
-                    (ordIdx > -1 ? findClientForOrder(ordenesTrabajo[ordIdx]) : null);
-                const resolvedClientPhone = (matchedClientObj && (matchedClientObj.phone || matchedClientObj.telefono))
-                    ? String(matchedClientObj.phone || matchedClientObj.telefono).trim()
-                    : (ordIdx > -1 ? String(ordenesTrabajo[ordIdx].clientPhone || '').trim() : '');
-
-                let newAssignedBy = '';
-                if (ordIdx > -1) {
-                    newAssignedBy = ordenesTrabajo[ordIdx].assignedBy || '';
-                    const hasAssignedTechs = assignees.length > 0 && !assignees.every(a => a === "Sin Asignar");
-                    if (hasAssignedTechs) {
-                        const oldAssignees = (ordenesTrabajo[ordIdx].assignees || []).filter(a => a !== 'Sin Asignar').sort().join(',');
-                        const curAssignees = assignees.filter(a => a !== 'Sin Asignar').sort().join(',');
-                        if (!newAssignedBy || oldAssignees !== curAssignees) {
-                            newAssignedBy = currentAdminName;
-                        }
-                    } else {
-                        newAssignedBy = '';
-                    }
-
-                    if (role === 'Colaborador') {
-                        ordenesTrabajo[ordIdx].status = status;
-                        ordenesTrabajo[ordIdx].observations = obsVal;
-                    } else {
-                        ordenesTrabajo[ordIdx].client = clientVal;
-                        if (matchedClientObj && matchedClientObj.id) {
-                            ordenesTrabajo[ordIdx].clientId = matchedClientObj.id;
-                        }
-                        ordenesTrabajo[ordIdx].clientPhone = resolvedClientPhone;
-                        ordenesTrabajo[ordIdx].address = addressVal;
-                        ordenesTrabajo[ordIdx].type = typeVal;
-                        ordenesTrabajo[ordIdx].status = status;
-                        ordenesTrabajo[ordIdx].observations = obsVal;
-                        ordenesTrabajo[ordIdx].date = date;
-                        ordenesTrabajo[ordIdx].time = time;
-                        ordenesTrabajo[ordIdx].timeEnd = timeEnd;
-                        ordenesTrabajo[ordIdx].timeRange = timeRangeVal;
-                        ordenesTrabajo[ordIdx].assignees = assignees.length > 0 ? assignees : ["Sin Asignar"];
-                        ordenesTrabajo[ordIdx].assignedBy = newAssignedBy;
-                        if (!ordenesTrabajo[ordIdx].createdBy) {
-                            ordenesTrabajo[ordIdx].createdBy = currentAdminName;
-                        }
-                    }
-                    localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
+                const saveBtn = document.getElementById('btnSaveOrderDetail');
+                isSavingOrderEdit = true;
+                if (saveBtn) {
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = 'Guardando...';
                 }
 
-                renderOrdersFullTable();
-                renderLiveWorkSummary();
-                closeDetailModal();
-
-                showToast(role === 'Colaborador' ? `Estado de la orden ${orderId} actualizado` : "Orden guardada correctamente", "success");
-
-                // 2. Background Firestore update
                 try {
-                    if (role === 'Colaborador') {
-                        await db.collection('ordenes').doc(orderId).update({
-                            status: status,
-                            observations: obsVal
-                        });
-                    } else {
-                        const updateData = {
-                            client: clientVal,
+                    // 1. Optimistic Update estrictamente sobre el registro existente (nunca crea una orden nueva)
+                    const currentAdminName = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+                    const ordIdx = ordenesTrabajo.findIndex(o => String(o.id || '').trim() === orderId);
+                    const existingOrder = ordIdx > -1 ? ordenesTrabajo[ordIdx] : null;
+                    let timeRangeVal = "";
+                    if (time && timeEnd) timeRangeVal = `${time}HS-${timeEnd}HS`;
+                    else if (time) timeRangeVal = `${time}HS`;
+
+                    // Resolver cliente exacto sin mezclar ID/teléfono del cliente viejo si se cambió el nombre
+                    const normClientVal = normalizeSearchStr(clientVal);
+                    let matchedClientObj = null;
+                    if (selectedClientId) {
+                        const byId = clientes.find(c => c.id === selectedClientId || c.clientCode === selectedClientId);
+                        if (byId && normalizeSearchStr(byId.name) === normClientVal) {
+                            matchedClientObj = byId;
+                        }
+                    }
+                    if (!matchedClientObj) {
+                        matchedClientObj = clientes.find(c =>
+                            normalizeSearchStr(c.name) === normClientVal ||
+                            normalizeSearchStr(c.clientCode) === normClientVal
+                        ) || null;
+                    }
+
+                    const isSameOriginalClientName = existingOrder && normalizeSearchStr(existingOrder.client) === normClientVal;
+                    const resolvedClientName = matchedClientObj ? matchedClientObj.name : clientVal;
+                    const resolvedClientId = matchedClientObj
+                        ? (matchedClientObj.id || '')
+                        : (isSameOriginalClientName ? (existingOrder.clientId || '') : '');
+                    const resolvedClientPhone = (matchedClientObj && (matchedClientObj.phone || matchedClientObj.telefono))
+                        ? String(matchedClientObj.phone || matchedClientObj.telefono).trim()
+                        : (isSameOriginalClientName && existingOrder ? String(existingOrder.clientPhone || '').trim() : '');
+
+                    let newAssignedBy = '';
+                    if (existingOrder) {
+                        newAssignedBy = existingOrder.assignedBy || '';
+                        const hasAssignedTechs = assignees.length > 0 && !assignees.every(a => a === "Sin Asignar");
+                        if (hasAssignedTechs) {
+                            const oldAssignees = (existingOrder.assignees || []).filter(a => a !== 'Sin Asignar').sort().join(',');
+                            const curAssignees = assignees.filter(a => a !== 'Sin Asignar').sort().join(',');
+                            if (!newAssignedBy || oldAssignees !== curAssignees) {
+                                newAssignedBy = currentAdminName;
+                            }
+                        } else {
+                            newAssignedBy = '';
+                        }
+
+                        ordenesTrabajo[ordIdx] = {
+                            ...existingOrder,
+                            id: orderId,
+                            client: resolvedClientName,
+                            clientId: resolvedClientId,
                             clientPhone: resolvedClientPhone,
                             address: addressVal,
                             type: typeVal,
@@ -3186,21 +3422,53 @@
                             timeRange: timeRangeVal,
                             assignees: assignees.length > 0 ? assignees : ["Sin Asignar"],
                             assignedBy: newAssignedBy,
-                            timestamp: new Date().toISOString()
+                            createdBy: existingOrder.createdBy || currentAdminName,
+                            updatedAt: new Date().toISOString()
                         };
-                        if (matchedClientObj && matchedClientObj.id) {
-                            updateData.clientId = matchedClientObj.id;
-                        }
-                        if (ordIdx > -1 && ordenesTrabajo[ordIdx]?.createdBy) {
-                            updateData.createdBy = ordenesTrabajo[ordIdx].createdBy;
-                        }
-                        await db.collection('ordenes').doc(orderId).update(updateData);
-                        await saveNewAddressToClient("", clientVal, addressVal);
+                        ordenesTrabajo = dedupeById(ordenesTrabajo);
+                        localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
                     }
-                    window.parent.postMessage({ type: 'ORDER_UPDATED' }, '*');
+
+                    renderOrdersFullTable();
+                    renderLiveWorkSummary();
+                    closeDetailModal();
+
+                    showToast("Orden guardada correctamente", "success");
+
+                    // 2. Background Firestore update con set(..., { merge: true }) sobre el mismo doc(orderId)
+                    const updateData = {
+                        id: orderId,
+                        client: resolvedClientName,
+                        clientId: resolvedClientId,
+                        clientPhone: resolvedClientPhone,
+                        address: addressVal,
+                        type: typeVal,
+                        status: status,
+                        observations: obsVal,
+                        date: date,
+                        time: time,
+                        timeEnd: timeEnd,
+                        timeRange: timeRangeVal,
+                        assignees: assignees.length > 0 ? assignees : ["Sin Asignar"],
+                        assignedBy: newAssignedBy,
+                        createdBy: (existingOrder && existingOrder.createdBy) ? existingOrder.createdBy : currentAdminName,
+                        timestamp: (existingOrder && existingOrder.timestamp) ? existingOrder.timestamp : new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    };
+                    await db.collection('ordenes').doc(orderId).set(updateData, { merge: true });
+                    if (matchedClientObj && resolvedClientId) {
+                        await saveNewAddressToClient(resolvedClientId, resolvedClientName, addressVal);
+                    }
+                    window.parent.postMessage({ type: 'ORDER_UPDATED', orderId: orderId, status: status }, '*');
                 } catch (err) {
                     console.error("Error al actualizar orden en Firestore:", err);
                     showToast("Error de sincronización con el servidor", "error");
+                } finally {
+                    isSavingOrderEdit = false;
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = 'Guardar Cambios';
+                    }
                 }
             });
         }
@@ -3251,8 +3519,10 @@
 
         // 15. MODAL NUEVO CLIENTE (CENTRADO)
         let isSavingClient = false;
+        let newClientModalCaller = null;
 
         window.openNewClientModal = function(clientId = null, caller = null, defaultName = '') {
+            newClientModalCaller = caller || null;
             const modal = document.getElementById('modalNuevoClienteCentered');
             const title = document.getElementById('clientModalTitle');
             const form = document.getElementById('formNuevoClienteModal');
@@ -3312,6 +3582,12 @@
             const searchInput = document.getElementById('order-client-search');
             const searchVal = defaultName || (searchInput ? searchInput.value.trim() : '');
             openNewClientModal(null, 'order', searchVal);
+        };
+
+        window.openNewClientModalForDetailOrder = function(defaultName = '') {
+            const detailInput = document.getElementById('detail-client-input');
+            const searchVal = defaultName || (detailInput ? detailInput.value.trim() : '');
+            openNewClientModal(null, 'detail', searchVal);
         };
 
         window.closeNewClientModal = function() {
@@ -3501,6 +3777,7 @@
                     clientes.unshift(clientData);
                     savedClient = clientData;
                 }
+                clientes = dedupeById(clientes);
                 localStorage.setItem('electrofrio_clients', JSON.stringify(clientes));
                 renderOrdersFullTable();
                 renderLiveWorkSummary();
@@ -3520,15 +3797,23 @@
                     showToast(`Cliente guardado correctamente (${code})`, "success");
                 }
 
-                // Auto-seleccionar en Nueva Orden si el modal de orden está abierto
-                const orderSearchInput = document.getElementById('order-client-search');
-                const orderHiddenId = document.getElementById('order-client');
-                if (orderSearchInput && orderHiddenId && savedClient) {
-                    orderSearchInput.value = savedClient.name;
-                    orderHiddenId.value = savedClient.id;
-                    renderAddressChoices(savedClient, savedClient.address || '');
+                // Auto-seleccionar en el modal de orden que corresponda sin cruzar contextos
+                const detailModalOpen = document.getElementById('modalDetalleOrden')?.classList.contains('show');
+                const newOrderModalOpen = document.getElementById('modalNuevaOrden')?.classList.contains('show');
+                if (savedClient && (newClientModalCaller === 'detail' || (detailModalOpen && newClientModalCaller !== 'order'))) {
+                    selectClientForDetailOrder(savedClient, false);
                     showToast(`Cliente "${savedClient.name}" seleccionado en la orden`, "info");
+                } else if (savedClient && (newClientModalCaller === 'order' || newOrderModalOpen)) {
+                    const orderSearchInput = document.getElementById('order-client-search');
+                    const orderHiddenId = document.getElementById('order-client');
+                    if (orderSearchInput && orderHiddenId) {
+                        orderSearchInput.value = savedClient.name;
+                        orderHiddenId.value = savedClient.id;
+                        renderAddressChoices(savedClient, savedClient.address || '');
+                        showToast(`Cliente "${savedClient.name}" seleccionado en la orden`, "info");
+                    }
                 }
+                newClientModalCaller = null;
 
                 closeNewClientModal();
             } catch(err) {
@@ -3546,33 +3831,33 @@
         };
 
         async function saveNewAddressToClient(clientId, clientName, address) {
-            if (!address || address.trim() === '' || address.trim().toLowerCase() === 'sin especificar') return;
-            const formattedAddress = address.trim();
+            const formattedAddress = String(address || '').trim();
+            const normAddress = formattedAddress.toLowerCase();
+            if (!formattedAddress || normAddress === 'sin especificar' || normAddress === 'sin domicilio') return;
 
+            let clientObj = null;
             if (clientId) {
-                const clientObj = clientes.find(c => c.id === clientId);
-                if (clientObj) {
-                    const curAddrs = Array.isArray(clientObj.addresses) ? clientObj.addresses : [clientObj.address || 'Sin especificar'];
-                    if (!curAddrs.includes(formattedAddress)) {
-                        curAddrs.unshift(formattedAddress);
-                        await db.collection('clientes').doc(clientId).update({
-                            address: formattedAddress,
-                            addresses: curAddrs
-                        }).catch(() => {});
-                    }
+                clientObj = clientes.find(c => c.id === clientId || c.clientCode === clientId) || null;
+            }
+            if (!clientObj && clientName) {
+                const normName = normalizeSearchStr(clientName);
+                clientObj = clientes.find(c => normalizeSearchStr(c.name) === normName) || null;
+            }
+            if (!clientObj || !clientObj.id) return;
+
+            const curAddrs = getClientRegisteredAddresses(clientObj);
+            const alreadyExists = curAddrs.some(a => a.trim().toLowerCase() === normAddress);
+            if (!alreadyExists) {
+                const updatedAddrs = [formattedAddress, ...curAddrs];
+                clientObj.addresses = updatedAddrs;
+                if (!clientObj.address || clientObj.address.toLowerCase() === 'sin especificar' || clientObj.address.toLowerCase() === 'sin domicilio') {
+                    clientObj.address = formattedAddress;
                 }
-            } else if (clientName) {
-                const clientObj = clientes.find(c => c.name && c.name.toLowerCase() === clientName.toLowerCase());
-                if (clientObj) {
-                    const curAddrs = Array.isArray(clientObj.addresses) ? clientObj.addresses : [clientObj.address || 'Sin especificar'];
-                    if (!curAddrs.includes(formattedAddress)) {
-                        curAddrs.unshift(formattedAddress);
-                        await db.collection('clientes').doc(clientObj.id).update({
-                            address: formattedAddress,
-                            addresses: curAddrs
-                        }).catch(() => {});
-                    }
-                }
+                try { localStorage.setItem('electrofrio_clients', JSON.stringify(dedupeById(clientes))); } catch(e) {}
+                await db.collection('clientes').doc(clientObj.id).set({
+                    address: clientObj.address || formattedAddress,
+                    addresses: updatedAddrs
+                }, { merge: true }).catch(() => {});
             }
         }
 
@@ -3637,7 +3922,7 @@
             if (event.data.type === 'ORDER_UPDATED' || event.data.type === 'ORDER_COMPLETED') {
                 try {
                     const cached = localStorage.getItem('electrofrio_workorders');
-                    if (cached) ordenesTrabajo = JSON.parse(cached) || ordenesTrabajo;
+                    if (cached) ordenesTrabajo = dedupeById(JSON.parse(cached) || ordenesTrabajo);
                     const cachedSheets = localStorage.getItem('electrofrio_worksheets');
                     if (cachedSheets) planillas = JSON.parse(cachedSheets) || planillas;
                     renderOrdersFullTable();
@@ -3651,7 +3936,7 @@
             if (event.data.type === 'CLIENT_UPDATED' || event.data.type === 'CLIENT_DELETED') {
                 try {
                     const cached = localStorage.getItem('electrofrio_clients');
-                    if (cached) clientes = JSON.parse(cached) || clientes;
+                    if (cached) clientes = dedupeById(JSON.parse(cached) || clientes);
                     renderOrdersFullTable();
                     renderLiveWorkSummary();
                     const curClientId = document.getElementById('order-client')?.value;
@@ -3659,6 +3944,7 @@
                         const curC = clientes.find(c => c.id === curClientId || c.clientCode === curClientId);
                         if (curC) renderAddressChoices(curC, document.getElementById('order-address')?.value || '');
                     }
+                    syncDetailModalClientInfo();
                 } catch(e) {}
             }
         });
@@ -3739,7 +4025,8 @@
                         list.push(data);
                     }
                 });
-                clientes = list;
+                if (snap.metadata && snap.metadata.fromCache && list.length === 0 && clientes.length > 0) return;
+                clientes = dedupeById(list);
                 try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientes)); } catch(e) {}
                 renderOrdersFullTable();
                 renderLiveWorkSummary();
@@ -3748,32 +4035,7 @@
                     const curC = clientes.find(c => c.id === curClientId || c.clientCode === curClientId);
                     if (curC) renderAddressChoices(curC, document.getElementById('order-address')?.value || '');
                 }
-                if (document.getElementById('modalDetalleOrden')?.classList.contains('show')) {
-                    const curOrdId = document.getElementById('detail-order-id')?.textContent.trim();
-                    const curOrd = ordenesTrabajo.find(o => o.id === curOrdId);
-                    if (curOrd) {
-                        const phone = getOrderClientPhone(curOrd);
-                        const telHref = getCleanTelHref(phone);
-                        const collabPhoneEl = document.getElementById('detail-client-phone-collab');
-                        if (collabPhoneEl) {
-                            collabPhoneEl.innerHTML = (phone && telHref)
-                                ? `<span style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${escapeHtmlText(phone)}</span><a href="${telHref}" class="btn-call-client-lg" title="Llamar al cliente">📞 Llamar</a>`
-                                : `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">Sin teléfono registrado</span>`;
-                        }
-                        const btnDetailCall = document.getElementById('btnDetailCallClient');
-                        if (btnDetailCall) {
-                            if (phone && telHref) {
-                                btnDetailCall.href = telHref;
-                                btnDetailCall.textContent = `📞 ${phone}`;
-                                btnDetailCall.style.display = 'inline-flex';
-                            } else {
-                                btnDetailCall.removeAttribute('href');
-                                btnDetailCall.textContent = '';
-                                btnDetailCall.style.display = 'none';
-                            }
-                        }
-                    }
-                }
+                syncDetailModalClientInfo();
             });
 
             // C. Colección Órdenes (Carga completa en tiempo real sin recortes de fecha)
@@ -3784,8 +4046,9 @@
                     data.id = doc.id;
                     list.push(data);
                 });
+                if (snap.metadata && snap.metadata.fromCache && list.length === 0 && ordenesTrabajo.length > 0) return;
 
-                ordenesTrabajo = list;
+                ordenesTrabajo = dedupeById(list);
                 ordenesTrabajo.sort((a, b) => {
                     const tB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
                     const tA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
@@ -3823,13 +4086,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             applyRoleVisibility();
             setupClientAutocomplete();
+            setupDetailClientAutocomplete();
             updateCollabFilterOptions();
 
             // Cargar de caché local inmediatamente
             const cachedOrders = localStorage.getItem('electrofrio_workorders');
             if (cachedOrders) {
                 try {
-                    ordenesTrabajo = JSON.parse(cachedOrders) || [];
+                    ordenesTrabajo = dedupeById(JSON.parse(cachedOrders) || []);
                     renderOrdersFullTable();
                     renderLiveWorkSummary();
                 } catch(e) {}
