@@ -18,6 +18,10 @@
     <!-- SheetJS (XLSX Export) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+    <!-- html2canvas & jsPDF (Exportación masiva de Planillas en 1 solo PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
     <!-- Historial de Planillas (2.572 registros históricos locales) -->
     <script src="../datos/historial_parsed.js"></script>
 
@@ -181,10 +185,113 @@
             align-items: center;
             gap: 6px;
             height: 38px;
+            white-space: nowrap;
+            flex-shrink: 0;
             transition: background 0.2s;
         }
         .btn-excel:hover {
             background-color: #1a5c37;
+        }
+
+        .btn-pdf {
+            background-color: #c62828;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 38px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: background 0.2s, opacity 0.2s;
+        }
+        .btn-pdf:hover:not(:disabled) {
+            background-color: #a31f1f;
+        }
+        .btn-pdf:disabled {
+            opacity: 0.72;
+            cursor: wait;
+        }
+
+        /* Estilos aislados para renderizado PDF de planillas */
+        .pdt-pdf-sheet {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: #111111;
+            line-height: 1.5;
+            background: #ffffff;
+            width: 100%;
+            text-align: left;
+            box-sizing: border-box;
+        }
+        .pdt-pdf-sheet * {
+            box-sizing: border-box;
+        }
+        .pdt-pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #00c0ff;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+        .pdt-pdf-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0b192c;
+            letter-spacing: 0.5px;
+        }
+        .pdt-pdf-code {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0088cc;
+            border: 2px solid #0088cc;
+            padding: 4px 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .pdt-pdf-section {
+            margin-bottom: 18px;
+            border: 1px solid #cccccc;
+            padding: 14px 18px;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .pdt-pdf-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0088cc;
+            border-bottom: 1px solid #dddddd;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+        .pdt-pdf-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .pdt-pdf-grid-2 > div {
+            min-width: 0;
+        }
+        .pdt-pdf-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #666666;
+            font-weight: 700;
+        }
+        .pdt-pdf-val {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111111;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         /* Tabla estilizada */
@@ -328,6 +435,7 @@
         }
         .toast-msg.success { background-color: #10b981; }
         .toast-msg.error { background-color: #ef4444; }
+        .toast-msg.warning { background-color: #d97706; }
         .toast-msg.info { background-color: #0284c7; }
         @keyframes toastIn {
             from { transform: translateY(20px); opacity: 0; }
@@ -490,6 +598,7 @@
             .role-admin-filter,
             .filter-select,
             .btn-excel,
+            .btn-pdf,
             #btnResetFilters {
                 display: none !important;
             }
@@ -750,6 +859,10 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Exportar Excel <span id="selectedWorksheetsCount" style="background: rgba(255,255,255,0.25); padding: 1px 6px; border-radius: 10px; font-size: 11px; display: none;">0</span>
             </button>
+            <button type="button" id="btnExportWorksheetsPdf" class="btn-pdf role-admin-filter" onclick="exportWorksheetsToPdf()" title="Exportar todas las planillas seleccionadas en 1 solo archivo PDF">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span id="btnExportPdfLabel">Exportar PDF</span> <span id="selectedWorksheetsPdfCount" style="background: rgba(255,255,255,0.25); padding: 1px 6px; border-radius: 10px; font-size: 11px; display: none;">0</span>
+            </button>
             <select id="filterWorksheetWeek" class="filter-select role-admin-filter" style="flex: 1; min-width: 135px;" title="Filtrar por semana del año">
                 <option value="">-- Todas las semanas --</option>
             </select>
@@ -770,7 +883,7 @@
             <select id="filterWorksheetAuthor" class="filter-select role-admin-filter" style="flex: 1; min-width: 125px;" title="Filtrar por autor / creador">
                 <option value="">-- Todos los autores --</option>
             </select>
-            <input type="text" id="searchWorksheetInput" class="search-input" placeholder="Buscar" style="flex: 2; min-width: 200px;">
+            <input type="text" id="searchWorksheetInput" class="search-input" placeholder="Buscar" style="flex: 2; min-width: 160px;">
             <button type="button" id="btnResetFilters" class="role-admin-filter" onclick="resetWorksheetFilters()" title="Restablecer todos los filtros" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 0 12px; height: 38px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;">
                 ↺ Limpiar
             </button>
@@ -1503,6 +1616,10 @@
             if (btnExcel) {
                 btnExcel.style.display = isAdmin ? 'inline-flex' : 'none';
             }
+            const btnPdf = document.querySelector('.btn-pdf');
+            if (btnPdf) {
+                btnPdf.style.display = isAdmin ? 'inline-flex' : 'none';
+            }
             // Ocultar filtros de semanas, días, fecha, domicilios, autor y botón limpiar para colaboradores
             document.querySelectorAll('.role-admin-filter').forEach(el => {
                 el.style.display = isAdmin ? '' : 'none';
@@ -1838,11 +1955,16 @@
         };
 
         function updateSelectionUI() {
-            const countBadge = document.getElementById('selectedWorksheetsCount');
             const count = window.selectedWorksheets.size;
+            const countBadge = document.getElementById('selectedWorksheetsCount');
             if (countBadge) {
                 countBadge.textContent = count;
                 countBadge.style.display = count > 0 ? 'inline-block' : 'none';
+            }
+            const pdfCountBadge = document.getElementById('selectedWorksheetsPdfCount');
+            if (pdfCountBadge) {
+                pdfCountBadge.textContent = count;
+                pdfCountBadge.style.display = count > 0 ? 'inline-block' : 'none';
             }
         }
 
@@ -2308,10 +2430,31 @@
             return 9;
         }
 
-        window.printPlanilla = function(pId) {
-            const p = planillas.find(sheet => sheet.id === pId);
-            if (!p) return;
+        function getPlanillaPrintCss() {
+            return `
+                body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #111; padding: 30px; line-height: 1.5; background: #fff; margin: 0; }
+                .pdt-pdf-sheet { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #111; line-height: 1.5; background: #fff; width: 100%; text-align: left; box-sizing: border-box; }
+                .pdt-pdf-sheet * { box-sizing: border-box; }
+                .pdt-pdf-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #00c0ff; padding-bottom: 15px; margin-bottom: 20px; gap: 12px; }
+                .pdt-pdf-title { font-size: 20px; font-weight: 800; color: #0b192c; letter-spacing: 0.5px; }
+                .pdt-pdf-code { font-size: 20px; font-weight: bold; color: #0088cc; border: 2px solid #0088cc; padding: 4px 12px; border-radius: 6px; white-space: nowrap; }
+                .pdt-pdf-section { margin-bottom: 18px; border: 1px solid #ccc; padding: 14px 18px; border-radius: 8px; background: #fafafa; }
+                .pdt-pdf-section-title { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #0088cc; border-bottom: 1px solid #ddd; padding-bottom: 6px; margin-bottom: 12px; }
+                .pdt-pdf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+                .pdt-pdf-grid-2 > div { min-width: 0; }
+                .pdt-pdf-label { font-size: 10px; text-transform: uppercase; color: #666; font-weight: bold; }
+                .pdt-pdf-val { font-size: 13px; font-weight: 600; color: #111; margin-top: 2px; overflow-wrap: anywhere; word-break: break-word; }
+                .pdt-page-wrapper:not(:last-child) { page-break-after: always; break-after: page; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 2px dashed #d0d7de; }
+                @media print {
+                    body { padding: 0; background: #fff; }
+                    .no-print { display: none !important; }
+                    .pdt-pdf-section { background: #fff; border: 1px solid #aaa; }
+                    .pdt-page-wrapper:not(:last-child) { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+                }
+            `;
+        }
 
+        function buildPlanillaPrintSheetHtml(p, logoSrc) {
             const ord = ordenesTrabajo.find(o => o.id === p.orderId);
             const clientObj = clientes.find(c => c.id === p.clientId || (c.name && p.client && c.name.toLowerCase() === p.client.toLowerCase()));
             const clientName = clientObj ? clientObj.name : (p.client || (ord ? ord.client : "Cliente Particular"));
@@ -2319,7 +2462,6 @@
             const clientPhone = clientObj ? clientObj.phone : "";
             const pdtCode = p.pdtCode || getPdtCodeForSheet(p);
             const dateFormatted = formatDateToAR(p.date);
-            const logoUrl = new URL("../assets/logo.png", window.location.href).href;
 
             const rawTimeStr = p.horaEntrada && p.horaSalida ? `${p.horaEntrada}HS - ${p.horaSalida}HS` : (p.timeRange || (ord && ord.time ? (ord.time.includes("-") || ord.time.toLowerCase().includes("a") ? ord.time : `${ord.time}HS - 17:00HS`) : "08:00HS - 17:00HS"));
             const timeRange = rawTimeStr;
@@ -2436,74 +2578,334 @@
                     </div>
             ` : '';
 
+            return {
+                pdtCode,
+                html: `
+                    <div class="pdt-pdf-sheet">
+                        <div class="pdt-pdf-header">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <img src="${logoSrc}" alt="ElectroFrío Logo" style="height: 55px; max-width: 180px; object-fit: contain;">
+                                <div class="pdt-pdf-title">PLANILLA DE TRABAJO TECNICO</div>
+                            </div>
+                            <div class="pdt-pdf-code">${pdtCode}</div>
+                        </div>
+
+                        ${adminComprobanteHtml}
+
+                        <div class="pdt-pdf-section">
+                            <div class="pdt-pdf-section-title">Información General del Servicio - ${p.cargado_por || "-"}</div>
+                            <div class="pdt-pdf-grid-2">
+                                <div><div class="pdt-pdf-label">Fecha de Registro</div><div class="pdt-pdf-val">${dateFormatted}</div></div>
+                                <div><div class="pdt-pdf-label">Rango Horario de Trabajo</div><div class="pdt-pdf-val">${timeRange}</div></div>
+                                <div><div class="pdt-pdf-label">Cliente / Razón Social</div><div class="pdt-pdf-val">${clientName}</div></div>
+                                <div><div class="pdt-pdf-label">Domicilio del Servicio</div><div class="pdt-pdf-val">${clientAddress}</div></div>
+                                <div><div class="pdt-pdf-label">Teléfono de Contacto</div><div class="pdt-pdf-val">${clientPhone || "No registrado"}</div></div>
+                                <div><div class="pdt-pdf-label">Técnicos / Colaboradores Intervinientes</div><div class="pdt-pdf-val">${techs} (${numCollabs})</div></div>
+                            </div>
+                        </div>
+
+                        <div class="pdt-pdf-section">
+                            <div class="pdt-pdf-section-title">Detalles Técnicos y Trabajos Realizados</div>
+                            <div class="pdt-pdf-val" style="font-weight: normal; font-size: 13px;">${formattedTechDetailsHtml}</div>
+                        </div>
+
+                        <div class="pdt-pdf-section">
+                            <div class="pdt-pdf-section-title">Repuestos y Materiales Utilizados</div>
+                            <div class="pdt-pdf-val" style="font-weight: normal; font-size: 13px;">${formattedSparePartsHtml}</div>
+                        </div>
+
+                        <div class="pdt-pdf-section" style="margin-bottom: 0;">
+                            <div class="pdt-pdf-section-title">Observaciones y Recomendaciones</div>
+                            <div class="pdt-pdf-val" style="font-weight: normal; font-size: 13px;">${formattedObservationsHtml}</div>
+                        </div>
+                    </div>
+                `
+            };
+        }
+
+        window.printPlanilla = function(pId) {
+            const p = planillas.find(sheet => sheet.id === pId);
+            if (!p) return;
+
+            const logoUrl = new URL("../assets/logo.png", window.location.href).href;
+            const { pdtCode, html } = buildPlanillaPrintSheetHtml(p, logoUrl);
+
             const printWindow = window.open("", "_blank", "width=900,height=800");
+            if (!printWindow) {
+                showToast("Habilitá las ventanas emergentes para imprimir la planilla", "warning");
+                return;
+            }
             printWindow.document.write(`
                 <!DOCTYPE html>
                 <html>
                 <head>
+                    <meta charset="UTF-8">
                     <title>Planilla de Trabajo ${pdtCode}</title>
-                    <style>
-                        body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #111; padding: 30px; line-height: 1.5; background: #fff; }
-                        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #00c0ff; padding-bottom: 15px; margin-bottom: 20px; }
-                        .title { font-size: 20px; font-weight: bold; color: #0b192c; }
-                        .pdt-code { font-size: 20px; font-weight: bold; color: #0088cc; border: 2px solid #0088cc; padding: 4px 12px; border-radius: 6px; }
-                        .section { margin-bottom: 18px; border: 1px solid #ccc; padding: 14px 18px; border-radius: 8px; background: #fafafa; }
-                        .section-title { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #0088cc; border-bottom: 1px solid #ddd; padding-bottom: 6px; margin-bottom: 12px; }
-                        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-                        .label { font-size: 10px; text-transform: uppercase; color: #666; font-weight: bold; }
-                        .val { font-size: 13px; font-weight: 600; color: #111; margin-top: 2px; }
-                        @media print {
-                            body { padding: 0; background: #fff; }
-                            .no-print { display: none !important; }
-                            .section { background: #fff; border: 1px solid #aaa; }
-                        }
-                    </style>
+                    <style>${getPlanillaPrintCss()}</style>
                 </head>
                 <body>
                     <div class="no-print" style="margin-bottom: 20px; text-align: right;">
                         <button onclick="window.print()" style="padding: 10px 20px; background: #0088cc; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">🖨️ Imprimir / Guardar en PDF</button>
                     </div>
-                    <div class="header">
-                        <div style="display: flex; align-items: center; gap: 15px;">
-                            <img src="${logoUrl}" alt="ElectroFrío Logo" style="height: 55px; max-width: 180px; object-fit: contain;">
-                            <div class="title" style="font-size: 20px; font-weight: 800; color: #0b192c; letter-spacing: 0.5px;">PLANILLA DE TRABAJO TECNICO</div>
-                        </div>
-                        <div class="pdt-code">${pdtCode}</div>
-                    </div>
-
-                    ${adminComprobanteHtml}
-
-                    <div class="section">
-                        <div class="section-title">Información General del Servicio - ${p.cargado_por || "-"}</div>
-                        <div class="grid-2">
-                            <div><div class="label">Fecha de Registro</div><div class="val">${dateFormatted}</div></div>
-                            <div><div class="label">Rango Horario de Trabajo</div><div class="val">${timeRange}</div></div>
-                            <div><div class="label">Cliente / Razón Social</div><div class="val">${clientName}</div></div>
-                            <div><div class="label">Domicilio del Servicio</div><div class="val">${clientAddress}</div></div>
-                            <div><div class="label">Teléfono de Contacto</div><div class="val">${clientPhone || "No registrado"}</div></div>
-                            <div><div class="label">Técnicos / Colaboradores Intervinientes</div><div class="val">${techs} (${numCollabs})</div></div>
-                        </div>
-                    </div>
-
-                    <div class="section">
-                        <div class="section-title">Detalles Técnicos y Trabajos Realizados</div>
-                        <div class="val" style="font-weight: normal; font-size: 13px;">${formattedTechDetailsHtml}</div>
-                    </div>
-
-                    <div class="section">
-                        <div class="section-title">Repuestos y Materiales Utilizados</div>
-                        <div class="val" style="font-weight: normal; font-size: 13px;">${formattedSparePartsHtml}</div>
-                    </div>
-
-                    <div class="section">
-                        <div class="section-title">Observaciones y Recomendaciones</div>
-                        <div class="val" style="font-weight: normal; font-size: 13px;">${formattedObservationsHtml}</div>
-                    </div>
-
+                    ${html}
                 </body>
                 </html>
             `);
             printWindow.document.close();
+        };
+
+        let cachedPdtLogoDataUrl = null;
+        async function getPdtLogoDataUrl() {
+            if (cachedPdtLogoDataUrl) return cachedPdtLogoDataUrl;
+            const logoUrl = new URL("../assets/logo.png", window.location.href).href;
+            try {
+                const res = await fetch(logoUrl);
+                if (!res.ok) return logoUrl;
+                const blob = await res.blob();
+                cachedPdtLogoDataUrl = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result || logoUrl);
+                    reader.onerror = () => resolve(logoUrl);
+                    reader.readAsDataURL(blob);
+                });
+                return cachedPdtLogoDataUrl;
+            } catch (e) {
+                return logoUrl;
+            }
+        }
+
+        function findSafeCanvasBreakY(canvas, startY, targetEndY) {
+            const minY = Math.max(startY + Math.floor((targetEndY - startY) * 0.65), targetEndY - 220);
+            if (targetEndY <= minY) return targetEndY;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            if (!ctx) return targetEndY;
+
+            const w = canvas.width;
+            const xStart = Math.floor(w * 0.04);
+            const xEnd = Math.ceil(w * 0.96);
+            const scanHeight = targetEndY - minY;
+            const imgData = ctx.getImageData(0, minY, w, scanHeight).data;
+
+            let consecutiveBlank = 0;
+            for (let y = scanHeight - 1; y >= 0; y--) {
+                const rowOffset = y * w * 4;
+                let isBlankRow = true;
+                for (let x = xStart; x < xEnd; x += 2) {
+                    const idx = rowOffset + x * 4;
+                    if (imgData[idx] < 244 || imgData[idx + 1] < 244 || imgData[idx + 2] < 244) {
+                        isBlankRow = false;
+                        break;
+                    }
+                }
+                if (isBlankRow) {
+                    consecutiveBlank++;
+                    if (consecutiveBlank >= 4) {
+                        return minY + y + 2;
+                    }
+                } else {
+                    consecutiveBlank = 0;
+                }
+            }
+            return targetEndY;
+        }
+
+        function openCombinedPrintWindow(list, logoSrc) {
+            const sheetsHtml = list.map(p => {
+                const { html } = buildPlanillaPrintSheetHtml(p, logoSrc);
+                return `<div class="pdt-page-wrapper">${html}</div>`;
+            }).join("");
+
+            const printWindow = window.open("", "_blank", "width=950,height=850");
+            if (!printWindow) {
+                showToast("Habilitá las ventanas emergentes para generar el PDF", "warning");
+                return;
+            }
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Planillas de Trabajo (${list.length}) - ${getLocalISODate()}</title>
+                    <style>${getPlanillaPrintCss()}</style>
+                </head>
+                <body>
+                    <div class="no-print" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f1f5f9; border-radius: 8px;">
+                        <span style="font-weight: 700; color: #0f172a; font-size: 14px;">${list.length} ${list.length === 1 ? "planilla seleccionada" : "planillas seleccionadas"} listas en un solo documento</span>
+                        <button onclick="window.print()" style="padding: 10px 20px; background: #c62828; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">🖨️ Imprimir / Guardar en 1 PDF</button>
+                    </div>
+                    ${sheetsHtml}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        let isExportingWorksheetsPdf = false;
+
+        window.exportWorksheetsToPdf = async function() {
+            if (isExportingWorksheetsPdf) return;
+
+            if (!window.selectedWorksheets || window.selectedWorksheets.size === 0) {
+                showToast("Seleccioná al menos una planilla con las casillas de la izquierda para exportar en PDF", "warning");
+                return;
+            }
+
+            // Mantener el orden visible de la tabla y agregar cualquier otra seleccionada fuera del filtro actual
+            const byId = new Map(planillas.map(p => [p.id, p]));
+            const orderedIds = [];
+            const seen = new Set();
+            (window.currentFilteredWorksheetIds || []).forEach(id => {
+                if (window.selectedWorksheets.has(id) && byId.has(id) && !seen.has(id)) {
+                    orderedIds.push(id);
+                    seen.add(id);
+                }
+            });
+            window.selectedWorksheets.forEach(id => {
+                if (byId.has(id) && !seen.has(id)) {
+                    orderedIds.push(id);
+                    seen.add(id);
+                }
+            });
+
+            const list = orderedIds.map(id => byId.get(id)).filter(Boolean);
+            if (list.length === 0) {
+                showToast("No se encontraron las planillas seleccionadas", "warning");
+                return;
+            }
+
+            if (list.length > 60) {
+                const ok = confirm(`Vas a exportar ${list.length} planillas juntas en un único archivo PDF. Esto puede demorar unos minutos y generar un archivo pesado. ¿Querés continuar?`);
+                if (!ok) return;
+            }
+
+            // Fallback offline si las librerías CDN no cargaron
+            const JsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+            if (typeof JsPDFCtor !== "function" || typeof window.html2canvas !== "function") {
+                const logoUrl = new URL("../assets/logo.png", window.location.href).href;
+                showToast("Sin conexión a librería PDF: abriendo vista unificada para guardar en 1 PDF", "info");
+                openCombinedPrintWindow(list, logoUrl);
+                return;
+            }
+
+            const btn = document.getElementById("btnExportWorksheetsPdf");
+            const labelEl = document.getElementById("btnExportPdfLabel");
+            isExportingWorksheetsPdf = true;
+            if (btn) btn.disabled = true;
+            if (labelEl) labelEl.textContent = `Generando PDF (0/${list.length})...`;
+
+            let stage = null;
+            try {
+                showToast(`Generando PDF con ${list.length} ${list.length === 1 ? "planilla" : "planillas"}...`, "info");
+                const logoSrc = await getPdtLogoDataUrl();
+
+                stage = document.createElement("div");
+                stage.style.cssText = "position: fixed; left: -10000px; top: 0; width: 760px; background: #ffffff; color: #111111; padding: 0; margin: 0; z-index: -1; pointer-events: none;";
+                document.body.appendChild(stage);
+
+                const pdf = new JsPDFCtor({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+                const pageW = 210;
+                const pageH = 297;
+                const marginX = 10;
+                const marginY = 10;
+                const printableW = pageW - marginX * 2;
+                const printableH = pageH - marginY * 2;
+                let pdfPageCount = 0;
+
+                for (let i = 0; i < list.length; i++) {
+                    if (labelEl) labelEl.textContent = `Generando PDF (${i + 1}/${list.length})...`;
+                    const p = list[i];
+                    const { html } = buildPlanillaPrintSheetHtml(p, logoSrc);
+                    stage.innerHTML = html;
+
+                    // Esperar a que carguen las imágenes (logo) antes de capturar
+                    const imgs = Array.from(stage.querySelectorAll("img"));
+                    await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+                        img.onload = res;
+                        img.onerror = res;
+                    })));
+
+                    // Ceder un frame al navegador para actualizar el indicador de progreso
+                    await new Promise(res => setTimeout(res, 15));
+
+                    const sheetEl = stage.firstElementChild || stage;
+                    const canvas = await window.html2canvas(sheetEl, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: "#ffffff",
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: 760
+                    });
+
+                    const mmPerPx = printableW / canvas.width;
+                    const totalHeightMm = canvas.height * mmPerPx;
+
+                    if (totalHeightMm <= printableH) {
+                        if (pdfPageCount > 0) pdf.addPage();
+                        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+                        pdf.addImage(imgData, "JPEG", marginX, marginY, printableW, totalHeightMm, undefined, "FAST");
+                        pdfPageCount++;
+                    } else if (totalHeightMm <= printableH * 1.08) {
+                        // Si excede apenas unos milímetros, ajustar levemente para no crear una hoja casi vacía
+                        const fitRatio = printableH / totalHeightMm;
+                        const drawW = printableW * fitRatio;
+                        const drawX = (pageW - drawW) / 2;
+                        if (pdfPageCount > 0) pdf.addPage();
+                        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+                        pdf.addImage(imgData, "JPEG", drawX, marginY, drawW, printableH, undefined, "FAST");
+                        pdfPageCount++;
+                    } else {
+                        const maxSlicePx = Math.floor(printableH / mmPerPx);
+                        let yOffset = 0;
+                        while (yOffset < canvas.height) {
+                            let sliceEnd = Math.min(yOffset + maxSlicePx, canvas.height);
+                            if (sliceEnd < canvas.height) {
+                                sliceEnd = findSafeCanvasBreakY(canvas, yOffset, sliceEnd);
+                            }
+                            const sliceHeight = sliceEnd - yOffset;
+                            if (sliceHeight <= 0) break;
+
+                            const sliceCanvas = document.createElement("canvas");
+                            sliceCanvas.width = canvas.width;
+                            sliceCanvas.height = sliceHeight;
+                            const sCtx = sliceCanvas.getContext("2d");
+                            sCtx.fillStyle = "#ffffff";
+                            sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                            sCtx.drawImage(canvas, 0, yOffset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+
+                            const sliceHeightMm = sliceHeight * mmPerPx;
+                            if (pdfPageCount > 0) pdf.addPage();
+                            pdf.addImage(sliceCanvas.toDataURL("image/jpeg", 0.94), "JPEG", marginX, marginY, printableW, sliceHeightMm, undefined, "FAST");
+                            pdfPageCount++;
+
+                            sliceCanvas.width = 0;
+                            sliceCanvas.height = 0;
+                            yOffset = sliceEnd;
+                        }
+                    }
+
+                    canvas.width = 0;
+                    canvas.height = 0;
+                }
+
+                const dateStr = getLocalISODate();
+                const fileName = list.length === 1
+                    ? `Planilla_${String(list[0].pdtCode || getPdtCodeForSheet(list[0]) || "PDT").replace(/[^a-zA-Z0-9_-]/g, "_")}_${dateStr}.pdf`
+                    : `Planillas_ElectroFrio_${list.length}_${dateStr}.pdf`;
+
+                pdf.save(fileName);
+                showToast(`PDF descargado con ${list.length} ${list.length === 1 ? "planilla" : "planillas"} (${pdfPageCount} ${pdfPageCount === 1 ? "página" : "páginas"})`, "success");
+            } catch (err) {
+                console.error("Error exportando planillas a PDF:", err);
+                showToast("Error al generar el PDF: " + (err && err.message ? err.message : "intentá nuevamente"), "error");
+            } finally {
+                if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+                isExportingWorksheetsPdf = false;
+                if (btn) btn.disabled = false;
+                if (labelEl) labelEl.textContent = "Exportar PDF";
+                updateSelectionUI();
+            }
         };
 
         // 12. ÁREAS ESPECIALIZADAS Y MANO DE OBRA DINÁMICA
