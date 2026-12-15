@@ -3751,9 +3751,10 @@
             if (p.clientId) document.getElementById("pdig-cliente-id").value = p.clientId;
             if (p.observations) document.getElementById("pdig-observaciones").value = p.observations;
 
+            const currentAddr = p.address || p.domicilio || "";
             const clientObj = clientes.find(c => c.id === p.clientId || (c.name && c.name.toLowerCase() === (p.client || "").toLowerCase()));
-            const targetClient = clientObj || { name: p.client || "Cliente Particular", addresses: [p.address || "Sin especificar"] };
-            renderAddressChoices(targetClient, p.address || "");
+            const targetClient = clientObj || { name: p.client || "Cliente Particular", addresses: [currentAddr || "Sin especificar"] };
+            renderAddressChoices(targetClient, currentAddr);
 
             // Marcar checkboxes técnicos
             const cbs = document.querySelectorAll(".pdig-tech-cb");
@@ -4037,7 +4038,9 @@
             const statusVal = submitter === "Borrador" ? "Borrador" : "Enviada";
 
             const planillaId = document.getElementById("pdig-planilla-id").value;
-            const targetExistingBeforeSave = planillaId ? planillas.find(p => p.id === planillaId || p.pdtCode === planillaId) : null;
+            const targetExistingBeforeSave = planillaId
+                ? (planillas.find(p => p.id === planillaId) || planillas.find(p => p.pdtCode === planillaId))
+                : null;
             if (targetExistingBeforeSave && !canTechEditPlanilla(targetExistingBeforeSave)) {
                 showToast("No tienes permiso para modificar esta planilla.", "error");
                 return;
@@ -4276,7 +4279,9 @@
 
             const techDetailsFormatted = areaSummaries.length > 0 ? areaSummaries.join(" || ") : (allMoList.length > 0 ? `Área: TAREAS VARIAS | Trabajos: ${allMoList.join(", ")}` : "Área: TAREAS VARIAS");
 
-            const existingPlanilla = planillaId ? planillas.find(p => p.id === planillaId || p.pdtCode === planillaId) : null;
+            const existingPlanilla = planillaId
+                ? (planillas.find(p => p.id === planillaId) || planillas.find(p => p.pdtCode === planillaId))
+                : null;
 
             let pdtCodeToSave = "Borrador";
             let codeCandidate = null;
@@ -4302,7 +4307,10 @@
                 pdtCodeToSave = "Borrador";
             }
 
-            // FORMATO FIRESTORE: Guardar con el código PDT como ID de documento (ej: PDT-2311033) en lugar de un hash aleatorio
+            // FORMATO FIRESTORE:
+            // - Planillas nuevas o borradores que se envían por primera vez: usar el código PDT como ID de documento (ej: PDT-2612001).
+            // - Planillas ya existentes (incluidas las históricas con ID aleatorio de Firestore): mantener siempre su docId original
+            //   para actualizarlas in-place y evitar crear un documento duplicado en Firestore.
             let docId = planillaId;
             if (!docId || docId.startsWith("BORRADOR-")) {
                 if (statusVal !== "Borrador" && pdtCodeToSave && pdtCodeToSave !== "Borrador") {
@@ -4310,8 +4318,6 @@
                 } else if (!docId) {
                     docId = `BORRADOR-${Date.now()}`;
                 }
-            } else if (pdtCodeToSave && pdtCodeToSave !== "Borrador") {
-                docId = (typeof docId === "string" && docId.startsWith("PDT-")) ? docId : (codeCandidate || pdtCodeToSave);
             }
 
             const docRef = db.collection("planillas").doc(docId);
@@ -4354,33 +4360,39 @@
                 cargado_por: document.getElementById("pdig-cargado-por").value || (existingPlanilla ? existingPlanilla.cargado_por || "Usuario" : "Usuario"),
                 timestamp: existingPlanilla ? (existingPlanilla.timestamp || new Date().toISOString()) : new Date().toISOString()
             };
+            if (existingPlanilla && Object.prototype.hasOwnProperty.call(existingPlanilla, "domicilio")) {
+                dataToSave.domicilio = dataToSave.address;
+            }
+            if (existingPlanilla && existingPlanilla.timeRange && horaEntrada && horaSalida) {
+                dataToSave.timeRange = `${horaEntrada}HS-${horaSalida}HS`;
+            }
 
-            // Actualizar en el array local reemplazando el registro original (incluso si cambió de BORRADOR-xxx a PDT-xxx)
-            const targetIdx = planillas.findIndex(p => 
-                p.id === docId || 
-                (planillaId && p.id === planillaId) || 
-                (codeCandidate && (p.id === codeCandidate || p.pdtCode === codeCandidate || p.originalPdtCode === codeCandidate))
-            );
+            // Actualizar en el array local reemplazando exactamente el registro editado (o migrando de BORRADOR-xxx a PDT-xxx)
+            let targetIdx = planillas.findIndex(p => p.id === docId);
+            if (targetIdx === -1 && planillaId) {
+                targetIdx = planillas.findIndex(p => p.id === planillaId);
+            }
             if (targetIdx > -1) {
                 planillas[targetIdx] = { ...planillas[targetIdx], ...dataToSave };
             } else {
                 planillas.unshift(dataToSave);
             }
 
-            // Limpieza activa de posibles registros gemelos con el mismo código o docId
-            if (docId && docId.startsWith("PDT-")) {
-                const keepIndex = targetIdx > -1 ? targetIdx : 0;
-                planillas = planillas.filter((item, index) => {
-                    if (index === keepIndex) return true;
-                    if (item.id === docId) return false;
-                    if (codeCandidate && (item.pdtCode === codeCandidate || item.originalPdtCode === codeCandidate) && item.id !== docId) return false;
-                    return true;
-                });
-            }
+            // Limpiar en memoria local solo copias con el mismo docId o el borrador previo reemplazado
+            const keepIndex = targetIdx > -1 ? targetIdx : 0;
+            planillas = planillas.filter((item, index) => {
+                if (index === keepIndex) return true;
+                if (item.id === docId) return false;
+                if (planillaId && planillaId !== docId && item.id === planillaId) return false;
+                return true;
+            });
             safeSavePlanillasLocalStorage(planillas);
 
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type: "PLANILLA_UPDATED", planillaId: docId, status: statusVal }, "*");
+                if (planillaId && planillaId !== docId) {
+                    window.parent.postMessage({ type: "PLANILLA_DELETED", planillaId: planillaId }, "*");
+                }
             }
 
             if (window.pdigCurrentOrderId && statusVal !== "Borrador") {
@@ -4410,14 +4422,14 @@
             showToast(statusVal === "Borrador" ? "Borrador guardado con éxito" : "¡Planilla guardada y actualizada con éxito!", "success");
 
             try {
-                await docRef.set(dataToSave, { merge: true });
-                // Si el ID cambió de BORRADOR-xxx a PDT-xxx, borrar el documento de borrador anterior de Firestore una vez guardado el definitivo
+                // Si pasó de BORRADOR-xxx a PDT-xxx, guardar el definitivo y borrar el borrador en un solo batch atómico
                 if (planillaId && planillaId !== docId && planillaId.startsWith("BORRADOR-")) {
-                    try {
-                        await db.collection("planillas").doc(planillaId).delete();
-                    } catch(delErr) {
-                        console.warn("Aviso al limpiar borrador previo en Firestore:", delErr);
-                    }
+                    const batch = db.batch();
+                    batch.set(docRef, dataToSave, { merge: true });
+                    batch.delete(db.collection("planillas").doc(planillaId));
+                    await batch.commit();
+                } else {
+                    await docRef.set(dataToSave, { merge: true });
                 }
             } catch (err) {
                 console.warn("Aviso al guardar en Firestore:", err);
