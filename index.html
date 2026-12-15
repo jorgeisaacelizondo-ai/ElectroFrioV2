@@ -698,12 +698,12 @@
 
                 <!-- 7. PLANILLAS DE TRABAJO (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-database" class="page-content hidden">
-                    <iframe data-src="modulos/planillas.html?v=4" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/planillas.html?v=5" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- PANEL ADMINISTRATIVO -->
                 <div id="mod-auditoria" class="page-content hidden">
-                    <iframe data-src="modulos/paneladministrativo.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/paneladministrativo.html?v=2" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- SIMULADOR DE FINANCIACIÓN -->
@@ -1257,19 +1257,30 @@
         };
 
         window.openPlanillaModalForOrder = function(orderId) {
-            localStorage.setItem('electrofrio_pending_order_pdt', orderId);
-            switchTab('database');
             const iframe = document.querySelector('#mod-database iframe');
+            const alreadyLoaded = Boolean(
+                iframe &&
+                iframe.getAttribute('src') &&
+                iframe.contentWindow &&
+                iframe.contentDocument &&
+                iframe.contentDocument.readyState === 'complete'
+            );
+            if (!alreadyLoaded) {
+                localStorage.setItem('electrofrio_pending_order_pdt', orderId);
+            } else {
+                localStorage.removeItem('electrofrio_pending_order_pdt');
+            }
+            switchTab('database');
             if (iframe) {
                 const send = () => {
                     if (iframe.contentWindow) {
                         iframe.contentWindow.postMessage({ type: 'OPEN_PLANILLA_FOR_ORDER', orderId: orderId }, '*');
                     }
                 };
-                if (iframe.contentWindow && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+                if (alreadyLoaded) {
                     send();
                 } else {
-                    iframe.onload = send;
+                    iframe.addEventListener('load', send, { once: true });
                 }
             }
         };

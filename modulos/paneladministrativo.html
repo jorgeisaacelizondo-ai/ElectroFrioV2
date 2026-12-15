@@ -847,10 +847,32 @@
             return p.id || '-';
         }
 
+        function dedupeById(list) {
+            const seen = new Set();
+            const out = [];
+            (list || []).forEach(item => {
+                if (!item || !item.id) return;
+                const key = String(item.id).trim();
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                out.push(item);
+            });
+            return out;
+        }
+
+        function sortNewestFirst(list) {
+            return [...(list || [])].sort((a, b) => {
+                const dA = parseLocalDate(a?.date)?.getTime() || (a?.timestamp ? new Date(a.timestamp).getTime() : 0) || 0;
+                const dB = parseLocalDate(b?.date)?.getTime() || (b?.timestamp ? new Date(b.timestamp).getTime() : 0) || 0;
+                if (dA !== dB) return dB - dA;
+                return String(b?.pdtCode || b?.id || '').localeCompare(String(a?.pdtCode || a?.id || ''));
+            });
+        }
+
         function loadFromLocalStorage() {
             try {
                 const raw = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
-                if (Array.isArray(raw)) planillas = mergePending(raw);
+                if (Array.isArray(raw)) planillas = mergePending(dedupeById(raw));
             } catch (e) {}
         }
 
@@ -870,15 +892,18 @@
             unsubscribePlanillas = db.collection('planillas').onSnapshot(snap => {
                 const fsList = [];
                 snap.forEach(doc => {
-                    const d = doc.data();
+                    const d = doc.data() || {};
                     d.id = doc.id;
                     if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
                     fsList.push(d);
                 });
-                // Mantener planillas locales que aún no existan en Firestore (offline)
+                // Conservar únicamente registros locales con ediciones pendientes aún no reflejadas en Firestore
+                // (evita resucitar borradores migrados a PDT-xxx o planillas eliminadas)
                 const fsIds = new Set(fsList.map(x => x.id));
-                const localOnly = planillas.filter(x => x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST');
-                planillas = mergePending([...fsList, ...localOnly]);
+                const localPendingOnly = planillas.filter(x =>
+                    x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST' && Boolean(pendingUpdates[x.id])
+                );
+                planillas = mergePending(dedupeById([...fsList, ...localPendingOnly]));
                 render();
             }, err => {
                 console.warn('Aviso Firestore Panel Administrativo:', err);
@@ -1000,7 +1025,7 @@
                 try {
                     localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
                 } catch (quotaErr) {
-                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored.slice(0, 250)));
+                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(sortNewestFirst(stored).slice(0, 250)));
                 }
             } catch (e) {}
 
@@ -1536,6 +1561,15 @@
 
         window.addEventListener('message', e => {
             if (!e.data) return;
+            if (e.data.type === 'PLANILLA_DELETED' && e.data.planillaId) {
+                const delId = e.data.planillaId;
+                delete pendingUpdates[delId];
+                delete draftEstados[delId];
+                delete draftFields[delId];
+                planillas = planillas.filter(p => p && p.id !== delId);
+                render();
+                return;
+            }
             if (e.data.type === 'PLANILLA_UPDATED' && e.data.planillaId && e.data.updates && typeof e.data.updates === 'object') {
                 const target = planillas.find(p => p.id === e.data.planillaId);
                 if (target) {

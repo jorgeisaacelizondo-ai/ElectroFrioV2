@@ -4068,14 +4068,26 @@
             db.collection('planillas').onSnapshot(snap => {
                 const list = [];
                 snap.forEach(doc => {
-                    const data = doc.data();
+                    const data = doc.data() || {};
                     data.id = doc.id;
+                    if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
+                        data.pdtCode = doc.id;
+                    }
                     list.push(data);
                 });
-                planillas = list;
+                planillas = dedupeById(list);
                 try {
                     localStorage.setItem('electrofrio_worksheets', JSON.stringify(planillas));
-                } catch(e) {}
+                } catch(e) {
+                    try {
+                        const newest = [...planillas].sort((a, b) => {
+                            const tB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+                            const tA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+                            return tB - tA;
+                        }).slice(0, 250);
+                        localStorage.setItem('electrofrio_worksheets', JSON.stringify(newest));
+                    } catch(innerErr) {}
+                }
                 renderOrdersFullTable();
             }, err => {
                 console.warn("Aviso al sincronizar planillas en tiempo real en ordenes:", err);
