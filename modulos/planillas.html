@@ -1621,44 +1621,66 @@
             return `<div>${dateDisplay}</div><div style="font-size: 11px; color: var(--text-muted); font-weight: normal;">${dayName}</div>`;
         }
 
+        const PLANILLA_ESTADOS_OPTIONS = [
+            'NO REALIZADO',
+            'REVISAR',
+            'PRESUPUESTO',
+            'ENVIAR / ENVIADO',
+            'COBRADO',
+            'GARANTIA'
+        ];
+
+        const PLANILLA_LEGACY_ESTADO_COLOR = {
+            fg: '#94a3b8',
+            bg: 'rgba(148, 163, 184, 0.14)',
+            bd: 'rgba(148, 163, 184, 0.35)'
+        };
+
+        const PLANILLA_ESTADO_COLORS = {
+            'NO REALIZADO':      { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
+            'NO REALIZADOS':     { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
+            'REVISAR':           { fg: '#facc15', bg: 'rgba(250, 204, 21, 0.16)',  bd: 'rgba(250, 204, 21, 0.45)' },
+            'PRESUPUESTO':       { fg: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)',  bd: 'rgba(251, 146, 60, 0.45)' },
+            'ENVIAR / ENVIADO':  { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIAR/ENVIADO':    { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIADO':           { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
+            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
+        };
+
+        function normalizePlanillaEstadoKey(est) {
+            return (est || 'NO REALIZADO').toUpperCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function canonicalizePlanillaEstado(est) {
+            const norm = normalizePlanillaEstadoKey(est);
+            if (!norm || norm === 'NO REALIZADO' || norm === 'NO REALIZADOS') return 'NO REALIZADO';
+            if (norm === 'ENVIAR' || norm === 'ENVIADO' || norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIAR / ENVIADO';
+            if (PLANILLA_ESTADOS_OPTIONS.includes(norm)) return norm;
+            return (est || '').toUpperCase().trim();
+        }
+
+        function escapePlanillaEstadoHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
         // Helper para estilos de color del selector de Estado
         function getEstadoColorStyle(est) {
-            let base = 'font-weight: 700; border-radius: 4px; outline: none; cursor: pointer; padding: 4px 6px; font-size: 11px;';
-            switch ((est || '').toUpperCase().trim()) {
-                case 'NO REALIZADO': 
-                    return base + ' color: #ff5252; background-color: rgba(255, 82, 82, 0.15); border: 1px solid rgba(255, 82, 82, 0.4);';
-                case 'COBRADO': 
-                    return base + ' color: #4caf50; background-color: rgba(76, 175, 80, 0.15); border: 1px solid rgba(76, 175, 80, 0.4);';
-                case 'FACTURADO': 
-                    return base + ' color: #8bc34a; background-color: rgba(139, 195, 74, 0.15); border: 1px solid rgba(139, 195, 74, 0.4);';
-                case 'ENVIAR':
-                case 'ENVIADO': 
-                    return base + ' color: #448aff; background-color: rgba(68, 138, 255, 0.15); border: 1px solid rgba(68, 138, 255, 0.4);';
-                case 'REVISAR':
-                    return base + ' color: #ffb300; background-color: rgba(255, 179, 0, 0.15); border: 1px solid rgba(255, 179, 0, 0.4);';
-                case 'NO ENVIADO': 
-                    return base + ' color: #ff7043; background-color: rgba(255, 112, 67, 0.15); border: 1px solid rgba(255, 112, 67, 0.4);';
-                case 'PRESUPUESTO': 
-                    return base + ' color: #ff9800; background-color: rgba(255, 152, 0, 0.15); border: 1px solid rgba(255, 152, 0, 0.4);';
-                case 'GARANTIA': 
-                    return base + ' color: #e040fb; background-color: rgba(224, 64, 251, 0.15); border: 1px solid rgba(224, 64, 251, 0.4);';
-                case 'OBRA': 
-                    return base + ' color: #00e5ff; background-color: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4);';
-                case 'DELIVERY': 
-                    return base + ' color: #b388ff; background-color: rgba(179, 136, 255, 0.15); border: 1px solid rgba(179, 136, 255, 0.4);';
-                case 'SUMA!': 
-                    return base + ' color: #f06292; background-color: rgba(240, 98, 146, 0.15); border: 1px solid rgba(240, 98, 146, 0.4);';
-                case 'ELECTRODOMESTICOS':
-                case 'ELECTRODOMÉSTICOS':
-                    return base + ' color: #2dd4bf; background-color: rgba(45, 212, 191, 0.15); border: 1px solid rgba(45, 212, 191, 0.4);';
-                default: 
-                    return base + ' color: var(--text-primary); background-color: var(--bg-input); border: 1px solid var(--border-color);';
-            }
+            const base = 'font-weight: 700; border-radius: 4px; outline: none; cursor: pointer; padding: 4px 6px; font-size: 11px;';
+            const c = PLANILLA_ESTADO_COLORS[normalizePlanillaEstadoKey(est)] || PLANILLA_LEGACY_ESTADO_COLOR;
+            return `${base} color: ${c.fg}; background-color: ${c.bg}; border: 1px solid ${c.bd};`;
         }
 
         window.handleEstadoChange = function(selectElem, planillaId) {
-            const val = selectElem.value;
+            const val = canonicalizePlanillaEstado(selectElem.value);
             selectElem.style.cssText = 'width: 100%; min-width: 135px; ' + getEstadoColorStyle(val);
+            if (PLANILLA_ESTADOS_OPTIONS.includes(val)) {
+                const legacyOpt = selectElem.querySelector('option[data-legacy="1"]');
+                if (legacyOpt) legacyOpt.remove();
+            }
             window.updatePlanillaInline(planillaId, 'estadoPDT', val);
         };
 
@@ -1816,7 +1838,7 @@
                     const gastoRep = (p.gastoRepuestos || '').toLowerCase();
                     const techDetails = (p.techDetails || '').toLowerCase();
                     const area = (p.area || (Array.isArray(p.areas) ? p.areas.join(' ') : '')).toLowerCase();
-                    const est = isAdmin ? (p.estadoPDT || '').toLowerCase() : '';
+                    const est = isAdmin ? `${p.estadoPDT || ''} ${canonicalizePlanillaEstado(p.estadoPDT)}`.toLowerCase() : '';
                     const status = (p.status || '').toLowerCase();
                     const obs = (p.observations || '').toLowerCase();
 
@@ -1966,8 +1988,15 @@
 
                 const moValue = p.manoObra || '';
                 const matValue = p.materiales || '';
-                const estValue = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                const estValue = canonicalizePlanillaEstado(p.estadoPDT);
                 const estColorStyle = getEstadoColorStyle(estValue);
+                const legacyEstadoOptionHtml = !PLANILLA_ESTADOS_OPTIONS.includes(estValue)
+                    ? `<option value="${escapePlanillaEstadoHtml(estValue)}" data-legacy="1" selected style="color: ${PLANILLA_LEGACY_ESTADO_COLOR.fg}; background: var(--bg-card, #16243d);">${escapePlanillaEstadoHtml(estValue)}</option>`
+                    : '';
+                const estadoOptionsHtml = legacyEstadoOptionHtml + PLANILLA_ESTADOS_OPTIONS.map(opt => {
+                    const color = (PLANILLA_ESTADO_COLORS[opt] || {}).fg || '#ffffff';
+                    return `<option value="${opt}" ${estValue === opt ? 'selected' : ''} style="color: ${color}; background: var(--bg-card, #16243d);">${opt}</option>`;
+                }).join('');
                 const impresoVal = p.impreso || 'NO';
 
                 const pdtCodeDisplay = p.status === 'Borrador'
@@ -2009,19 +2038,7 @@
                     </td>
                     <td data-label="ESTADO" class="role-admin-only">
                         <select class="inline-select" onchange="window.handleEstadoChange(this, '${p.id}')" style="width: 100%; min-width: 135px; ${estColorStyle}">
-                            <option value="NO REALIZADO" ${estValue === 'NO REALIZADO' ? 'selected' : ''} style="color: #ff5252; background: #16243d;">NO REALIZADO</option>
-                            <option value="NO ENVIADO" ${estValue === 'NO ENVIADO' ? 'selected' : ''} style="color: #ff7043; background: #16243d;">NO ENVIADO</option>
-                            <option value="REVISAR" ${estValue === 'REVISAR' ? 'selected' : ''} style="color: #ffb300; background: #16243d;">REVISAR</option>
-                            <option value="ENVIAR" ${estValue === 'ENVIAR' ? 'selected' : ''} style="color: #448aff; background: #16243d;">ENVIAR</option>
-                            <option value="ENVIADO" ${estValue === 'ENVIADO' ? 'selected' : ''} style="color: #448aff; background: #16243d;">ENVIADO</option>
-                            <option value="COBRADO" ${estValue === 'COBRADO' ? 'selected' : ''} style="color: #4caf50; background: #16243d;">COBRADO</option>
-                            <option value="FACTURADO" ${estValue === 'FACTURADO' ? 'selected' : ''} style="color: #8bc34a; background: #16243d;">FACTURADO</option>
-                            <option value="GARANTIA" ${estValue === 'GARANTIA' ? 'selected' : ''} style="color: #e040fb; background: #16243d;">GARANTIA</option>
-                            <option value="PRESUPUESTO" ${estValue === 'PRESUPUESTO' ? 'selected' : ''} style="color: #ff9800; background: #16243d;">PRESUPUESTO</option>
-                            <option value="OBRA" ${estValue === 'OBRA' ? 'selected' : ''} style="color: #00e5ff; background: #16243d;">OBRA</option>
-                            <option value="DELIVERY" ${estValue === 'DELIVERY' ? 'selected' : ''} style="color: #b388ff; background: #16243d;">DELIVERY</option>
-                            <option value="SUMA!" ${estValue === 'SUMA!' ? 'selected' : ''} style="color: #f06292; background: #16243d;">SUMA!</option>
-                            <option value="ELECTRODOMESTICOS" ${(estValue === 'ELECTRODOMESTICOS' || estValue === 'ELECTRODOMÉSTICOS') ? 'selected' : ''} style="color: #2dd4bf; background: #16243d;">ELECTRODOMESTICOS</option>
+                            ${estadoOptionsHtml}
                         </select>
                     </td>
                     <td data-label="🖨️" class="role-admin-only" style="text-align: center;">
@@ -2155,7 +2172,7 @@
                     "Observaciones y Recomendaciones": obsClean,
                     "Mano de Obra ($)": p.manoObra || '',
                     "Materiales ($)": p.materiales || '',
-                    "Estado PDT": (p.estadoPDT || 'NO REALIZADO').toUpperCase(),
+                    "Estado PDT": canonicalizePlanillaEstado(p.estadoPDT),
                     "Estado": p.status || 'Enviada',
                     "Impreso": p.impreso || 'NO',
                     "Cargado Por": p.cargado_por || p.completedBy || ''
@@ -2366,12 +2383,14 @@
             let nextHist = null;
             if (field === 'estadoPDT') {
                 const pCur = planillas.find(p => p.id === planillaId);
-                const prev = (pCur?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
-                const next = (value || 'NO REALIZADO').toUpperCase().trim();
-                if (prev !== next) {
+                const prevRaw = (pCur?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                const prevCanon = canonicalizePlanillaEstado(prevRaw);
+                const next = canonicalizePlanillaEstado(value);
+                value = next;
+                if (prevCanon !== next) {
                     const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
                     const baseHist = Array.isArray(pCur?.estadoHistorial) ? pCur.estadoHistorial : [];
-                    nextHist = [{ estado: next, anterior: prev, fecha: new Date().toISOString(), usuario: who }, ...baseHist];
+                    nextHist = [{ estado: next, anterior: prevRaw, fecha: new Date().toISOString(), usuario: who }, ...baseHist];
                     if (pCur) pCur.estadoHistorial = nextHist;
                     if (!window._pendingPlanillaUpdates[planillaId]) window._pendingPlanillaUpdates[planillaId] = {};
                     window._pendingPlanillaUpdates[planillaId].estadoHistorial = nextHist;
@@ -2421,7 +2440,7 @@
                         const updates = {
                             manoObra: planillas[pIndex].manoObra || '',
                             materiales: planillas[pIndex].materiales || '',
-                            estadoPDT: planillas[pIndex].estadoPDT || 'NO REALIZADO'
+                            estadoPDT: canonicalizePlanillaEstado(planillas[pIndex].estadoPDT)
                         };
                         if (Array.isArray(planillas[pIndex].estadoHistorial)) {
                             updates.estadoHistorial = planillas[pIndex].estadoHistorial;
@@ -4685,14 +4704,14 @@
                 gastoRepuestos: gastoRepuestosList.join(", ") || "Ninguno",
                 observations: obsVal || "Sin observaciones",
                 status: statusVal,
-                estadoPDT: (existingPlanilla && existingPlanilla.estadoPDT === 'REVISAR' && statusVal !== 'Borrador')
-                    ? 'ENVIADO'
+                estadoPDT: (existingPlanilla && normalizePlanillaEstadoKey(existingPlanilla.estadoPDT) === 'REVISAR' && statusVal !== 'Borrador')
+                    ? 'ENVIAR / ENVIADO'
                     : (existingPlanilla ? (existingPlanilla.estadoPDT || "NO REALIZADO") : "NO REALIZADO"),
                 estadoHistorial: (() => {
                     const prevHist = existingPlanilla && Array.isArray(existingPlanilla.estadoHistorial) ? existingPlanilla.estadoHistorial : [];
-                    if (existingPlanilla && existingPlanilla.estadoPDT === 'REVISAR' && statusVal !== 'Borrador') {
+                    if (existingPlanilla && normalizePlanillaEstadoKey(existingPlanilla.estadoPDT) === 'REVISAR' && statusVal !== 'Borrador') {
                         const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Usuario';
-                        return [{ estado: 'ENVIADO', anterior: 'REVISAR', fecha: new Date().toISOString(), usuario: who }, ...prevHist];
+                        return [{ estado: 'ENVIAR / ENVIADO', anterior: 'REVISAR', fecha: new Date().toISOString(), usuario: who }, ...prevHist];
                     }
                     return prevHist;
                 })(),

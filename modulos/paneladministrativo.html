@@ -623,21 +623,13 @@
                     <option value="all">Todas las semanas</option>
                 </select>
                 <select id="filterGroup" class="pa-select" title="Filtrar columnas por estado">
-                    <option value="__default__">6 estados predeterminados</option>
-                    <option value="__all__">Todos los estados (13)</option>
+                    <option value="__all__">Todos los estados (6)</option>
                     <option value="no_realizado">No Realizado</option>
-                    <option value="no_enviado">No Enviado</option>
                     <option value="revisar">Revisar</option>
-                    <option value="enviar">Enviar</option>
-                    <option value="enviado">Enviado</option>
-                    <option value="cobrado">Cobrado</option>
-                    <option value="facturado">Facturado</option>
-                    <option value="garantia">Garantía</option>
                     <option value="presupuesto">Presupuesto</option>
-                    <option value="obra">Obra</option>
-                    <option value="delivery">Delivery</option>
-                    <option value="suma">Suma!</option>
-                    <option value="electrodomesticos">Electrodomésticos</option>
+                    <option value="enviar_enviado">Enviar / Enviado</option>
+                    <option value="cobrado">Cobrado</option>
+                    <option value="garantia">Garantía</option>
                 </select>
                 <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, domicilio o técnico...">
                 <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
@@ -691,46 +683,44 @@
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
         const ESTADOS_OPTIONS = [
-            'NO REALIZADO', 'NO ENVIADO', 'REVISAR', 'ENVIAR', 'ENVIADO',
-            'COBRADO', 'FACTURADO', 'GARANTIA', 'PRESUPUESTO', 'OBRA', 'DELIVERY', 'SUMA!',
-            'ELECTRODOMESTICOS'
+            'NO REALIZADO',
+            'REVISAR',
+            'PRESUPUESTO',
+            'ENVIAR / ENVIADO',
+            'COBRADO',
+            'GARANTIA'
         ];
 
+        const LEGACY_ESTADO_STYLE = {
+            fg: '#94a3b8',
+            bg: 'rgba(148, 163, 184, 0.14)',
+            bd: 'rgba(148, 163, 184, 0.35)'
+        };
+
         const ESTADO_COLORS = {
-            'NO REALIZADO':      { fg: '#ff5252', bg: 'rgba(255, 82, 82, 0.15)', bd: 'rgba(255, 82, 82, 0.4)' },
-            'NO ENVIADO':        { fg: '#ff7043', bg: 'rgba(255, 112, 67, 0.15)', bd: 'rgba(255, 112, 67, 0.4)' },
-            'REVISAR':           { fg: '#ffb300', bg: 'rgba(255, 179, 0, 0.15)', bd: 'rgba(255, 179, 0, 0.4)' },
-            'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.15)', bd: 'rgba(68, 138, 255, 0.4)' },
-            'ENVIADO':           { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.15)', bd: 'rgba(0, 191, 255, 0.4)' },
-            'COBRADO':           { fg: '#4caf50', bg: 'rgba(76, 175, 80, 0.15)', bd: 'rgba(76, 175, 80, 0.4)' },
-            'FACTURADO':         { fg: '#8bc34a', bg: 'rgba(139, 195, 74, 0.15)', bd: 'rgba(139, 195, 74, 0.4)' },
-            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)', bd: 'rgba(224, 64, 251, 0.4)' },
-            'PRESUPUESTO':       { fg: '#ff9800', bg: 'rgba(255, 152, 0, 0.15)', bd: 'rgba(255, 152, 0, 0.4)' },
-            'OBRA':              { fg: '#00e5ff', bg: 'rgba(0, 229, 255, 0.15)', bd: 'rgba(0, 229, 255, 0.4)' },
-            'DELIVERY':          { fg: '#b388ff', bg: 'rgba(179, 136, 255, 0.15)', bd: 'rgba(179, 136, 255, 0.4)' },
-            'SUMA!':             { fg: '#f06292', bg: 'rgba(240, 98, 146, 0.15)', bd: 'rgba(240, 98, 146, 0.4)' },
-            'ELECTRODOMESTICOS': { fg: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.15)', bd: 'rgba(45, 212, 191, 0.4)' }
+            'NO REALIZADO':      { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
+            'NO REALIZADOS':     { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
+            'REVISAR':           { fg: '#facc15', bg: 'rgba(250, 204, 21, 0.16)',  bd: 'rgba(250, 204, 21, 0.45)' },
+            'PRESUPUESTO':       { fg: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)',  bd: 'rgba(251, 146, 60, 0.45)' },
+            'ENVIAR / ENVIADO':  { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIAR/ENVIADO':    { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIADO':           { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
+            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
         };
 
         const STATE_GROUPS = [
-            { id: 'no_realizado',      label: 'No Realizado',      color: '#ff5252', states: ['NO REALIZADO', ''] },
-            { id: 'no_enviado',        label: 'No Enviado',        color: '#ff7043', states: ['NO ENVIADO'] },
-            { id: 'revisar',           label: 'Revisar',           color: '#ffb300', states: ['REVISAR'] },
-            { id: 'enviar',            label: 'Enviar',            color: '#448aff', states: ['ENVIAR'] },
-            { id: 'enviado',           label: 'Enviado',           color: '#00bfff', states: ['ENVIADO'] },
-            { id: 'cobrado',           label: 'Cobrado',           color: '#4caf50', states: ['COBRADO'] },
-            { id: 'facturado',         label: 'Facturado',         color: '#8bc34a', states: ['FACTURADO'] },
-            { id: 'garantia',          label: 'Garantía',          color: '#e040fb', states: ['GARANTIA'] },
-            { id: 'presupuesto',       label: 'Presupuesto',       color: '#ff9800', states: ['PRESUPUESTO'] },
-            { id: 'obra',              label: 'Obra',              color: '#00e5ff', states: ['OBRA'] },
-            { id: 'delivery',          label: 'Delivery',          color: '#b388ff', states: ['DELIVERY'] },
-            { id: 'suma',              label: 'Suma!',             color: '#f06292', states: ['SUMA!'] },
-            { id: 'electrodomesticos', label: 'Electrodomésticos', color: '#2dd4bf', states: ['ELECTRODOMESTICOS'] }
+            { id: 'no_realizado',     label: 'No Realizado',       color: '#f87171', states: ['NO REALIZADO', 'NO REALIZADOS', ''] },
+            { id: 'revisar',          label: 'Revisar',            color: '#facc15', states: ['REVISAR'] },
+            { id: 'presupuesto',      label: 'Presupuesto',        color: '#fb923c', states: ['PRESUPUESTO'] },
+            { id: 'enviar_enviado',   label: 'Enviar / Enviado',   color: '#448aff', states: ['ENVIAR / ENVIADO', 'ENVIAR/ENVIADO', 'ENVIAR', 'ENVIADO'] },
+            { id: 'cobrado',          label: 'Cobrado',            color: '#00c853', states: ['COBRADO'] },
+            { id: 'garantia',         label: 'Garantía',           color: '#e040fb', states: ['GARANTIA'] },
+            { id: 'otros_anteriores', label: 'Otros (anteriores)', color: '#94a3b8', states: [], isLegacy: true }
         ];
 
-        const DEFAULT_SELECTED_GROUPS = [
-            'no_realizado', 'no_enviado', 'revisar', 'enviar', 'enviado', 'cobrado'
-        ];
+        const DEFAULT_SELECTED_GROUPS = STATE_GROUPS.map(g => g.id);
 
         let planillas = [];
         const pendingUpdates = {};
@@ -830,13 +820,22 @@
             return (str || 'NO REALIZADO').toUpperCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         }
 
+        function canonicalizeEstado(str) {
+            const norm = normalizeEstadoKey(str);
+            if (!norm || norm === 'NO REALIZADO' || norm === 'NO REALIZADOS') return 'NO REALIZADO';
+            if (norm === 'ENVIAR' || norm === 'ENVIADO' || norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIAR / ENVIADO';
+            if (ESTADOS_OPTIONS.includes(norm)) return norm;
+            return (str || '').toUpperCase().trim();
+        }
+
         function classifyGroup(estadoRaw) {
             const est = normalizeEstadoKey(estadoRaw);
-            return STATE_GROUPS.find(g => g.states.includes(est))?.id || 'no_realizado';
+            const matched = STATE_GROUPS.find(g => !g.isLegacy && g.states.includes(est));
+            return matched ? matched.id : 'otros_anteriores';
         }
 
         function getEstadoStyle(est) {
-            const c = ESTADO_COLORS[normalizeEstadoKey(est)] || { fg: 'var(--text-primary)', bg: 'var(--bg-input)', bd: 'var(--border-color)' };
+            const c = ESTADO_COLORS[normalizeEstadoKey(est)] || LEGACY_ESTADO_STYLE;
             return `color:${c.fg};background:${c.bg};border:1px solid ${c.bd};`;
         }
 
@@ -936,8 +935,8 @@
         function syncSaveButtonDirty(id) {
             const curPlanilla = planillas.find(p => p.id === id);
             if (!curPlanilla) return;
-            const savedEst = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
-            const curEst = (draftEstados[id] || savedEst).toUpperCase().trim();
+            const savedEst = canonicalizeEstado(curPlanilla.estadoPDT);
+            const curEst = canonicalizeEstado(draftEstados[id] !== undefined ? draftEstados[id] : savedEst);
             const curMo = (draftFields[id]?.manoObra !== undefined ? draftFields[id].manoObra : (curPlanilla.manoObra || '')).trim();
             const curMat = (draftFields[id]?.materiales !== undefined ? draftFields[id].materiales : (curPlanilla.materiales || '')).trim();
             const isDirty = curEst !== savedEst
@@ -955,8 +954,8 @@
 
         window.onEstadoSelectChange = function(id, newVal, selectEl) {
             const curPlanilla = planillas.find(p => p.id === id);
-            const savedVal = (curPlanilla?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
-            const nextVal = (newVal || 'NO REALIZADO').toUpperCase().trim();
+            const savedVal = canonicalizeEstado(curPlanilla?.estadoPDT);
+            const nextVal = canonicalizeEstado(newVal);
 
             if (selectEl) selectEl.style.cssText = getEstadoStyle(nextVal);
 
@@ -986,8 +985,9 @@
             const matEl = findCardControl('.pa-mat-input', id);
             const saveBtn = findCardControl('.pa-save-btn', id);
 
-            const prevVal = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
-            const nextVal = (draftEstados[id] || selectEl?.value || prevVal).toUpperCase().trim();
+            const prevRaw = (curPlanilla.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+            const prevCanon = canonicalizeEstado(prevRaw);
+            const nextVal = canonicalizeEstado(draftEstados[id] !== undefined ? draftEstados[id] : (selectEl?.value || prevCanon));
             const nextMo = (moEl ? moEl.value : (draftFields[id]?.manoObra ?? curPlanilla.manoObra ?? '')).trim().toUpperCase();
             const nextMat = (matEl ? matEl.value : (draftFields[id]?.materiales ?? curPlanilla.materiales ?? '')).trim().toUpperCase();
 
@@ -997,9 +997,10 @@
             }
 
             let nextHist = Array.isArray(curPlanilla.estadoHistorial) ? curPlanilla.estadoHistorial : [];
-            if (prevVal !== nextVal) {
+            const estadoChanged = prevCanon !== nextVal;
+            if (estadoChanged) {
                 const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
-                nextHist = [{ estado: nextVal, anterior: prevVal, fecha: new Date().toISOString(), usuario: who }, ...nextHist];
+                nextHist = [{ estado: nextVal, anterior: prevRaw, fecha: new Date().toISOString(), usuario: who }, ...nextHist];
             }
 
             const patch = {
@@ -1007,7 +1008,7 @@
                 manoObra: nextMo,
                 materiales: nextMat
             };
-            if (prevVal !== nextVal) patch.estadoHistorial = nextHist;
+            if (estadoChanged) patch.estadoHistorial = nextHist;
             Object.assign(curPlanilla, patch);
             delete draftEstados[id];
             delete draftFields[id];
@@ -1064,7 +1065,7 @@
             const p = planillas.find(x => x.id === id);
             if (!p) return;
             document.getElementById('histModalTitle').textContent = `Historial · ${getPdtDisplay(p)}`;
-            document.getElementById('histModalSub').textContent = `${p.client || 'Cliente Particular'} · Estado actual: ${(p.estadoPDT || 'NO REALIZADO').toUpperCase()}`;
+            document.getElementById('histModalSub').textContent = `${p.client || 'Cliente Particular'} · Estado actual: ${canonicalizeEstado(p.estadoPDT)}`;
             const hist = Array.isArray(p.estadoHistorial) ? p.estadoHistorial : [];
             const body = document.getElementById('histModalBody');
             if (hist.length === 0) {
@@ -1130,11 +1131,6 @@
             return { byWeek, list, totalAll };
         }
 
-        function isDefaultSelection() {
-            return selectedGroups.size === DEFAULT_SELECTED_GROUPS.length
-                && DEFAULT_SELECTED_GROUPS.every(id => selectedGroups.has(id));
-        }
-
         function isAllSelection() {
             return selectedGroups.size === STATE_GROUPS.length;
         }
@@ -1143,24 +1139,19 @@
             const sel = document.getElementById('filterGroup');
             if (!sel) return;
             const visibleSelected = availableGroups.filter(g => selectedGroups.has(g.id));
-            const defaultAvailable = availableGroups.filter(g => DEFAULT_SELECTED_GROUPS.includes(g.id));
-            const isDefVisible = availableGroups.length > 0
-                ? (visibleSelected.length === defaultAvailable.length && defaultAvailable.every(g => selectedGroups.has(g.id)))
-                : isDefaultSelection();
             const isAllVisible = availableGroups.length > 0
                 ? visibleSelected.length === availableGroups.length
                 : isAllSelection();
 
+            const hasOptionValue = val => Array.from(sel.options).some(o => o.value === val && !o.dataset.multi);
+
             let dynOpt = sel.querySelector('option[data-multi="1"]');
-            if (visibleSelected.length === 1 && !(isDefVisible && defaultAvailable.length === 1) && !(isAllVisible && availableGroups.length === 1)) {
+            if (visibleSelected.length === 1 && !(isAllVisible && availableGroups.length === 1) && hasOptionValue(visibleSelected[0].id)) {
                 if (dynOpt) dynOpt.remove();
                 sel.value = visibleSelected[0].id;
-            } else if (visibleSelected.length === 0 && selectedGroups.size === 1) {
+            } else if (visibleSelected.length === 0 && selectedGroups.size === 1 && hasOptionValue(Array.from(selectedGroups)[0])) {
                 if (dynOpt) dynOpt.remove();
                 sel.value = Array.from(selectedGroups)[0];
-            } else if (isDefVisible) {
-                if (dynOpt) dynOpt.remove();
-                sel.value = '__default__';
             } else if (isAllVisible) {
                 if (dynOpt) dynOpt.remove();
                 sel.value = '__all__';
@@ -1169,11 +1160,11 @@
                     dynOpt = document.createElement('option');
                     dynOpt.value = '__multi__';
                     dynOpt.dataset.multi = '1';
-                    sel.insertBefore(dynOpt, sel.options[2] || null);
+                    sel.insertBefore(dynOpt, sel.options[1] || null);
                 }
                 dynOpt.textContent = visibleSelected.length === 0
                     ? 'Ningún estado tildado'
-                    : `${visibleSelected.length} estados tildados`;
+                    : `${visibleSelected.length} estado${visibleSelected.length === 1 ? '' : 's'} tildado${visibleSelected.length === 1 ? '' : 's'}`;
                 sel.value = '__multi__';
             }
         }
@@ -1301,7 +1292,7 @@
 
                 if (terms.length > 0) {
                     const techs = Array.isArray(p.technicians) ? p.technicians.join(' ') : (p.completedBy || '');
-                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${p.manoObra || ''} ${p.materiales || ''}`
+                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${canonicalizeEstado(p.estadoPDT)} ${p.manoObra || ''} ${p.materiales || ''}`
                         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                     if (!terms.every(t => hay.includes(t))) return;
                 }
@@ -1334,11 +1325,7 @@
 
             const availableGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0);
             const visibleSelectedGroups = availableGroups.filter(g => selectedGroups.has(g.id));
-            const defaultAvailable = availableGroups.filter(g => DEFAULT_SELECTED_GROUPS.includes(g.id));
             const allSelected = availableGroups.length > 0 && visibleSelectedGroups.length === availableGroups.length;
-            const defaultSelected = availableGroups.length > 0
-                && visibleSelectedGroups.length === defaultAvailable.length
-                && defaultAvailable.every(g => selectedGroups.has(g.id));
 
             syncFilterGroupSelect(availableGroups);
 
@@ -1347,7 +1334,6 @@
                 toolsEl.innerHTML = availableGroups.length === 0 ? '' : `
                     <span class="pa-kpi-tools-count" title="${visibleSelectedGroups.length} de ${availableGroups.length} estados tildados">${visibleSelectedGroups.length}/${availableGroups.length}</span>
                     <button type="button" class="pa-tool-btn ${allSelected ? 'active' : ''}" onclick="selectAllGroups()" title="Tildar y ver todos los estados con planillas">✓ Todos</button>
-                    <button type="button" class="pa-tool-btn ${defaultSelected ? 'active' : ''}" onclick="selectDefaultGroups()" title="Volver a los 6 estados predeterminados">6 pred.</button>
                     <button type="button" class="pa-tool-btn" onclick="clearSelectedGroups()" ${visibleSelectedGroups.length === 0 ? 'disabled' : ''} title="Quitar todos los tildes">Destildar</button>
                 `;
             }
@@ -1408,10 +1394,10 @@
                 let emptyMsg = 'No hay planillas para la semana o filtros seleccionados.';
                 if (availableGroups.length > 0 && visibleSelectedGroups.length === 0) {
                     emptyMsg = untickedCount > 0
-                        ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en esta semana). Tildá los estados arriba o tocá «Ver todos».`
-                        : 'Ningún estado tildado. Tildá los estados arriba o tocá «Ver todos».';
+                        ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en esta semana). Tildá los estados arriba o tocá «✓ Todos».`
+                        : 'Ningún estado tildado. Tildá los estados arriba o tocá «✓ Todos».';
                 } else if (untickedCount > 0) {
-                    emptyMsg = `No hay planillas en los estados tildados para esta semana (hay ${untickedCount} en otros estados sin tildar — tildalos arriba o tocá «Ver todos»).`;
+                    emptyMsg = `No hay planillas en los estados tildados para esta semana (hay ${untickedCount} en otros estados sin tildar — tildalos arriba o tocá «✓ Todos»).`;
                 }
                 container.innerHTML = `<div class="pa-card"><div class="pa-empty">${emptyMsg}</div></div>`;
                 return;
@@ -1428,8 +1414,8 @@
                         weekHeaderHtml = `<div class="pa-week-divider">${wPrefix} · ${weekInfo.range}</div>`;
                     }
 
-                    const savedEstVal = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
-                    const estVal = (draftEstados[p.id] || savedEstVal).toUpperCase().trim();
+                    const savedEstVal = canonicalizeEstado(p.estadoPDT);
+                    const estVal = canonicalizeEstado(draftEstados[p.id] !== undefined ? draftEstados[p.id] : savedEstVal);
                     const savedMo = (p.manoObra || '').trim();
                     const savedMat = (p.materiales || '').trim();
                     const moVal = draftFields[p.id]?.manoObra !== undefined ? draftFields[p.id].manoObra : savedMo;
@@ -1447,9 +1433,11 @@
                     const weekBadge = isCurrent
                         ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
                         : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
-                    const estKey = normalizeEstadoKey(estVal);
-                    const optionsHtml = ESTADOS_OPTIONS.map(opt =>
-                        `<option value="${opt}" ${estKey === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
+                    const legacyOptHtml = !ESTADOS_OPTIONS.includes(savedEstVal)
+                        ? `<option value="${escapeHtml(savedEstVal)}" data-legacy="1" ${estVal === savedEstVal ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${LEGACY_ESTADO_STYLE.fg};">${escapeHtml(savedEstVal)}</option>`
+                        : '';
+                    const optionsHtml = legacyOptHtml + ESTADOS_OPTIONS.map(opt =>
+                        `<option value="${opt}" ${estVal === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
                     ).join('');
 
                     return `${weekHeaderHtml}
@@ -1517,12 +1505,6 @@
             render();
         };
 
-        window.selectDefaultGroups = function() {
-            selectedGroups.clear();
-            DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
-            render();
-        };
-
         window.clearSelectedGroups = function() {
             selectedGroups.clear();
             render();
@@ -1532,10 +1514,6 @@
         document.getElementById('filterGroup')?.addEventListener('change', e => {
             const val = e.target.value;
             if (val === '__multi__') return;
-            if (val === '__default__') {
-                selectDefaultGroups();
-                return;
-            }
             if (val === '__all__') {
                 selectAllGroups();
                 return;
