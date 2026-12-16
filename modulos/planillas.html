@@ -1674,7 +1674,8 @@
             'NO REALIZADO',
             'REVISAR',
             'PRESUPUESTO',
-            'ENVIAR / ENVIADO',
+            'ENVIAR',
+            'ENVIADO',
             'COBRADO',
             'GARANTIA'
         ];
@@ -1690,10 +1691,10 @@
             'NO REALIZADOS':     { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
             'REVISAR':           { fg: '#facc15', bg: 'rgba(250, 204, 21, 0.16)',  bd: 'rgba(250, 204, 21, 0.45)' },
             'PRESUPUESTO':       { fg: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)',  bd: 'rgba(251, 146, 60, 0.45)' },
-            'ENVIAR / ENVIADO':  { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
-            'ENVIAR/ENVIADO':    { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
             'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
-            'ENVIADO':           { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIADO':           { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
+            'ENVIAR / ENVIADO':  { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
+            'ENVIAR/ENVIADO':    { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
             'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
         };
@@ -1705,7 +1706,7 @@
         function canonicalizePlanillaEstado(est) {
             const norm = normalizePlanillaEstadoKey(est);
             if (!norm || norm === 'NO REALIZADO' || norm === 'NO REALIZADOS') return 'NO REALIZADO';
-            if (norm === 'ENVIAR' || norm === 'ENVIADO' || norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIAR / ENVIADO';
+            if (norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIADO';
             if (PLANILLA_ESTADOS_OPTIONS.includes(norm)) return norm;
             return (est || '').toUpperCase().trim();
         }
@@ -4878,13 +4879,13 @@
                 observations: obsVal || "Sin observaciones",
                 status: statusVal,
                 estadoPDT: (existingPlanilla && normalizePlanillaEstadoKey(existingPlanilla.estadoPDT) === 'REVISAR' && statusVal !== 'Borrador')
-                    ? 'ENVIAR / ENVIADO'
+                    ? 'ENVIADO'
                     : (existingPlanilla ? (existingPlanilla.estadoPDT || "NO REALIZADO") : "NO REALIZADO"),
                 estadoHistorial: (() => {
                     const prevHist = existingPlanilla && Array.isArray(existingPlanilla.estadoHistorial) ? existingPlanilla.estadoHistorial : [];
                     if (existingPlanilla && normalizePlanillaEstadoKey(existingPlanilla.estadoPDT) === 'REVISAR' && statusVal !== 'Borrador') {
                         const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Usuario';
-                        return [{ estado: 'ENVIAR / ENVIADO', anterior: 'REVISAR', fecha: new Date().toISOString(), usuario: who }, ...prevHist];
+                        return [{ estado: 'ENVIADO', anterior: 'REVISAR', fecha: new Date().toISOString(), usuario: who }, ...prevHist];
                     }
                     return prevHist;
                 })(),

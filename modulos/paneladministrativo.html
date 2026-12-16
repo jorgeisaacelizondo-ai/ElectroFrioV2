@@ -658,11 +658,12 @@
                     <option value="all">Todas las semanas</option>
                 </select>
                 <select id="filterGroup" class="pa-select" title="Filtrar columnas por estado">
-                    <option value="__all__">Todos los estados (6)</option>
+                    <option value="__all__">Todos los estados (7)</option>
                     <option value="no_realizado">No Realizado</option>
                     <option value="revisar">Revisar</option>
                     <option value="presupuesto">Presupuesto</option>
-                    <option value="enviar_enviado">Enviar / Enviado</option>
+                    <option value="enviar">Enviar</option>
+                    <option value="enviado">Enviado</option>
                     <option value="cobrado">Cobrado</option>
                     <option value="garantia">Garantía</option>
                 </select>
@@ -724,7 +725,8 @@
             'NO REALIZADO',
             'REVISAR',
             'PRESUPUESTO',
-            'ENVIAR / ENVIADO',
+            'ENVIAR',
+            'ENVIADO',
             'COBRADO',
             'GARANTIA'
         ];
@@ -740,10 +742,10 @@
             'NO REALIZADOS':     { fg: '#f87171', bg: 'rgba(248, 113, 113, 0.16)', bd: 'rgba(248, 113, 113, 0.42)' },
             'REVISAR':           { fg: '#facc15', bg: 'rgba(250, 204, 21, 0.16)',  bd: 'rgba(250, 204, 21, 0.45)' },
             'PRESUPUESTO':       { fg: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)',  bd: 'rgba(251, 146, 60, 0.45)' },
-            'ENVIAR / ENVIADO':  { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
-            'ENVIAR/ENVIADO':    { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
             'ENVIAR':            { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
-            'ENVIADO':           { fg: '#448aff', bg: 'rgba(68, 138, 255, 0.16)',  bd: 'rgba(68, 138, 255, 0.45)' },
+            'ENVIADO':           { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
+            'ENVIAR / ENVIADO':  { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
+            'ENVIAR/ENVIADO':    { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
             'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
         };
@@ -752,7 +754,8 @@
             { id: 'no_realizado',     label: 'No Realizado',       color: '#f87171', states: ['NO REALIZADO', 'NO REALIZADOS', ''] },
             { id: 'revisar',          label: 'Revisar',            color: '#facc15', states: ['REVISAR'] },
             { id: 'presupuesto',      label: 'Presupuesto',        color: '#fb923c', states: ['PRESUPUESTO'] },
-            { id: 'enviar_enviado',   label: 'Enviar / Enviado',   color: '#448aff', states: ['ENVIAR / ENVIADO', 'ENVIAR/ENVIADO', 'ENVIAR', 'ENVIADO'] },
+            { id: 'enviar',           label: 'Enviar',             color: '#448aff', states: ['ENVIAR'] },
+            { id: 'enviado',          label: 'Enviado',            color: '#00bfff', states: ['ENVIADO', 'ENVIAR / ENVIADO', 'ENVIAR/ENVIADO'] },
             { id: 'cobrado',          label: 'Cobrado',            color: '#00c853', states: ['COBRADO'] },
             { id: 'garantia',         label: 'Garantía',           color: '#e040fb', states: ['GARANTIA'] },
             { id: 'otros_anteriores', label: 'Otros (anteriores)', color: '#94a3b8', states: [], isLegacy: true }
@@ -967,7 +970,7 @@
         function canonicalizeEstado(str) {
             const norm = normalizeEstadoKey(str);
             if (!norm || norm === 'NO REALIZADO' || norm === 'NO REALIZADOS') return 'NO REALIZADO';
-            if (norm === 'ENVIAR' || norm === 'ENVIADO' || norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIAR / ENVIADO';
+            if (norm === 'ENVIAR/ENVIADO' || norm === 'ENVIAR / ENVIADO') return 'ENVIADO';
             if (ESTADOS_OPTIONS.includes(norm)) return norm;
             return (str || '').toUpperCase().trim();
         }
