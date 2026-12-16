@@ -378,6 +378,45 @@
             border: 1px solid #4cd964;
         }
 
+        /* Badges de Áreas Especializadas */
+        .area-badges-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            min-width: 120px;
+            max-width: 230px;
+        }
+        .area-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+            letter-spacing: 0.15px;
+        }
+        .area-badge.area-electricidad      { color: #fbbf24; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.38); }
+        .area-badge.area-refrigeracion     { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.38); }
+        .area-badge.area-iluminacion       { color: #fde047; background: rgba(253, 224, 71, 0.14); border: 1px solid rgba(253, 224, 71, 0.38); }
+        .area-badge.area-electrodomesticos { color: #2dd4bf; background: rgba(45, 212, 191, 0.16); border: 1px solid rgba(45, 212, 191, 0.42); }
+        .area-badge.area-tecnologias       { color: #a78bfa; background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.38); }
+        .area-badge.area-domotica          { color: #f472b6; background: rgba(244, 114, 182, 0.14); border: 1px solid rgba(244, 114, 182, 0.38); }
+        .area-badge.area-tareas_varias     { color: #94a3b8; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35); }
+        .area-badge.area-custom            { color: #c084fc; background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(192, 132, 252, 0.38); }
+
+        body.light-mode .area-badge.area-electricidad      { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(217, 119, 6, 0.38); }
+        body.light-mode .area-badge.area-refrigeracion     { color: #0369a1; background: rgba(14, 165, 233, 0.13); border-color: rgba(2, 132, 199, 0.35); }
+        body.light-mode .area-badge.area-iluminacion       { color: #a16207; background: rgba(234, 179, 8, 0.16); border-color: rgba(202, 138, 4, 0.40); }
+        body.light-mode .area-badge.area-electrodomesticos { color: #0f766e; background: rgba(20, 184, 166, 0.14); border-color: rgba(13, 148, 136, 0.38); }
+        body.light-mode .area-badge.area-tecnologias       { color: #6d28d9; background: rgba(139, 92, 246, 0.13); border-color: rgba(124, 58, 237, 0.35); }
+        body.light-mode .area-badge.area-domotica          { color: #be185d; background: rgba(236, 72, 153, 0.13); border-color: rgba(219, 39, 119, 0.35); }
+        body.light-mode .area-badge.area-tareas_varias     { color: #475569; background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.32); }
+        body.light-mode .area-badge.area-custom            { color: #7e22ce; background: rgba(168, 85, 247, 0.13); border-color: rgba(147, 51, 234, 0.35); }
+
         /* Botones de acción en fila */
         .action-btns-group {
             display: flex;
@@ -717,6 +756,11 @@
                 word-break: break-word;
                 text-align: right;
             }
+            .custom-table td .area-badges-wrap {
+                min-width: 0 !important;
+                max-width: 58% !important;
+                justify-content: flex-end !important;
+            }
 
             /* Banner separador de día en móvil: ocupar todo el ancho */
             .custom-table tr.day-group-header-row {
@@ -903,6 +947,9 @@
             <select id="filterWorksheetAuthor" class="filter-select role-admin-filter" style="flex: 1; min-width: 125px;" title="Filtrar por autor / creador">
                 <option value="">-- Todos los autores --</option>
             </select>
+            <select id="filterWorksheetArea" class="filter-select role-admin-filter" style="flex: 1; min-width: 135px;" title="Filtrar por área de trabajo">
+                <option value="">-- Todas las áreas --</option>
+            </select>
             <input type="text" id="searchWorksheetInput" class="search-input" placeholder="Buscar" style="flex: 2; min-width: 160px;">
             <button type="button" id="btnResetFilters" class="role-admin-filter" onclick="resetWorksheetFilters()" title="Restablecer todos los filtros" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 0 12px; height: 38px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;">
                 ↺ Limpiar
@@ -922,6 +969,7 @@
                         <th>ID / CÓDIGO PDT</th>
                         <th>CLIENTE</th>
                         <th>DOMICILIO</th>
+                        <th>ÁREA</th>
                         <th>HORARIO</th>
                         <th>COLABORADORES</th>
                         <th class="role-admin-only">MANO DE OBRA</th>
@@ -933,7 +981,7 @@
                 </thead>
                 <tbody id="worksheetsTableBody">
                     <tr>
-                        <td colspan="13" style="text-align: center; color: var(--text-muted); padding: 25px;">
+                        <td colspan="14" style="text-align: center; color: var(--text-muted); padding: 25px;">
                             Cargando planillas de trabajo...
                         </td>
                     </tr>
@@ -1526,6 +1574,7 @@
                     populateWorksheetAddressDropdown();
                     populateWorksheetWeekDropdown();
                     populateWorksheetAuthorDropdown();
+                    populateWorksheetAreaDropdown();
                 } else {
                     renderWorksheetsTable();
                 }
@@ -1699,6 +1748,97 @@
             window.updatePlanillaInline(planillaId, 'impreso', val);
         };
 
+        // Helper para extraer y renderizar Áreas Especializadas (soporta 1, 2 o más áreas distintas)
+        const PLANILLA_AREA_CATALOG = {
+            electricidad:      { key: 'electricidad',      cls: 'area-electricidad',      icon: '⚡', label: 'Electricidad' },
+            refrigeracion:     { key: 'refrigeracion',     cls: 'area-refrigeracion',     icon: '❄️', label: 'Refrigeración' },
+            iluminacion:       { key: 'iluminacion',       cls: 'area-iluminacion',       icon: '💡', label: 'Iluminación' },
+            electrodomesticos: { key: 'electrodomesticos', cls: 'area-electrodomesticos', icon: '🔌', label: 'Electrodomésticos' },
+            tecnologias:       { key: 'tecnologias',       cls: 'area-tecnologias',       icon: '📡', label: 'Tecnologías' },
+            domotica:          { key: 'domotica',          cls: 'area-domotica',          icon: '🏠', label: 'Domótica' },
+            tareas_varias:     { key: 'tareas_varias',     cls: 'area-tareas_varias',     icon: '🛠️', label: 'Tareas varias' }
+        };
+
+        function resolvePlanillaAreaInfo(raw) {
+            const clean = String(raw || '').trim();
+            if (!clean) return null;
+            const norm = clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (norm.includes('electrodom')) return PLANILLA_AREA_CATALOG.electrodomesticos;
+            if (norm.includes('refrig') || norm.includes('climatiz')) return PLANILLA_AREA_CATALOG.refrigeracion;
+            if (norm.includes('electr')) return PLANILLA_AREA_CATALOG.electricidad;
+            if (norm.includes('ilumin')) return PLANILLA_AREA_CATALOG.iluminacion;
+            if (norm.includes('tecnolog') || norm.includes('camara') || norm.includes('router')) return PLANILLA_AREA_CATALOG.tecnologias;
+            if (norm.includes('domot')) return PLANILLA_AREA_CATALOG.domotica;
+            if (norm.includes('tareas_varias') || norm.includes('tareas varias') || norm === 'varias') return PLANILLA_AREA_CATALOG.tareas_varias;
+            const pretty = clean.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+            const label = pretty === pretty.toUpperCase() && pretty.length > 3
+                ? pretty.charAt(0) + pretty.slice(1).toLowerCase()
+                : pretty;
+            return {
+                key: 'custom:' + norm,
+                cls: 'area-custom',
+                icon: '🏷️',
+                label
+            };
+        }
+
+        function extractPlanillaAreas(p) {
+            if (!p) return [];
+            const rawTokens = [];
+            if (Array.isArray(p.areasData) && p.areasData.length > 0) {
+                p.areasData.forEach(a => {
+                    if (!a) return;
+                    const k = String(a.areaKey || a.area || '').trim();
+                    if (k === 'otra' || !k) {
+                        if (a.nombre && String(a.nombre).trim()) rawTokens.push(String(a.nombre).trim());
+                        else if (k) rawTokens.push(k);
+                    } else {
+                        rawTokens.push(k);
+                    }
+                });
+            }
+            if (rawTokens.length === 0 && Array.isArray(p.areas) && p.areas.length > 0) {
+                p.areas.forEach(a => {
+                    if (a && String(a).trim()) rawTokens.push(String(a).trim());
+                });
+            }
+            if (rawTokens.length === 0 && typeof p.area === 'string' && p.area.trim()) {
+                p.area.split(',').forEach(part => {
+                    if (part.trim()) rawTokens.push(part.trim());
+                });
+            }
+            if (rawTokens.length === 0 && typeof p.techDetails === 'string' && p.techDetails.includes('Área:')) {
+                const regex = /Área:\s*([^|\n]+)/gi;
+                let m;
+                while ((m = regex.exec(p.techDetails)) !== null) {
+                    const token = (m[1] || '').trim();
+                    if (token) rawTokens.push(token);
+                }
+            }
+
+            const seen = new Set();
+            const out = [];
+            rawTokens.forEach(tok => {
+                const info = resolvePlanillaAreaInfo(tok);
+                if (!info || seen.has(info.key)) return;
+                seen.add(info.key);
+                out.push(info);
+            });
+            return out;
+        }
+
+        function renderAreasCell(p) {
+            const areas = extractPlanillaAreas(p);
+            if (areas.length === 0) {
+                return '<span style="color: var(--text-muted); font-size: 11px;">-</span>';
+            }
+            const tooltip = escapePlanillaEstadoHtml(areas.map(a => a.label).join(', '));
+            const badgesHtml = areas.map(a =>
+                `<span class="area-badge ${a.cls}">${a.icon} ${escapePlanillaEstadoHtml(a.label)}</span>`
+            ).join('');
+            return `<div class="area-badges-wrap" title="${tooltip}">${badgesHtml}</div>`;
+        }
+
         // Helper para celda de Domicilio
         function renderDomicilioCell(address) {
             const addr = (address || '').trim();
@@ -1772,6 +1912,7 @@
             const dateFilter = isAdmin ? (document.getElementById('filterWorksheetDate')?.value || '').trim() : '';
             const addressFilter = isAdmin ? (document.getElementById('filterWorksheetAddress')?.value || '') : '';
             const authorFilter = isAdmin ? (document.getElementById('filterWorksheetAuthor')?.value || '') : '';
+            const areaFilter = isAdmin ? (document.getElementById('filterWorksheetArea')?.value || '') : '';
 
             // Filtrar planillas con buscador general omnibox y filtros por días/fecha
             let filtered = planillas.filter(p => {
@@ -1815,6 +1956,12 @@
                     if (auth !== authorFilter) return false;
                 }
 
+                // Filtro por área de trabajo (coincide si alguna de las áreas de la planilla coincide)
+                if (areaFilter && isAdmin) {
+                    const sheetAreas = extractPlanillaAreas(p);
+                    if (!sheetAreas.some(a => a.key === areaFilter)) return false;
+                }
+
                 // BUSCADOR GENERAL (Busca por día, fecha, técnico, cliente, domicilio, colaboradores, tareas, repuestos, etc.)
                 if (searchVal) {
                     const terms = searchVal.split(/\s+/).filter(Boolean);
@@ -1837,7 +1984,8 @@
                     const spare = (p.spareParts || '').toLowerCase();
                     const gastoRep = (p.gastoRepuestos || '').toLowerCase();
                     const techDetails = (p.techDetails || '').toLowerCase();
-                    const area = (p.area || (Array.isArray(p.areas) ? p.areas.join(' ') : '')).toLowerCase();
+                    const areaLabels = extractPlanillaAreas(p).map(a => a.label).join(' ');
+                    const area = `${p.area || (Array.isArray(p.areas) ? p.areas.join(' ') : '')} ${areaLabels}`.toLowerCase();
                     const est = isAdmin ? `${p.estadoPDT || ''} ${canonicalizePlanillaEstado(p.estadoPDT)}`.toLowerCase() : '';
                     const status = (p.status || '').toLowerCase();
                     const obs = (p.observations || '').toLowerCase();
@@ -1899,7 +2047,7 @@
                     : (searchVal
                         ? 'No se encontraron planillas de hoy que coincidan con tu búsqueda.'
                         : 'No hay planillas de trabajo registradas para el día de hoy ni borradores pendientes. Puedes crear una nueva con el botón "+ Crear Planilla de Trabajo".');
-                tbody.innerHTML = `<tr><td colspan="13" style="text-align: center; color: var(--text-muted); padding: 30px;">${emptyMsg}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="14" style="text-align: center; color: var(--text-muted); padding: 30px;">${emptyMsg}</td></tr>`;
                 return;
             }
 
@@ -1933,7 +2081,7 @@
                     const sepTr = document.createElement('tr');
                     sepTr.className = 'day-group-header-row';
                     sepTr.innerHTML = `
-                        <td colspan="13" style="background: linear-gradient(90deg, rgba(0, 184, 240, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%) !important; border-top: 2px solid rgba(0, 184, 240, 0.45) !important; border-bottom: 1px solid rgba(0, 184, 240, 0.25) !important; padding: 10px 16px !important; text-align: left;">
+                        <td colspan="14" style="background: linear-gradient(90deg, rgba(0, 184, 240, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%) !important; border-top: 2px solid rgba(0, 184, 240, 0.45) !important; border-bottom: 1px solid rgba(0, 184, 240, 0.25) !important; padding: 10px 16px !important; text-align: left;">
                             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <div style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                     <span style="font-size: 16px;">📅</span>
@@ -2028,6 +2176,7 @@
                     <td data-label="ID / CÓDIGO PDT">${pdtCodeDisplay}</td>
                     <td data-label="CLIENTE" style="font-weight: 700; color: var(--text-primary);">${p.client || 'Cliente Particular'}</td>
                     <td data-label="DOMICILIO">${renderDomicilioCell(p.address || p.domicilio)}</td>
+                    <td data-label="ÁREA">${renderAreasCell(p)}</td>
                     <td data-label="HORARIO" style="font-size: 12px; white-space: nowrap;">${horarioStr}</td>
                     <td data-label="COLABORADORES" style="font-size: 12px;">${collabsHtml}</td>
                     <td data-label="MANO DE OBRA" class="role-admin-only">
@@ -2165,7 +2314,7 @@
                     "Domicilio": p.address || p.domicilio || '',
                     "Horario": horarioStr,
                     "Técnicos / Colaboradores": Array.isArray(p.technicians) && p.technicians.length > 0 ? p.technicians.join(', ') : (p.completedBy || ''),
-                    "Área": p.area || (Array.isArray(p.areas) ? p.areas.join(', ') : 'Refrigeración'),
+                    "Área": extractPlanillaAreas(p).map(a => a.label).join(', ') || '-',
                     "Detalles Técnicos y Trabajos Realizados": techClean,
                     "Repuestos y Materiales Utilizados": materialesClean,
                     "Gasto de Repuestos Utilizados": gastoRepClean,
@@ -2294,6 +2443,27 @@
             if (cur && set.has(cur)) sel.value = cur;
         }
 
+        function populateWorksheetAreaDropdown() {
+            const sel = document.getElementById('filterWorksheetArea');
+            if (!sel) return;
+            const cur = sel.value;
+            sel.innerHTML = '<option value="">-- Todas las áreas --</option>';
+            const map = new Map();
+            Object.values(PLANILLA_AREA_CATALOG).forEach(a => map.set(a.key, `${a.icon} ${a.label}`));
+            planillas.forEach(p => {
+                extractPlanillaAreas(p).forEach(a => {
+                    if (!map.has(a.key)) map.set(a.key, `${a.icon} ${a.label}`);
+                });
+            });
+            map.forEach((label, key) => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = label;
+                sel.appendChild(opt);
+            });
+            if (cur && map.has(cur)) sel.value = cur;
+        }
+
         // Restablecer filtros
         window.resetWorksheetFilters = function() {
             const elSearch = document.getElementById('searchWorksheetInput');
@@ -2302,12 +2472,14 @@
             const elDate = document.getElementById('filterWorksheetDate');
             const elAddr = document.getElementById('filterWorksheetAddress');
             const elAuth = document.getElementById('filterWorksheetAuthor');
+            const elArea = document.getElementById('filterWorksheetArea');
             if (elSearch) elSearch.value = '';
             if (elWeek) elWeek.value = '';
             if (elDay) elDay.value = '';
             if (elDate) elDate.value = '';
             if (elAddr) elAddr.value = '';
             if (elAuth) elAuth.value = '';
+            if (elArea) elArea.value = '';
             renderWorksheetsTable();
         };
 
@@ -2317,6 +2489,7 @@
         document.getElementById('filterWorksheetDay')?.addEventListener('change', renderWorksheetsTable);
         document.getElementById('filterWorksheetDate')?.addEventListener('change', renderWorksheetsTable);
         document.getElementById('filterWorksheetAuthor')?.addEventListener('change', renderWorksheetsTable);
+        document.getElementById('filterWorksheetArea')?.addEventListener('change', renderWorksheetsTable);
         
         const elSearchInput = document.getElementById('searchWorksheetInput');
         if (elSearchInput) {
@@ -4766,6 +4939,7 @@
             renderWorksheetsTable();
             populateWorksheetAddressDropdown();
             populateWorksheetAuthorDropdown();
+            populateWorksheetAreaDropdown();
             showToast(statusVal === "Borrador" ? "Borrador guardado con éxito" : "¡Planilla guardada y actualizada con éxito!", "success");
 
             // Persistir la planilla en Firestore primero (en batch atómico si cambió el ID de BORRADOR-xxx a PDT-xxx)

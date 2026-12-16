@@ -365,6 +365,41 @@
             font-size: 11px;
             color: var(--text-muted);
         }
+        .pa-areas {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            margin-top: 1px;
+        }
+        .pa-area-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1.5px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .pa-area-badge.area-electricidad      { color: #fbbf24; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.38); }
+        .pa-area-badge.area-refrigeracion     { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.38); }
+        .pa-area-badge.area-iluminacion       { color: #fde047; background: rgba(253, 224, 71, 0.14); border: 1px solid rgba(253, 224, 71, 0.38); }
+        .pa-area-badge.area-electrodomesticos { color: #2dd4bf; background: rgba(45, 212, 191, 0.16); border: 1px solid rgba(45, 212, 191, 0.42); }
+        .pa-area-badge.area-tecnologias       { color: #a78bfa; background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.38); }
+        .pa-area-badge.area-domotica          { color: #f472b6; background: rgba(244, 114, 182, 0.14); border: 1px solid rgba(244, 114, 182, 0.38); }
+        .pa-area-badge.area-tareas_varias     { color: #94a3b8; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35); }
+        .pa-area-badge.area-custom            { color: #c084fc; background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(192, 132, 252, 0.38); }
+
+        body.light-mode .pa-area-badge.area-electricidad      { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(217, 119, 6, 0.38); }
+        body.light-mode .pa-area-badge.area-refrigeracion     { color: #0369a1; background: rgba(14, 165, 233, 0.13); border-color: rgba(2, 132, 199, 0.35); }
+        body.light-mode .pa-area-badge.area-iluminacion       { color: #a16207; background: rgba(234, 179, 8, 0.16); border-color: rgba(202, 138, 4, 0.40); }
+        body.light-mode .pa-area-badge.area-electrodomesticos { color: #0f766e; background: rgba(20, 184, 166, 0.14); border-color: rgba(13, 148, 136, 0.38); }
+        body.light-mode .pa-area-badge.area-tecnologias       { color: #6d28d9; background: rgba(139, 92, 246, 0.13); border-color: rgba(124, 58, 237, 0.35); }
+        body.light-mode .pa-area-badge.area-domotica          { color: #be185d; background: rgba(236, 72, 153, 0.13); border-color: rgba(219, 39, 119, 0.35); }
+        body.light-mode .pa-area-badge.area-tareas_varias     { color: #475569; background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.32); }
+        body.light-mode .pa-area-badge.area-custom            { color: #7e22ce; background: rgba(168, 85, 247, 0.13); border-color: rgba(147, 51, 234, 0.35); }
         .pa-week-tag {
             padding: 1px 6px;
             border-radius: 4px;
@@ -631,7 +666,10 @@
                     <option value="cobrado">Cobrado</option>
                     <option value="garantia">Garantía</option>
                 </select>
-                <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, domicilio o técnico...">
+                <select id="filterArea" class="pa-select" title="Filtrar por área de trabajo">
+                    <option value="">Todas las áreas</option>
+                </select>
+                <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, área, domicilio o técnico...">
                 <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
             </div>
         </div>
@@ -721,6 +759,112 @@
         ];
 
         const DEFAULT_SELECTED_GROUPS = STATE_GROUPS.map(g => g.id);
+
+        const PA_AREA_CATALOG = {
+            electricidad:      { key: 'electricidad',      cls: 'area-electricidad',      icon: '⚡', label: 'Electricidad' },
+            refrigeracion:     { key: 'refrigeracion',     cls: 'area-refrigeracion',     icon: '❄️', label: 'Refrigeración' },
+            iluminacion:       { key: 'iluminacion',       cls: 'area-iluminacion',       icon: '💡', label: 'Iluminación' },
+            electrodomesticos: { key: 'electrodomesticos', cls: 'area-electrodomesticos', icon: '🔌', label: 'Electrodomésticos' },
+            tecnologias:       { key: 'tecnologias',       cls: 'area-tecnologias',       icon: '📡', label: 'Tecnologías' },
+            domotica:          { key: 'domotica',          cls: 'area-domotica',          icon: '🏠', label: 'Domótica' },
+            tareas_varias:     { key: 'tareas_varias',     cls: 'area-tareas_varias',     icon: '🛠️', label: 'Tareas varias' }
+        };
+
+        function resolveAreaInfo(raw) {
+            const clean = String(raw || '').trim();
+            if (!clean) return null;
+            const norm = clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (norm.includes('electrodom')) return PA_AREA_CATALOG.electrodomesticos;
+            if (norm.includes('refrig') || norm.includes('climatiz')) return PA_AREA_CATALOG.refrigeracion;
+            if (norm.includes('electr')) return PA_AREA_CATALOG.electricidad;
+            if (norm.includes('ilumin')) return PA_AREA_CATALOG.iluminacion;
+            if (norm.includes('tecnolog') || norm.includes('camara') || norm.includes('router')) return PA_AREA_CATALOG.tecnologias;
+            if (norm.includes('domot')) return PA_AREA_CATALOG.domotica;
+            if (norm.includes('tareas_varias') || norm.includes('tareas varias') || norm === 'varias') return PA_AREA_CATALOG.tareas_varias;
+            const pretty = clean.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+            const label = pretty === pretty.toUpperCase() && pretty.length > 3
+                ? pretty.charAt(0) + pretty.slice(1).toLowerCase()
+                : pretty;
+            return {
+                key: 'custom:' + norm,
+                cls: 'area-custom',
+                icon: '🏷️',
+                label
+            };
+        }
+
+        function extractPlanillaAreas(p) {
+            if (!p) return [];
+            const rawTokens = [];
+            if (Array.isArray(p.areasData) && p.areasData.length > 0) {
+                p.areasData.forEach(a => {
+                    if (!a) return;
+                    const k = String(a.areaKey || a.area || '').trim();
+                    if (k === 'otra' || !k) {
+                        if (a.nombre && String(a.nombre).trim()) rawTokens.push(String(a.nombre).trim());
+                        else if (k) rawTokens.push(k);
+                    } else {
+                        rawTokens.push(k);
+                    }
+                });
+            }
+            if (rawTokens.length === 0 && Array.isArray(p.areas) && p.areas.length > 0) {
+                p.areas.forEach(a => {
+                    if (a && String(a).trim()) rawTokens.push(String(a).trim());
+                });
+            }
+            if (rawTokens.length === 0 && typeof p.area === 'string' && p.area.trim()) {
+                p.area.split(',').forEach(part => {
+                    if (part.trim()) rawTokens.push(part.trim());
+                });
+            }
+            if (rawTokens.length === 0 && typeof p.techDetails === 'string' && p.techDetails.includes('Área:')) {
+                const regex = /Área:\s*([^|\n]+)/gi;
+                let m;
+                while ((m = regex.exec(p.techDetails)) !== null) {
+                    const token = (m[1] || '').trim();
+                    if (token) rawTokens.push(token);
+                }
+            }
+
+            const seen = new Set();
+            const out = [];
+            rawTokens.forEach(tok => {
+                const info = resolveAreaInfo(tok);
+                if (!info || seen.has(info.key)) return;
+                seen.add(info.key);
+                out.push(info);
+            });
+            return out;
+        }
+
+        function renderCardAreasHtml(p) {
+            const areas = extractPlanillaAreas(p);
+            if (areas.length === 0) return '';
+            const tooltip = escapeHtml(areas.map(a => a.label).join(', '));
+            const badges = areas.map(a =>
+                `<span class="pa-area-badge ${a.cls}">${a.icon} ${escapeHtml(a.label)}</span>`
+            ).join('');
+            return `<div class="pa-areas" title="Áreas: ${tooltip}">${badges}</div>`;
+        }
+
+        function populateAreaFilter() {
+            const sel = document.getElementById('filterArea');
+            if (!sel) return;
+            const prevVal = sel.value || '';
+            const map = new Map();
+            Object.values(PA_AREA_CATALOG).forEach(a => map.set(a.key, `${a.icon} ${a.label}`));
+            planillas.forEach(p => {
+                extractPlanillaAreas(p).forEach(a => {
+                    if (!map.has(a.key)) map.set(a.key, `${a.icon} ${a.label}`);
+                });
+            });
+            const opts = Array.from(map.entries())
+                .map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`)
+                .join('');
+            sel.innerHTML = `<option value="">Todas las áreas</option>${opts}`;
+            sel.value = prevVal && map.has(prevVal) ? prevVal : '';
+        }
 
         let planillas = [];
         const pendingUpdates = {};
@@ -1266,7 +1410,9 @@
             const win = getWeekWindow();
             const summary = getWeeklySummary(win);
             populateWeekFilter(win, summary);
+            populateAreaFilter();
             const period = document.getElementById('filterPeriod')?.value || 'both';
+            const areaFilter = document.getElementById('filterArea')?.value || '';
             const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const terms = search ? search.split(/\s+/).filter(Boolean) : [];
@@ -1290,9 +1436,13 @@
                 else if (period === 'previous' && !isPrev) return;
                 else if (!['both', 'current', 'previous', 'all'].includes(period) && weekInfo.key !== period) return;
 
+                const sheetAreas = extractPlanillaAreas(p);
+                if (areaFilter && !sheetAreas.some(a => a.key === areaFilter)) return;
+
                 if (terms.length > 0) {
                     const techs = Array.isArray(p.technicians) ? p.technicians.join(' ') : (p.completedBy || '');
-                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${canonicalizeEstado(p.estadoPDT)} ${p.manoObra || ''} ${p.materiales || ''}`
+                    const areaTxt = sheetAreas.map(a => a.label).join(' ');
+                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${canonicalizeEstado(p.estadoPDT)} ${areaTxt} ${p.area || ''} ${p.manoObra || ''} ${p.materiales || ''}`
                         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                     if (!terms.every(t => hay.includes(t))) return;
                 }
@@ -1455,6 +1605,7 @@
                                 </button>
                                 <span>· ${formatShortAR(dateObj)}/${dateObj.getFullYear()}</span>
                             </div>
+                            ${renderCardAreasHtml(p)}
                             <div class="pa-item-controls">
                                 <select class="pa-state-select" data-id="${safeId}" style="${getEstadoStyle(estVal)}" onchange="onEstadoSelectChange(this.dataset.id, this.value, this)">
                                     ${optionsHtml}
@@ -1511,6 +1662,7 @@
         };
 
         document.getElementById('filterPeriod')?.addEventListener('change', render);
+        document.getElementById('filterArea')?.addEventListener('change', render);
         document.getElementById('filterGroup')?.addEventListener('change', e => {
             const val = e.target.value;
             if (val === '__multi__') return;
@@ -1525,6 +1677,8 @@
         document.getElementById('searchInput')?.addEventListener('input', render);
         document.getElementById('btnClearFilters')?.addEventListener('click', () => {
             document.getElementById('filterPeriod').value = 'both';
+            const areaSel = document.getElementById('filterArea');
+            if (areaSel) areaSel.value = '';
             selectedGroups.clear();
             DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
             document.getElementById('searchInput').value = '';
