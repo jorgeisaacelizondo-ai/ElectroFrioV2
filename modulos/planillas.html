@@ -417,6 +417,128 @@
         body.light-mode .area-badge.area-tareas_varias     { color: #475569; background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.32); }
         body.light-mode .area-badge.area-custom            { color: #7e22ce; background: rgba(168, 85, 247, 0.13); border-color: rgba(147, 51, 234, 0.35); }
 
+        /* Badges de Estado Técnico en tabla */
+        .tech-state-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .tech-state-badge.est-tec-listo        { color: #10b981; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); }
+        .tech-state-badge.est-tec-pendiente    { color: #f59e0b; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); }
+        .tech-state-badge.est-tec-obra         { color: #38bdf8; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); }
+        .tech-state-badge.est-tec-presupuestar { color: #fb923c; background: rgba(251, 146, 60, 0.16); border: 1px solid rgba(251, 146, 60, 0.45); }
+
+        body.light-mode .tech-state-badge.est-tec-listo        { color: #047857; background: rgba(16, 185, 129, 0.14); border-color: rgba(5, 150, 105, 0.40); }
+        body.light-mode .tech-state-badge.est-tec-pendiente    { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(217, 119, 6, 0.40); }
+        body.light-mode .tech-state-badge.est-tec-obra         { color: #0369a1; background: rgba(14, 165, 233, 0.13); border-color: rgba(2, 132, 199, 0.38); }
+        body.light-mode .tech-state-badge.est-tec-presupuestar { color: #c2410c; background: rgba(249, 115, 22, 0.14); border-color: rgba(234, 88, 12, 0.40); }
+
+        /* Selector visual de Estado Técnico al final del formulario */
+        .pdig-tech-state-box {
+            margin-bottom: 20px;
+            padding: 14px;
+            border-radius: 10px;
+            background: rgba(10, 17, 28, 0.35);
+            border: 1px solid var(--border-color);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        body.light-mode .pdig-tech-state-box {
+            background: var(--bg-input, #eef2f6);
+        }
+        .pdig-tech-state-box.pdig-tech-state-error {
+            border-color: #f87171 !important;
+            box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.32);
+        }
+        .pdig-tech-state-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .pdig-tech-state-opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 9px;
+            border: 1.5px solid var(--border-color);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary);
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+            position: relative;
+        }
+        .pdig-tech-state-opt:hover {
+            border-color: var(--ts-color, #00bfff);
+            transform: translateY(-1px);
+        }
+        .pdig-tech-state-opt.selected {
+            border-color: var(--ts-color, #00bfff);
+            background: var(--ts-bg, rgba(0, 191, 255, 0.14));
+            box-shadow: 0 0 0 1px var(--ts-color, #00bfff);
+        }
+        .pdig-tech-state-icon {
+            font-size: 18px;
+            line-height: 1.1;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .pdig-tech-state-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+        .pdig-tech-state-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.25;
+        }
+        .pdig-tech-state-opt.selected .pdig-tech-state-title {
+            color: var(--ts-color, #ffffff);
+        }
+        body.light-mode .pdig-tech-state-opt.selected .pdig-tech-state-title {
+            color: var(--ts-light-color, #0f172a);
+        }
+        .pdig-tech-state-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.25;
+        }
+        .pdig-tech-state-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(148, 163, 184, 0.45);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+            color: transparent;
+            transition: all 0.15s ease;
+        }
+        .pdig-tech-state-opt.selected .pdig-tech-state-check {
+            background: var(--ts-color, #10b981);
+            border-color: var(--ts-color, #10b981);
+            color: #06111c;
+        }
+        @media (max-width: 600px) {
+            .pdig-tech-state-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         /* Botones de acción en fila */
         .action-btns-group {
             display: flex;
@@ -950,6 +1072,13 @@
             <select id="filterWorksheetArea" class="filter-select role-admin-filter" style="flex: 1; min-width: 135px;" title="Filtrar por área de trabajo">
                 <option value="">-- Todas las áreas --</option>
             </select>
+            <select id="filterWorksheetTechState" class="filter-select role-admin-filter" style="flex: 1; min-width: 145px;" title="Filtrar por estado técnico">
+                <option value="">-- Todos est. técnico --</option>
+                <option value="listo_para_cobrar">✅ Listo para cobrar</option>
+                <option value="pendiente_continua">⏳ Pendiente / Continúa</option>
+                <option value="en_obra">🏗️ En obra</option>
+                <option value="para_presupuestar">📄 Para presupuestar</option>
+            </select>
             <input type="text" id="searchWorksheetInput" class="search-input" placeholder="Buscar" style="flex: 2; min-width: 160px;">
             <button type="button" id="btnResetFilters" class="role-admin-filter" onclick="resetWorksheetFilters()" title="Restablecer todos los filtros" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 0 12px; height: 38px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;">
                 ↺ Limpiar
@@ -972,6 +1101,7 @@
                         <th>ÁREA</th>
                         <th>HORARIO</th>
                         <th>COLABORADORES</th>
+                        <th>ESTADO TÉCNICO</th>
                         <th class="role-admin-only">MANO DE OBRA</th>
                         <th class="role-admin-only">MATERIALES</th>
                         <th class="role-admin-only">ESTADO</th>
@@ -981,7 +1111,7 @@
                 </thead>
                 <tbody id="worksheetsTableBody">
                     <tr>
-                        <td colspan="14" style="text-align: center; color: var(--text-muted); padding: 25px;">
+                        <td colspan="15" style="text-align: center; color: var(--text-muted); padding: 25px;">
                             Cargando planillas de trabajo...
                         </td>
                     </tr>
@@ -1131,6 +1261,51 @@
                 <div style="margin-bottom: 20px;">
                     <label for="pdig-observaciones" style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Observaciones Adicionales</label>
                     <textarea id="pdig-observaciones" rows="3" placeholder="Notas internas, recomendaciones..." style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;"></textarea>
+                </div>
+
+                <!-- SECCIÓN 4: ESTADO DEL TÉCNICO -->
+                <div style="border-bottom: 2px solid var(--color-blue); padding-bottom: 5px; color: var(--color-blue); font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    <span>4. Estado Técnico del Trabajo</span>
+                    <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Obligatorio al enviar</span>
+                </div>
+
+                <div id="pdig-estado-tecnico-box" class="pdig-tech-state-box">
+                    <input type="hidden" id="pdig-estado-tecnico" value="">
+                    <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Seleccione en qué estado quedó el trabajo</label>
+                    <div class="pdig-tech-state-grid">
+                        <button type="button" class="pdig-tech-state-opt" data-value="LISTO PARA COBRAR" onclick="selectPdigEstadoTecnico('LISTO PARA COBRAR')" style="--ts-color: #10b981; --ts-light-color: #047857; --ts-bg: rgba(16, 185, 129, 0.16);">
+                            <span class="pdig-tech-state-icon">✅</span>
+                            <span class="pdig-tech-state-text">
+                                <span class="pdig-tech-state-title">Listo para cobrar</span>
+                                <span class="pdig-tech-state-sub">Trabajo finalizado</span>
+                            </span>
+                            <span class="pdig-tech-state-check" aria-hidden="true">✓</span>
+                        </button>
+                        <button type="button" class="pdig-tech-state-opt" data-value="PENDIENTE / CONTINÚA" onclick="selectPdigEstadoTecnico('PENDIENTE / CONTINÚA')" style="--ts-color: #f59e0b; --ts-light-color: #b45309; --ts-bg: rgba(245, 158, 11, 0.16);">
+                            <span class="pdig-tech-state-icon">⏳</span>
+                            <span class="pdig-tech-state-text">
+                                <span class="pdig-tech-state-title">Pendiente / Continúa</span>
+                                <span class="pdig-tech-state-sub">Queda trabajo pendiente o sigue en otra visita</span>
+                            </span>
+                            <span class="pdig-tech-state-check" aria-hidden="true">✓</span>
+                        </button>
+                        <button type="button" class="pdig-tech-state-opt" data-value="EN OBRA" onclick="selectPdigEstadoTecnico('EN OBRA')" style="--ts-color: #38bdf8; --ts-light-color: #0369a1; --ts-bg: rgba(56, 189, 248, 0.16);">
+                            <span class="pdig-tech-state-icon">🏗️</span>
+                            <span class="pdig-tech-state-text">
+                                <span class="pdig-tech-state-title">En obra</span>
+                                <span class="pdig-tech-state-sub">Proyecto activo de múltiples visitas</span>
+                            </span>
+                            <span class="pdig-tech-state-check" aria-hidden="true">✓</span>
+                        </button>
+                        <button type="button" class="pdig-tech-state-opt" data-value="PARA PRESUPUESTAR" onclick="selectPdigEstadoTecnico('PARA PRESUPUESTAR')" style="--ts-color: #fb923c; --ts-light-color: #c2410c; --ts-bg: rgba(251, 146, 60, 0.16);">
+                            <span class="pdig-tech-state-icon">📄</span>
+                            <span class="pdig-tech-state-text">
+                                <span class="pdig-tech-state-title">Para presupuestar</span>
+                                <span class="pdig-tech-state-sub">Requiere cotización al cliente</span>
+                            </span>
+                            <span class="pdig-tech-state-check" aria-hidden="true">✓</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="pdig-footer-actions" style="display: flex; gap: 12px; margin-top: 24px;">
@@ -1840,6 +2015,85 @@
             return `<div class="area-badges-wrap" title="${tooltip}">${badgesHtml}</div>`;
         }
 
+        // Helper para Estado del Técnico (seleccionado al final de la planilla)
+        const PLANILLA_ESTADOS_TECNICO = [
+            {
+                value: 'LISTO PARA COBRAR',
+                key: 'listo_para_cobrar',
+                cls: 'est-tec-listo',
+                icon: '✅',
+                shortLabel: 'Listo para cobrar',
+                fullLabel: 'Listo para cobrar',
+                printColor: '#047857',
+                printBg: '#ecfdf5',
+                printBd: '#10b981'
+            },
+            {
+                value: 'PENDIENTE / CONTINÚA',
+                key: 'pendiente_continua',
+                cls: 'est-tec-pendiente',
+                icon: '⏳',
+                shortLabel: 'Pendiente / Continúa',
+                fullLabel: 'Pendiente / Continúa',
+                printColor: '#b45309',
+                printBg: '#fffbeb',
+                printBd: '#f59e0b'
+            },
+            {
+                value: 'EN OBRA',
+                key: 'en_obra',
+                cls: 'est-tec-obra',
+                icon: '🏗️',
+                shortLabel: 'En obra',
+                fullLabel: 'En obra (Proyecto activo de múltiples visitas)',
+                printColor: '#0369a1',
+                printBg: '#f0f9ff',
+                printBd: '#0284c7'
+            },
+            {
+                value: 'PARA PRESUPUESTAR',
+                key: 'para_presupuestar',
+                cls: 'est-tec-presupuestar',
+                icon: '📄',
+                shortLabel: 'Para presupuestar',
+                fullLabel: 'Para presupuestar',
+                printColor: '#c2410c',
+                printBg: '#fff7ed',
+                printBd: '#ea580c'
+            }
+        ];
+
+        function resolveEstadoTecnicoInfo(raw) {
+            const clean = String(raw || '').trim();
+            if (!clean) return null;
+            const norm = clean.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (norm.includes('LISTO') || norm.includes('COBRAR')) return PLANILLA_ESTADOS_TECNICO[0];
+            if (norm.includes('PENDIENTE') || norm.includes('CONTINUA')) return PLANILLA_ESTADOS_TECNICO[1];
+            if (norm.includes('OBRA')) return PLANILLA_ESTADOS_TECNICO[2];
+            if (norm.includes('PRESUPUEST')) return PLANILLA_ESTADOS_TECNICO[3];
+            return null;
+        }
+
+        function renderEstadoTecnicoCell(p) {
+            const info = resolveEstadoTecnicoInfo(p?.estadoTecnico);
+            if (!info) {
+                return '<span style="color: var(--text-muted); font-size: 11px;">-</span>';
+            }
+            return `<span class="tech-state-badge ${info.cls}" title="${escapePlanillaEstadoHtml(info.fullLabel)}">${info.icon} ${escapePlanillaEstadoHtml(info.shortLabel)}</span>`;
+        }
+
+        window.selectPdigEstadoTecnico = function(val) {
+            const info = resolveEstadoTecnicoInfo(val);
+            const normalizedVal = info ? info.value : '';
+            const hidden = document.getElementById('pdig-estado-tecnico');
+            if (hidden) hidden.value = normalizedVal;
+            const box = document.getElementById('pdig-estado-tecnico-box');
+            if (box) box.classList.remove('pdig-tech-state-error');
+            document.querySelectorAll('#pdig-estado-tecnico-box .pdig-tech-state-opt').forEach(btn => {
+                btn.classList.toggle('selected', normalizedVal !== '' && btn.dataset.value === normalizedVal);
+            });
+        };
+
         // Helper para celda de Domicilio
         function renderDomicilioCell(address) {
             const addr = (address || '').trim();
@@ -1914,6 +2168,7 @@
             const addressFilter = isAdmin ? (document.getElementById('filterWorksheetAddress')?.value || '') : '';
             const authorFilter = isAdmin ? (document.getElementById('filterWorksheetAuthor')?.value || '') : '';
             const areaFilter = isAdmin ? (document.getElementById('filterWorksheetArea')?.value || '') : '';
+            const techStateFilter = isAdmin ? (document.getElementById('filterWorksheetTechState')?.value || '') : '';
 
             // Filtrar planillas con buscador general omnibox y filtros por días/fecha
             let filtered = planillas.filter(p => {
@@ -1963,6 +2218,12 @@
                     if (!sheetAreas.some(a => a.key === areaFilter)) return false;
                 }
 
+                // Filtro por estado técnico
+                if (techStateFilter && isAdmin) {
+                    const tecInfo = resolveEstadoTecnicoInfo(p.estadoTecnico);
+                    if (!tecInfo || tecInfo.key !== techStateFilter) return false;
+                }
+
                 // BUSCADOR GENERAL (Busca por día, fecha, técnico, cliente, domicilio, colaboradores, tareas, repuestos, etc.)
                 if (searchVal) {
                     const terms = searchVal.split(/\s+/).filter(Boolean);
@@ -1988,10 +2249,12 @@
                     const areaLabels = extractPlanillaAreas(p).map(a => a.label).join(' ');
                     const area = `${p.area || (Array.isArray(p.areas) ? p.areas.join(' ') : '')} ${areaLabels}`.toLowerCase();
                     const est = isAdmin ? `${p.estadoPDT || ''} ${canonicalizePlanillaEstado(p.estadoPDT)}`.toLowerCase() : '';
+                    const tecInfoSearch = resolveEstadoTecnicoInfo(p.estadoTecnico);
+                    const estTec = `${p.estadoTecnico || ''} ${tecInfoSearch ? tecInfoSearch.fullLabel : ''}`.toLowerCase();
                     const status = (p.status || '').toLowerCase();
                     const obs = (p.observations || '').toLowerCase();
 
-                    const haystack = `${pCode} ${origCode} ${idStr} ${client} ${addr} ${rawDate} ${arDate} ${dayName} ${collabs} ${horario} ${mo} ${mat} ${spare} ${gastoRep} ${techDetails} ${area} ${est} ${status} ${obs}`.toLowerCase();
+                    const haystack = `${pCode} ${origCode} ${idStr} ${client} ${addr} ${rawDate} ${arDate} ${dayName} ${collabs} ${horario} ${mo} ${mat} ${spare} ${gastoRep} ${techDetails} ${area} ${est} ${estTec} ${status} ${obs}`.toLowerCase();
 
                     // Normalizar acentos para que "miercoles" coincida con "miércoles", "garantia" con "garantía", etc.
                     const normHaystack = haystack.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -2048,7 +2311,7 @@
                     : (searchVal
                         ? 'No se encontraron planillas de hoy que coincidan con tu búsqueda.'
                         : 'No hay planillas de trabajo registradas para el día de hoy ni borradores pendientes. Puedes crear una nueva con el botón "+ Crear Planilla de Trabajo".');
-                tbody.innerHTML = `<tr><td colspan="14" style="text-align: center; color: var(--text-muted); padding: 30px;">${emptyMsg}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="15" style="text-align: center; color: var(--text-muted); padding: 30px;">${emptyMsg}</td></tr>`;
                 return;
             }
 
@@ -2082,7 +2345,7 @@
                     const sepTr = document.createElement('tr');
                     sepTr.className = 'day-group-header-row';
                     sepTr.innerHTML = `
-                        <td colspan="14" style="background: linear-gradient(90deg, rgba(0, 184, 240, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%) !important; border-top: 2px solid rgba(0, 184, 240, 0.45) !important; border-bottom: 1px solid rgba(0, 184, 240, 0.25) !important; padding: 10px 16px !important; text-align: left;">
+                        <td colspan="15" style="background: linear-gradient(90deg, rgba(0, 184, 240, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%) !important; border-top: 2px solid rgba(0, 184, 240, 0.45) !important; border-bottom: 1px solid rgba(0, 184, 240, 0.25) !important; padding: 10px 16px !important; text-align: left;">
                             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <div style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                     <span style="font-size: 16px;">📅</span>
@@ -2180,6 +2443,7 @@
                     <td data-label="ÁREA">${renderAreasCell(p)}</td>
                     <td data-label="HORARIO" style="font-size: 12px; white-space: nowrap;">${horarioStr}</td>
                     <td data-label="COLABORADORES" style="font-size: 12px;">${collabsHtml}</td>
+                    <td data-label="ESTADO TÉCNICO">${renderEstadoTecnicoCell(p)}</td>
                     <td data-label="MANO DE OBRA" class="role-admin-only">
                         <input type="text" id="mo-${p.id}" class="inline-input" value="${moValue}" oninput="window.updatePlanillaMemory('${p.id}', 'manoObra', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'manoObra', this.value)" placeholder="MANO DE OBRA" style="width: 100%; min-width: 130px; padding: 5px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; box-sizing: border-box;">
                     </td>
@@ -2322,6 +2586,7 @@
                     "Observaciones y Recomendaciones": obsClean,
                     "Mano de Obra ($)": p.manoObra || '',
                     "Materiales ($)": p.materiales || '',
+                    "Estado Técnico": (resolveEstadoTecnicoInfo(p.estadoTecnico)?.fullLabel || '-'),
                     "Estado PDT": canonicalizePlanillaEstado(p.estadoPDT),
                     "Estado": p.status || 'Enviada',
                     "Impreso": p.impreso || 'NO',
@@ -2474,6 +2739,7 @@
             const elAddr = document.getElementById('filterWorksheetAddress');
             const elAuth = document.getElementById('filterWorksheetAuthor');
             const elArea = document.getElementById('filterWorksheetArea');
+            const elTechState = document.getElementById('filterWorksheetTechState');
             if (elSearch) elSearch.value = '';
             if (elWeek) elWeek.value = '';
             if (elDay) elDay.value = '';
@@ -2481,6 +2747,7 @@
             if (elAddr) elAddr.value = '';
             if (elAuth) elAuth.value = '';
             if (elArea) elArea.value = '';
+            if (elTechState) elTechState.value = '';
             renderWorksheetsTable();
         };
 
@@ -2491,6 +2758,7 @@
         document.getElementById('filterWorksheetDate')?.addEventListener('change', renderWorksheetsTable);
         document.getElementById('filterWorksheetAuthor')?.addEventListener('change', renderWorksheetsTable);
         document.getElementById('filterWorksheetArea')?.addEventListener('change', renderWorksheetsTable);
+        document.getElementById('filterWorksheetTechState')?.addEventListener('change', renderWorksheetsTable);
         
         const elSearchInput = document.getElementById('searchWorksheetInput');
         if (elSearchInput) {
@@ -2969,10 +3237,20 @@
                             <div class="pdt-pdf-val" style="font-weight: normal; font-size: 13px;">${formattedGastoRepuestosHtml}</div>
                         </div>
 
-                        <div class="pdt-pdf-section" style="margin-bottom: 0;">
+                        <div class="pdt-pdf-section" style="${resolveEstadoTecnicoInfo(p.estadoTecnico) ? '' : 'margin-bottom: 0;'}">
                             <div class="pdt-pdf-section-title">Observaciones y Recomendaciones</div>
                             <div class="pdt-pdf-val" style="font-weight: normal; font-size: 13px;">${formattedObservationsHtml}</div>
                         </div>
+
+                        ${(() => {
+                            const tecInfo = resolveEstadoTecnicoInfo(p.estadoTecnico);
+                            if (!tecInfo) return '';
+                            return `
+                        <div class="pdt-pdf-section" style="margin-bottom: 0; background: ${tecInfo.printBg}; border-color: ${tecInfo.printBd}; border-left: 4px solid ${tecInfo.printBd}; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                            <div class="pdt-pdf-section-title" style="color: ${tecInfo.printColor}; border-bottom-color: ${tecInfo.printBd};">Estado Técnico del Trabajo</div>
+                            <div class="pdt-pdf-val" style="color: ${tecInfo.printColor}; font-size: 14px; font-weight: 800; letter-spacing: 0.2px;">${tecInfo.icon} ${escapePlanillaEstadoHtml(tecInfo.fullLabel.toUpperCase())}</div>
+                        </div>`;
+                        })()}
                     </div>
                 `
             };
@@ -3983,6 +4261,7 @@
             document.getElementById("pdig-hora-entrada").value = "08:00";
             document.getElementById("pdig-hora-salida").value = "09:30";
             document.getElementById("pdig-cargado-por").value = localStorage.getItem("electrofrio_name") || "Usuario";
+            selectPdigEstadoTecnico("");
             populateTechsCheckboxes();
 
             const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
@@ -4223,6 +4502,7 @@
             if (p.client) document.getElementById("pdig-cliente-input").value = p.client;
             if (p.clientId) document.getElementById("pdig-cliente-id").value = p.clientId;
             if (p.observations) document.getElementById("pdig-observaciones").value = p.observations;
+            selectPdigEstadoTecnico(p.estadoTecnico || "");
 
             const currentAddr = p.address || p.domicilio || "";
             const clientObj = clientes.find(c => c.id === p.clientId || (c.name && c.name.toLowerCase() === (p.client || "").toLowerCase()));
@@ -4572,6 +4852,18 @@
             const clienteIdVal = document.getElementById("pdig-cliente-id").value;
             const domicilioVal = document.getElementById("pdig-domicilio").value.trim();
             const obsVal = document.getElementById("pdig-observaciones").value.trim();
+            const estadoTecnicoInfo = resolveEstadoTecnicoInfo(document.getElementById("pdig-estado-tecnico")?.value || "");
+            const estadoTecnicoVal = estadoTecnicoInfo ? estadoTecnicoInfo.value : "";
+
+            if (statusVal !== "Borrador" && !estadoTecnicoVal) {
+                const tsBox = document.getElementById("pdig-estado-tecnico-box");
+                if (tsBox) {
+                    tsBox.classList.add("pdig-tech-state-error");
+                    tsBox.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+                alert("Por favor seleccione el Estado Técnico del Trabajo al final de la planilla antes de enviar.");
+                return;
+            }
 
             const checkedTechs = Array.from(document.querySelectorAll(".pdig-tech-cb:checked")).map(cb => cb.value);
             const dateDisplay = formatDateToAR(fechaVal);
@@ -4877,6 +5169,7 @@
                 gastoRepuestosList: gastoRepuestosList,
                 gastoRepuestos: gastoRepuestosList.join(", ") || "Ninguno",
                 observations: obsVal || "Sin observaciones",
+                estadoTecnico: estadoTecnicoVal,
                 status: statusVal,
                 estadoPDT: (existingPlanilla && normalizePlanillaEstadoKey(existingPlanilla.estadoPDT) === 'REVISAR' && statusVal !== 'Borrador')
                     ? 'ENVIADO'

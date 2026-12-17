@@ -400,6 +400,33 @@
         body.light-mode .pa-area-badge.area-domotica          { color: #be185d; background: rgba(236, 72, 153, 0.13); border-color: rgba(219, 39, 119, 0.35); }
         body.light-mode .pa-area-badge.area-tareas_varias     { color: #475569; background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.32); }
         body.light-mode .pa-area-badge.area-custom            { color: #7e22ce; background: rgba(168, 85, 247, 0.13); border-color: rgba(147, 51, 234, 0.35); }
+        .pa-tech-state {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+        .pa-tech-state-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .pa-tech-state-badge.est-tec-listo        { color: #10b981; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); }
+        .pa-tech-state-badge.est-tec-pendiente    { color: #f59e0b; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); }
+        .pa-tech-state-badge.est-tec-obra         { color: #38bdf8; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); }
+        .pa-tech-state-badge.est-tec-presupuestar { color: #fb923c; background: rgba(251, 146, 60, 0.16); border: 1px solid rgba(251, 146, 60, 0.45); }
+
+        body.light-mode .pa-tech-state-badge.est-tec-listo        { color: #047857; background: rgba(16, 185, 129, 0.14); border-color: rgba(5, 150, 105, 0.40); }
+        body.light-mode .pa-tech-state-badge.est-tec-pendiente    { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(217, 119, 6, 0.40); }
+        body.light-mode .pa-tech-state-badge.est-tec-obra         { color: #0369a1; background: rgba(14, 165, 233, 0.13); border-color: rgba(2, 132, 199, 0.38); }
+        body.light-mode .pa-tech-state-badge.est-tec-presupuestar { color: #c2410c; background: rgba(249, 115, 22, 0.14); border-color: rgba(234, 88, 12, 0.40); }
         .pa-week-tag {
             padding: 1px 6px;
             border-radius: 4px;
@@ -670,6 +697,13 @@
                 <select id="filterArea" class="pa-select" title="Filtrar por área de trabajo">
                     <option value="">Todas las áreas</option>
                 </select>
+                <select id="filterTechState" class="pa-select" title="Filtrar por estado técnico">
+                    <option value="">Todos est. técnico</option>
+                    <option value="listo_para_cobrar">✅ Listo para cobrar</option>
+                    <option value="pendiente_continua">⏳ Pendiente / Continúa</option>
+                    <option value="en_obra">🏗️ En obra</option>
+                    <option value="para_presupuestar">📄 Para presupuestar</option>
+                </select>
                 <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, área, domicilio o técnico...">
                 <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
             </div>
@@ -849,6 +883,30 @@
                 `<span class="pa-area-badge ${a.cls}">${a.icon} ${escapeHtml(a.label)}</span>`
             ).join('');
             return `<div class="pa-areas" title="Áreas: ${tooltip}">${badges}</div>`;
+        }
+
+        const PA_ESTADOS_TECNICO = [
+            { value: 'LISTO PARA COBRAR',   key: 'listo_para_cobrar',  cls: 'est-tec-listo',        icon: '✅', shortLabel: 'Listo para cobrar',   fullLabel: 'Listo para cobrar' },
+            { value: 'PENDIENTE / CONTINÚA', key: 'pendiente_continua', cls: 'est-tec-pendiente',    icon: '⏳', shortLabel: 'Pendiente / Continúa', fullLabel: 'Pendiente / Continúa' },
+            { value: 'EN OBRA',              key: 'en_obra',            cls: 'est-tec-obra',         icon: '🏗️', shortLabel: 'En obra',              fullLabel: 'En obra (Proyecto activo de múltiples visitas)' },
+            { value: 'PARA PRESUPUESTAR',    key: 'para_presupuestar',  cls: 'est-tec-presupuestar', icon: '📄', shortLabel: 'Para presupuestar',    fullLabel: 'Para presupuestar' }
+        ];
+
+        function resolveTechStateInfo(raw) {
+            const clean = String(raw || '').trim();
+            if (!clean) return null;
+            const norm = clean.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (norm.includes('LISTO') || norm.includes('COBRAR')) return PA_ESTADOS_TECNICO[0];
+            if (norm.includes('PENDIENTE') || norm.includes('CONTINUA')) return PA_ESTADOS_TECNICO[1];
+            if (norm.includes('OBRA')) return PA_ESTADOS_TECNICO[2];
+            if (norm.includes('PRESUPUEST')) return PA_ESTADOS_TECNICO[3];
+            return null;
+        }
+
+        function renderCardTechStateHtml(p) {
+            const info = resolveTechStateInfo(p?.estadoTecnico);
+            if (!info) return '';
+            return `<div class="pa-tech-state"><span class="pa-tech-state-badge ${info.cls}" title="Estado técnico: ${escapeHtml(info.fullLabel)}">Téc: ${info.icon} ${escapeHtml(info.shortLabel)}</span></div>`;
         }
 
         function populateAreaFilter() {
@@ -1416,6 +1474,7 @@
             populateAreaFilter();
             const period = document.getElementById('filterPeriod')?.value || 'both';
             const areaFilter = document.getElementById('filterArea')?.value || '';
+            const techStateFilter = document.getElementById('filterTechState')?.value || '';
             const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const terms = search ? search.split(/\s+/).filter(Boolean) : [];
@@ -1442,10 +1501,14 @@
                 const sheetAreas = extractPlanillaAreas(p);
                 if (areaFilter && !sheetAreas.some(a => a.key === areaFilter)) return;
 
+                const techStateInfo = resolveTechStateInfo(p.estadoTecnico);
+                if (techStateFilter && (!techStateInfo || techStateInfo.key !== techStateFilter)) return;
+
                 if (terms.length > 0) {
                     const techs = Array.isArray(p.technicians) ? p.technicians.join(' ') : (p.completedBy || '');
                     const areaTxt = sheetAreas.map(a => a.label).join(' ');
-                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${canonicalizeEstado(p.estadoPDT)} ${areaTxt} ${p.area || ''} ${p.manoObra || ''} ${p.materiales || ''}`
+                    const techStateTxt = techStateInfo ? techStateInfo.fullLabel : '';
+                    const hay = `${p.client || ''} ${getPdtDisplay(p)} ${p.address || p.domicilio || ''} ${techs} ${p.date || ''} ${p.estadoPDT || ''} ${canonicalizeEstado(p.estadoPDT)} ${p.estadoTecnico || ''} ${techStateTxt} ${areaTxt} ${p.area || ''} ${p.manoObra || ''} ${p.materiales || ''}`
                         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                     if (!terms.every(t => hay.includes(t))) return;
                 }
@@ -1609,6 +1672,7 @@
                                 <span>· ${formatShortAR(dateObj)}/${dateObj.getFullYear()}</span>
                             </div>
                             ${renderCardAreasHtml(p)}
+                            ${renderCardTechStateHtml(p)}
                             <div class="pa-item-controls">
                                 <select class="pa-state-select" data-id="${safeId}" style="${getEstadoStyle(estVal)}" onchange="onEstadoSelectChange(this.dataset.id, this.value, this)">
                                     ${optionsHtml}
@@ -1666,6 +1730,7 @@
 
         document.getElementById('filterPeriod')?.addEventListener('change', render);
         document.getElementById('filterArea')?.addEventListener('change', render);
+        document.getElementById('filterTechState')?.addEventListener('change', render);
         document.getElementById('filterGroup')?.addEventListener('change', e => {
             const val = e.target.value;
             if (val === '__multi__') return;
@@ -1682,6 +1747,8 @@
             document.getElementById('filterPeriod').value = 'both';
             const areaSel = document.getElementById('filterArea');
             if (areaSel) areaSel.value = '';
+            const techSel = document.getElementById('filterTechState');
+            if (techSel) techSel.value = '';
             selectedGroups.clear();
             DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
             document.getElementById('searchInput').value = '';
