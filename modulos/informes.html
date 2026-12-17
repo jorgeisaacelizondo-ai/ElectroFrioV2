@@ -3,177 +3,2759 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Generador de Informes - ElectroFrío</title>
-    <!-- Favicon -->
+    <title>Generador y Registro de Informes - ElectroFrío</title>
     <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
-    
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Estilos compartidos del sistema -->
     <link rel="stylesheet" href="../css/style.css">
     <script src="../js/modo-seguro.js"></script>
 
-    <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
+    <!-- SheetJS (Exportación a Excel del Registro) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- html2canvas & jsPDF (Generación directa de Informe PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
             margin: 0;
             padding: 0;
             width: 100%;
             min-height: 100%;
-        }
-
-        body {
-            padding: 24px 30px;
             background-color: var(--bg-main, #0b1320);
             color: var(--text-primary, #ffffff);
             font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        body {
+            padding: 20px 24px 36px;
+        }
+
+        .inf-header {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .inf-title {
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+        .inf-subtitle {
+            margin: 4px 0 0 0;
+            font-size: 12.5px;
+            color: var(--text-muted, #8faed8);
+        }
+        .inf-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .inf-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 38px;
+            padding: 0 15px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
+        }
+        .inf-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .inf-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .inf-btn-primary {
+            background: linear-gradient(135deg, #00b8f0, #0284c7);
+            border-color: rgba(56, 189, 248, 0.55);
+            color: #031525;
+        }
+        .inf-btn-excel {
+            background: #1d6f42;
+            border-color: #166534;
+            color: #ffffff;
+        }
+        .inf-btn-broche {
+            background: linear-gradient(135deg, #6d28d9, #4f46e5);
+            border-color: rgba(167, 139, 250, 0.5);
+            color: #ffffff;
+        }
+        .inf-btn-pdf {
+            background: #c62828;
+            border-color: #991b1b;
+            color: #ffffff;
+        }
+        .inf-btn-danger {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #f87171;
+        }
+        body.light-mode .inf-btn-danger { color: #b91c1c; }
+
+        /* KPIs */
+        .inf-kpis {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .inf-kpi {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-left: 4px solid var(--kpi-accent, #00bfff);
+            border-radius: 12px;
+            padding: 13px 16px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
+            gap: 3px;
+        }
+        .inf-kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-muted, #8faed8);
+        }
+        .inf-kpi-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+        .inf-kpi-sub {
+            font-size: 11.5px;
+            color: var(--text-muted, #8faed8);
         }
 
-        .working-container {
-            max-width: 680px;
-            width: 100%;
-            background: linear-gradient(145deg, rgba(16, 29, 46, 0.85), rgba(11, 19, 32, 0.95));
-            border: 1px solid rgba(0, 184, 240, 0.25);
-            border-radius: 20px;
-            padding: 48px 36px;
-            text-align: center;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5), 0 0 35px rgba(0, 184, 240, 0.08);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .working-container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #00b8f0, #fbbf24, #00b8f0);
-            background-size: 200% 100%;
-            animation: gradientMove 3s linear infinite;
-        }
-
-        @keyframes gradientMove {
-            0% { background-position: 0% 0; }
-            100% { background-position: 200% 0; }
-        }
-
-        .icon-badge {
-            width: 80px;
-            height: 80px;
-            border-radius: 22px;
-            background: rgba(0, 184, 240, 0.12);
-            border: 1px solid rgba(0, 184, 240, 0.35);
+        /* Tabs principales */
+        .inf-tabs {
             display: flex;
             align-items: center;
-            justify-content: center;
-            margin: 0 auto 24px auto;
-            color: #00b8f0;
-            box-shadow: 0 8px 24px rgba(0, 184, 240, 0.18);
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
         }
-
-        .icon-badge svg {
-            width: 42px;
-            height: 42px;
-        }
-
-        .status-pill {
+        .inf-tab-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 6px 14px;
-            border-radius: 20px;
-            background: rgba(245, 158, 11, 0.15);
-            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-card, #16243d);
+            color: var(--text-secondary, #8ab4f8);
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .inf-tab-btn.active {
+            background: rgba(0, 191, 255, 0.16);
+            border-color: #00bfff;
+            color: #ffffff;
+            box-shadow: 0 0 0 1px rgba(0, 191, 255, 0.35);
+        }
+        body.light-mode .inf-tab-btn.active {
+            color: #0369a1;
+            background: rgba(2, 132, 199, 0.13);
+            border-color: #0284c7;
+        }
+        .inf-tab-btn.tab-broches.active {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: #8b5cf6;
+            color: #ddd6fe;
+            box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35);
+        }
+        body.light-mode .inf-tab-btn.tab-broches.active {
+            color: #5b21b6;
+            background: rgba(124, 58, 237, 0.13);
+            border-color: #7c3aed;
+        }
+        .inf-tab-count {
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        body.light-mode .inf-tab-count {
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        /* Tarjeta de contenido */
+        .inf-card {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .inf-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .inf-input,
+        .inf-select,
+        .inf-textarea {
+            background: var(--bg-input, #0a111c);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #ffffff);
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+        }
+        .inf-input:focus,
+        .inf-select:focus,
+        .inf-textarea:focus {
+            border-color: #00bfff;
+        }
+        .inf-filters .inf-input {
+            flex: 2;
+            min-width: 210px;
+            height: 38px;
+        }
+        .inf-filters .inf-select {
+            height: 38px;
+            min-width: 150px;
+        }
+
+        /* Tablas */
+        .inf-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .inf-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+        .inf-table th {
+            padding: 11px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: var(--text-secondary, #8ab4f8);
+            border-bottom: 2px solid var(--border-color, #1e3656);
+            white-space: nowrap;
+        }
+        .inf-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(30, 54, 86, 0.45);
+            vertical-align: top;
+            color: var(--text-primary);
+        }
+        body.light-mode .inf-table td {
+            border-bottom-color: rgba(148, 163, 184, 0.35);
+        }
+        .inf-table tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        body.light-mode .inf-table tr:hover td {
+            background: rgba(2, 132, 199, 0.03);
+        }
+
+        /* Badges */
+        .inf-code {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 13.5px;
+            color: var(--color-blue, #00bfff);
+            white-space: nowrap;
+        }
+        .inf-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .inf-pill-broche {
+            color: #c4b5fd;
+            background: rgba(124, 58, 237, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.48);
+        }
+        body.light-mode .inf-pill-broche {
+            color: #5b21b6;
+            background: rgba(124, 58, 237, 0.12);
+            border-color: rgba(109, 40, 217, 0.38);
+        }
+        .inf-pill-pdt {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            cursor: pointer;
+        }
+        body.light-mode .inf-pill-pdt {
+            color: #0369a1;
+            background: rgba(14, 165, 233, 0.12);
+        }
+        .inf-pill-cliente {
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.42);
+        }
+        body.light-mode .inf-pill-cliente { color: #047857; }
+        .inf-pill-interno {
             color: #fbbf24;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.42);
+        }
+        body.light-mode .inf-pill-interno { color: #b45309; }
+        .inf-pill-activo {
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.42);
+        }
+        body.light-mode .inf-pill-activo { color: #047857; }
+        .inf-pill-desabrochado {
+            color: #94a3b8;
+            background: rgba(148, 163, 184, 0.16);
+            border: 1px solid rgba(148, 163, 184, 0.38);
+        }
+        .inf-pills-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .inf-actions {
+            display: inline-flex;
+            gap: 5px;
+            flex-wrap: nowrap;
+            align-items: center;
+        }
+        .inf-icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+        .inf-icon-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+        .inf-icon-btn.blue { background: #0284c7; border-color: #0369a1; color: #fff; }
+        .inf-icon-btn.red { background: #c62828; border-color: #991b1b; color: #fff; }
+        .inf-icon-btn.purple { background: #6d28d9; border-color: #7c3aed; color: #fff; }
+
+        /* Tarjetas de Registro de Broches */
+        .broche-reg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 14px;
+        }
+        .broche-reg-card {
+            background: var(--bg-input, #0a111c);
+            border: 1px solid rgba(139, 92, 246, 0.38);
+            border-left: 4px solid #8b5cf6;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .broche-reg-card.inactive {
+            border-color: var(--border-color, #1e3656);
+            border-left-color: #64748b;
+            opacity: 0.85;
+        }
+        body.light-mode .broche-reg-card {
+            background: #ffffff;
+            border-color: rgba(124, 58, 237, 0.32);
+        }
+        .broche-reg-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .broche-reg-pdt-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+        body.light-mode .broche-reg-pdt-list {
+            background: #f8fafc;
+        }
+        .broche-reg-pdt-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+        }
+        .broche-reg-pdt-item:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        .broche-reg-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color, #1e3656);
+        }
+
+        /* Modales */
+        .inf-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 9, 18, 0.76);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9998;
+        }
+        .inf-modal.open { display: flex; }
+        .inf-modal-box {
+            width: 100%;
+            max-width: 860px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 14px;
+            padding: 20px 22px;
+        }
+        .inf-modal-box.small {
+            max-width: 420px;
+            text-align: center;
+        }
+        .inf-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+        }
+        .inf-modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .inf-sec {
+            margin-bottom: 14px;
+            padding: 13px 14px;
+            border-radius: 10px;
+            background: rgba(10, 17, 28, 0.4);
+            border: 1px solid var(--border-color, #1e3656);
+        }
+        body.light-mode .inf-sec {
+            background: var(--bg-input, #eef2f6);
+        }
+        .inf-sec-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--color-blue, #00bfff);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .inf-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .inf-field label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-secondary, #8ab4f8);
+            margin-bottom: 4px;
+        }
+        .inf-field .inf-input,
+        .inf-field .inf-select,
+        .inf-field .inf-textarea {
+            width: 100%;
+        }
+        .inf-checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .inf-check-lbl {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 7px;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+        }
+        .inf-pick-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .inf-pick-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            font-size: 12px;
+        }
+        .inf-pick-item.selected {
+            border-left: 3px solid #00bfff;
+        }
+        .inf-modal-foot {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color, #1e3656);
+        }
+
+        /* Estilos aislados de Informe para render PDF (html2canvas) */
+        .inf-pdf-doc {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: #111111;
+            line-height: 1.5;
+            background: #ffffff;
+            width: 100%;
+            text-align: left;
+            box-sizing: border-box;
+        }
+        .inf-pdf-doc * { box-sizing: border-box; }
+        .inf-pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #0088cc;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            gap: 12px;
+        }
+        .inf-pdf-header.interno { border-bottom-color: #6d28d9; }
+        .inf-pdf-title { font-size: 19px; font-weight: 800; color: #0b192c; letter-spacing: 0.4px; }
+        .inf-pdf-sub { font-size: 13px; font-weight: 700; color: #0088cc; margin-top: 2px; }
+        .inf-pdf-code-box { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex-shrink: 0; }
+        .inf-pdf-code {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0088cc;
+            border: 2px solid #0088cc;
+            padding: 4px 12px;
+            border-radius: 6px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .inf-pdf-tag {
+            font-size: 11px;
+            font-weight: 700;
+            color: #0b192c;
+            background: #e6f6fd;
+            border: 1px solid #0088cc;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .inf-pdf-tag.broche {
+            color: #5b21b6;
+            background: #f3e8ff;
+            border-color: #8b5cf6;
+        }
+        .inf-pdf-sec {
+            margin-bottom: 15px;
+            border: 1px solid #cbd5e1;
+            padding: 13px 16px;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .inf-pdf-sec-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #0088cc;
+            border-bottom: 1px solid #dde3ea;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        .inf-pdf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .inf-pdf-lbl { font-size: 9.5px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+        .inf-pdf-val { font-size: 12.5px; font-weight: 600; color: #111111; margin-top: 2px; overflow-wrap: anywhere; }
+        .inf-pdf-visit {
+            padding: 10px 12px;
+            border: 1px solid #d8e2ef;
+            border-left: 3.5px solid #0088cc;
+            border-radius: 6px;
+            background: #ffffff;
+            margin-bottom: 10px;
+        }
+        .inf-pdf-visit:last-child { margin-bottom: 0; }
+        .inf-pdf-visit-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            border-bottom: 1px dashed #cbd5e1;
+            font-size: 12px;
+        }
+        .inf-pdf-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .inf-pdf-table th {
+            background: #eef2ff;
+            color: #1e293b;
+            text-transform: uppercase;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 6px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+        }
+        .inf-pdf-table td {
+            padding: 6px;
+            border: 1px solid #cbd5e1;
+            vertical-align: top;
+            color: #111111;
+            word-break: break-word;
+        }
+        .inf-pdf-sign-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-top: 26px;
+            padding-top: 10px;
+        }
+        .inf-pdf-sign-box {
+            border-top: 1.5px solid #475569;
+            padding-top: 6px;
+            text-align: center;
+            font-size: 11px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .inf-empty {
+            text-align: center;
+            color: var(--text-muted, #8faed8);
+            padding: 28px 16px;
+            font-size: 13px;
+        }
+
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast-msg {
+            padding: 10px 14px;
+            border-radius: 8px;
             font-size: 13px;
             font-weight: 600;
-            margin-bottom: 20px;
-            letter-spacing: 0.3px;
+            color: #fff;
+            background: #16243d;
+            border: 1px solid #00bfff;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            transition: opacity 0.3s;
         }
+        .toast-msg.success { border-color: #4caf50; }
+        .toast-msg.error { border-color: #ff5252; }
+        .toast-msg.warning { border-color: #f59e0b; }
 
-        .curiosity-image {
-            display: block;
-            width: 180px;
-            height: 180px;
-            max-width: 100%;
-            object-fit: cover;
-            margin: 0 auto 24px;
-            border: 2px solid rgba(0, 184, 240, 0.45);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        @media (max-width: 900px) {
+            .inf-kpis { grid-template-columns: repeat(2, 1fr); }
+            .inf-grid-2 { grid-template-columns: 1fr; }
         }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #fbbf24;
-            box-shadow: 0 0 8px #fbbf24;
-            animation: pulse 1.8s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(0.9); opacity: 0.7; }
-            50% { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(0.9); opacity: 0.7; }
-        }
-
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 28px;
-            font-weight: 700;
-            margin: 0 0 12px 0;
-            color: #ffffff;
-            letter-spacing: -0.5px;
-        }
-
-        p.lead {
-            color: #8faed8;
-            font-size: 15px;
-            line-height: 1.6;
-            margin: 0 auto 30px auto;
-            max-width: 520px;
+        @media (max-width: 640px) {
+            body { padding: 14px 12px 30px; }
+            .broche-reg-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <div class="working-container">
-        <div class="icon-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-                <polyline points="10 9 9 9 8 9"></polyline>
-            </svg>
+    <div id="infApp">
+        <div class="inf-header">
+            <div>
+                <h1 class="inf-title"><span>📊</span> Informes y Registro de Broches</h1>
+                <p class="inf-subtitle">Generá informes técnicos desde planillas o paquetes abrochados y consultá todo el historial registrado.</p>
+            </div>
+            <div class="inf-header-actions">
+                <button type="button" class="inf-btn inf-btn-excel" onclick="exportRegistroExcel()" title="Descargar Excel con Informes y Broches">
+                    📥 Exportar Excel
+                </button>
+                <button type="button" class="inf-btn inf-btn-primary" onclick="openInformeGeneratorModal()">
+                    ➕ Generar Informe
+                </button>
+            </div>
         </div>
 
-        <div class="status-pill">
-            <span class="pulse-dot"></span>
-            <span>Módulo en Construcción</span>
+        <div class="inf-kpis" id="infKpis"></div>
+
+        <div class="inf-tabs">
+            <button type="button" id="tabBtnInformes" class="inf-tab-btn active" onclick="switchInfTab('informes')">
+                <span>📋 Registro de Informes</span>
+                <span class="inf-tab-count" id="tabCountInformes">0</span>
+            </button>
+            <button type="button" id="tabBtnBroches" class="inf-tab-btn tab-broches" onclick="switchInfTab('broches')">
+                <span>📎 Registro de Planillas Abrochadas</span>
+                <span class="inf-tab-count" id="tabCountBroches">0</span>
+            </button>
         </div>
 
-        <img class="curiosity-image" src="https://pbs.twimg.com/media/CIytkOeWoAAgr8H.jpg?name=orig" alt="Meme de Chile: Toma por curioso">
+        <!-- TAB 1: REGISTRO DE INFORMES -->
+        <div id="tabPanelInformes" class="inf-card">
+            <div class="inf-filters">
+                <input type="text" id="infSearchInput" class="inf-input" placeholder="Buscar por código INF, cliente, título, broche BR, código PDT o autor..." oninput="renderInformesTab()">
+                <select id="infFilterTipo" class="inf-select" onchange="renderInformesTab()">
+                    <option value="">Todos los tipos</option>
+                    <option value="cliente">👤 Para Cliente</option>
+                    <option value="interno">🏢 Interno / Admin</option>
+                </select>
+                <select id="infFilterEstado" class="inf-select" onchange="renderInformesTab()">
+                    <option value="">Todos los estados</option>
+                    <option value="Emitido">Emitido</option>
+                    <option value="Enviado al Cliente">Enviado al Cliente</option>
+                    <option value="Archivado">Archivado</option>
+                </select>
+                <button type="button" class="inf-btn" onclick="resetInfFilters()">↺ Limpiar</button>
+            </div>
 
-        <h1>TOMA POR CURIOSO </h1>
-        
-        <p class="lead">
-            Estamos trabajando... SUPUESTAMENTE 
-        </p>
+            <div class="inf-table-wrap">
+                <table class="inf-table">
+                    <thead>
+                        <tr>
+                            <th>CÓDIGO / FECHA</th>
+                            <th>INFORME / CLIENTE</th>
+                            <th>ORIGEN (BROCHE / PDT)</th>
+                            <th>TIPO</th>
+                            <th>ESTADO</th>
+                            <th style="text-align:center;">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="informesTableBody">
+                        <tr><td colspan="6" class="inf-empty">Cargando registro de informes...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: REGISTRO DE PLANILLAS ABROCHADAS -->
+        <div id="tabPanelBroches" class="inf-card" style="display:none;">
+            <div class="inf-filters">
+                <input type="text" id="brocheRegSearch" class="inf-input" placeholder="Buscar por código BR, nombre del broche, cliente, domicilio, PDT o creador..." oninput="renderBrochesTab()">
+                <select id="brocheRegStatus" class="inf-select" onchange="renderBrochesTab()">
+                    <option value="">Todos los broches</option>
+                    <option value="activo">📎 Solo activos</option>
+                    <option value="desabrochado">🔓 Desabrochados (historial)</option>
+                </select>
+                <button type="button" class="inf-btn" onclick="resetBrocheRegFilters()">↺ Limpiar</button>
+            </div>
+            <div id="brochesRegContainer" class="broche-reg-grid">
+                <div class="inf-empty">Cargando registro de broches...</div>
+            </div>
+        </div>
     </div>
+
+    <!-- MODAL GENERAR / EDITAR INFORME -->
+    <div id="modalInforme" class="inf-modal" onclick="if (event.target === this) closeInformeModal()">
+        <div class="inf-modal-box">
+            <div class="inf-modal-head">
+                <div>
+                    <h3 id="modalInfTitle" style="margin:0;font-family:'Outfit',sans-serif;font-size:19px;">📋 Generar Informe Técnico</h3>
+                    <div id="modalInfSub" class="inf-subtitle">Seleccioná un broche o planillas, ajustá el texto y guardalo en el registro.</div>
+                </div>
+                <button type="button" class="inf-modal-close" onclick="closeInformeModal()">&times;</button>
+            </div>
+
+            <!-- ORIGEN -->
+            <div class="inf-sec">
+                <div class="inf-sec-title">
+                    <span>1. Origen del Informe (Broche o Planillas PDT)</span>
+                    <span id="modalInfCodeBadge" class="inf-pill inf-pill-pdt" style="cursor:default;">Nuevo: INF-...</span>
+                </div>
+                <div class="inf-grid-2" style="margin-bottom:10px;">
+                    <div class="inf-field">
+                        <label>Cargar rápidamente desde un Broche activo</label>
+                        <select id="infSourceBroche" class="inf-select" onchange="onSelectSourceBroche(this.value)">
+                            <option value="">-- Elegir un broche (opcional) --</option>
+                        </select>
+                    </div>
+                    <div class="inf-field">
+                        <label>O buscar y sumar Planillas PDT manualmente</label>
+                        <input type="text" id="infSourceSearch" class="inf-input" placeholder="Buscar cliente, PDT, fecha, domicilio..." oninput="renderModalPlanillaCandidates()">
+                    </div>
+                </div>
+
+                <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">
+                    Planillas incluidas en este informe (<span id="infModalSelCount">0</span>):
+                </div>
+                <div id="infModalSelectedList" class="inf-pick-list" style="margin-bottom:10px;"></div>
+
+                <details id="infCandidatesDetails">
+                    <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--color-blue,#00bfff);margin-bottom:6px;">➕ Ver / buscar más planillas para agregar</summary>
+                    <div id="infModalCandidateList" class="inf-pick-list" style="margin-top:6px;"></div>
+                </details>
+            </div>
+
+            <!-- CONFIGURACIÓN -->
+            <div class="inf-sec">
+                <div class="inf-sec-title"><span>2. Datos y Formato del Informe</span></div>
+                <div class="inf-grid-2">
+                    <div class="inf-field">
+                        <label>Título del Informe *</label>
+                        <input type="text" id="infTituloInput" class="inf-input" placeholder="Ej: Informe Técnico - Mantenimiento Cámara Frigorífica">
+                    </div>
+                    <div class="inf-field">
+                        <label>Cliente / Razón Social</label>
+                        <input type="text" id="infClienteInput" class="inf-input" placeholder="Se completa automáticamente desde las PDT">
+                    </div>
+                    <div class="inf-field">
+                        <label>Tipo de Informe</label>
+                        <select id="infTipoSelect" class="inf-select" onchange="onInformeTipoChange(this.value)">
+                            <option value="cliente">👤 Para Cliente (limpio, sin comprobantes internos)</option>
+                            <option value="interno">🏢 Interno / Administrativo (con horas e importes)</option>
+                        </select>
+                    </div>
+                    <div class="inf-field">
+                        <label>Estado del Informe</label>
+                        <select id="infEstadoSelect" class="inf-select">
+                            <option value="Emitido">Emitido</option>
+                            <option value="Enviado al Cliente">Enviado al Cliente</option>
+                            <option value="Archivado">Archivado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="inf-checks">
+                    <label class="inf-check-lbl"><input type="checkbox" id="infChkMateriales" checked> Incluir materiales y repuestos</label>
+                    <label class="inf-check-lbl"><input type="checkbox" id="infChkImportes"> Incluir horas e importes (MO / Mat por PDT)</label>
+                    <label class="inf-check-lbl"><input type="checkbox" id="infChkAnexarPdt" checked> Incluir todas las Planillas de Trabajo completas</label>
+                    <label class="inf-check-lbl"><input type="checkbox" id="infChkFirma" checked> Incluir firma y conformidad</label>
+                </div>
+            </div>
+
+            <!-- TEXTO EDITABLE -->
+            <div class="inf-sec">
+                <div class="inf-sec-title">
+                    <span>3. Resumen y Recomendaciones</span>
+                    <button type="button" class="inf-btn" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="autofillInformeTextFromSelection(true)">↺ Auto-completar desde PDT</button>
+                </div>
+                <div class="inf-field" style="margin-bottom:10px;">
+                    <label>Resumen Ejecutivo / Diagnóstico y Conclusión</label>
+                    <textarea id="infResumenInput" class="inf-textarea" rows="4" placeholder="Descripción general del trabajo realizado, diagnóstico técnico y estado final..."></textarea>
+                </div>
+                <div class="inf-field">
+                    <label>Observaciones y Recomendaciones Técnicas</label>
+                    <textarea id="infRecomendacionesInput" class="inf-textarea" rows="3" placeholder="Recomendaciones de mantenimiento, próximos pasos o aclaraciones..."></textarea>
+                </div>
+            </div>
+
+            <div class="inf-modal-foot">
+                <button type="button" class="inf-btn" onclick="closeInformeModal()">Cancelar</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" id="btnInfSaveOnly" class="inf-btn" onclick="saveInformeModal('save')">💾 Guardar en Registro</button>
+                    <button type="button" id="btnInfSavePrint" class="inf-btn inf-btn-primary" onclick="saveInformeModal('print')">🖨️ Guardar e Imprimir</button>
+                    <button type="button" id="btnInfSavePdf" class="inf-btn inf-btn-pdf" onclick="saveInformeModal('pdf')">📄 Guardar y Descargar PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ELIMINAR INFORME (PIN 123) -->
+    <div id="modalDeleteInforme" class="inf-modal" onclick="if (event.target === this) closeDeleteInformeModal()">
+        <div class="inf-modal-box small">
+            <div class="inf-modal-head" style="justify-content:center;position:relative;">
+                <h3 style="margin:0;color:#ef4444;font-family:'Outfit',sans-serif;">🗑️ Eliminar Informe</h3>
+                <button type="button" class="inf-modal-close" style="position:absolute;right:0;top:-4px;" onclick="closeDeleteInformeModal()">&times;</button>
+            </div>
+            <p style="font-size:13px;color:var(--text-secondary);margin:8px 0 14px;">
+                Ingresá la clave de seguridad para eliminar el informe <strong id="delInfCodeDisplay" style="color:var(--color-blue);">INF-0000</strong>:
+            </p>
+            <form onsubmit="confirmDeleteInforme(event)">
+                <input type="hidden" id="delInfTargetId">
+                <input type="password" id="delInfPinInput" class="inf-input" placeholder="Clave de seguridad..." required autocomplete="off" style="width:100%;text-align:center;font-size:18px;letter-spacing:4px;font-weight:700;margin-bottom:14px;">
+                <div style="display:flex;gap:10px;">
+                    <button type="button" class="inf-btn" style="flex:1;" onclick="closeDeleteInformeModal()">Cancelar</button>
+                    <button type="submit" class="inf-btn inf-btn-pdf" style="flex:1;">Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
+            authDomain: "electrofriov2.firebaseapp.com",
+            projectId: "electrofriov2",
+            storageBucket: "electrofriov2.firebasestorage.app",
+            messagingSenderId: "905702352769",
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+        function applyTheme(theme) {
+            document.body.classList.toggle('light-mode', theme === 'light');
+        }
+        applyTheme(localStorage.getItem('electrofrio_theme') || 'dark');
+
+        let planillas = [];
+        let clientes = [];
+        let informes = [];
+        let brochesLog = [];
+        let currentTab = 'informes';
+        let isExportingPdf = false;
+        let listenersAttached = false;
+        let unsubPlanillas = null;
+        let unsubInformes = null;
+        let unsubBrochesLog = null;
+
+        let modalState = {
+            editingId: '',
+            brocheId: '',
+            selectedIds: []
+        };
+
+        function isAdmin() {
+            return (localStorage.getItem('electrofrio_role') || 'Colaborador') === 'Administrador';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            if (!c) return;
+            const el = document.createElement('div');
+            el.className = `toast-msg ${type}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function getLocalISODate(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function normalizeDateToISO(dStr) {
+            if (!dStr || typeof dStr !== 'string') return '';
+            const s = dStr.trim();
+            if (s.includes('/')) {
+                const p = s.split('/');
+                if (p.length === 3) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+            } else if (s.includes('-')) {
+                const p = s.split('T')[0].split('-');
+                if (p.length === 3) {
+                    return p[0].length === 4
+                        ? `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`
+                        : `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+                }
+            }
+            return '';
+        }
+
+        function formatDateToAR(dStr) {
+            if (!dStr) return '';
+            if (typeof dStr === 'string' && dStr.includes('/')) return dStr;
+            const iso = normalizeDateToISO(dStr);
+            if (!iso) return String(dStr);
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatDateTimeAR(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '-';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yy = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm}/${yy} ${hh}:${mi}`;
+        }
+
+        function getPdtCode(p) {
+            if (!p) return 'PDT';
+            if (p.status === 'Borrador') {
+                const base = p.originalPdtCode || (p.pdtCode && p.pdtCode !== 'Borrador' ? p.pdtCode : '');
+                return base ? `${base} (Borrador)` : 'Borrador';
+            }
+            if (p.pdtCode && p.pdtCode !== 'Borrador') return p.pdtCode;
+            if (p.originalPdtCode) return p.originalPdtCode;
+            if (typeof p.id === 'string' && p.id.startsWith('PDT-')) return p.id;
+            return p.id || 'PDT';
+        }
+
+        function compareChronoAsc(a, b) {
+            const dA = normalizeDateToISO(a?.date) || (a?.timestamp ? String(a.timestamp).slice(0, 10) : '');
+            const dB = normalizeDateToISO(b?.date) || (b?.timestamp ? String(b.timestamp).slice(0, 10) : '');
+            if (dA !== dB) return dA.localeCompare(dB);
+            const tA = String(a?.horaEntrada || a?.timeRange || '');
+            const tB = String(b?.horaEntrada || b?.timeRange || '');
+            if (tA !== tB) return tA.localeCompare(tB);
+            return String(getPdtCode(a)).localeCompare(String(getPdtCode(b)));
+        }
+
+        function calculateHours(p) {
+            const raw = (p?.horaEntrada && p?.horaSalida) ? `${p.horaEntrada} - ${p.horaSalida}` : (p?.timeRange || '');
+            if (!raw) return 0;
+            const matches = [...String(raw).toUpperCase().matchAll(/(\d{1,2})(?::(\d{2}))?/g)];
+            if (matches.length >= 2) {
+                const h1 = parseInt(matches[0][1], 10);
+                const m1 = matches[0][2] ? parseInt(matches[0][2], 10) : 0;
+                const h2 = parseInt(matches[1][1], 10);
+                const m2 = matches[1][2] ? parseInt(matches[1][2], 10) : 0;
+                if (!isNaN(h1) && !isNaN(h2) && h1 >= 0 && h1 <= 24 && h2 >= 0 && h2 <= 24) {
+                    let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+                    if (diff <= 0) diff += 24 * 60;
+                    return diff / 60;
+                }
+            }
+            return 0;
+        }
+
+        function getTechsArray(p) {
+            if (Array.isArray(p?.technicians) && p.technicians.length > 0) return p.technicians.filter(Boolean);
+            if (p?.completedBy) return String(p.completedBy).split(',').map(s => s.trim()).filter(Boolean);
+            return [];
+        }
+
+        function getAreasLabels(p) {
+            const set = new Set();
+            const mapNice = {
+                electricidad: '⚡ Electricidad',
+                refrigeracion: '❄️ Refrigeración',
+                iluminacion: '💡 Iluminación',
+                electrodomesticos: '🔌 Electrodomésticos',
+                tecnologias: '📡 Tecnologías',
+                domotica: '🏠 Domótica',
+                tareas_varias: '🛠️ Tareas varias'
+            };
+            const pushVal = (raw) => {
+                const clean = String(raw || '').trim();
+                if (!clean) return;
+                const norm = clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (norm.includes('electrodom')) set.add(mapNice.electrodomesticos);
+                else if (norm.includes('refrig') || norm.includes('climatiz')) set.add(mapNice.refrigeracion);
+                else if (norm.includes('electr')) set.add(mapNice.electricidad);
+                else if (norm.includes('ilumin')) set.add(mapNice.iluminacion);
+                else if (norm.includes('tecnolog')) set.add(mapNice.tecnologias);
+                else if (norm.includes('domot')) set.add(mapNice.domotica);
+                else if (norm.includes('varia')) set.add(mapNice.tareas_varias);
+                else set.add('🏷️ ' + clean);
+            };
+            if (Array.isArray(p?.areasData) && p.areasData.length > 0) {
+                p.areasData.forEach(a => pushVal(a.areaKey === 'otra' ? (a.nombre || a.areaKey) : (a.areaKey || a.area)));
+            } else if (Array.isArray(p?.areas) && p.areas.length > 0) {
+                p.areas.forEach(pushVal);
+            } else if (typeof p?.area === 'string' && p.area.trim()) {
+                p.area.split(',').forEach(pushVal);
+            }
+            return Array.from(set);
+        }
+
+        function getBrocheMap(sourceList) {
+            const raw = new Map();
+            (sourceList || planillas || []).forEach(p => {
+                const bid = p && p.brocheId ? String(p.brocheId).trim() : '';
+                if (!bid) return;
+                if (!raw.has(bid)) raw.set(bid, []);
+                raw.get(bid).push(p);
+            });
+            const valid = new Map();
+            raw.forEach((members, bid) => {
+                if (members.length >= 2) {
+                    members.sort(compareChronoAsc);
+                    valid.set(bid, members);
+                }
+            });
+            return valid;
+        }
+
+        function getNextInformeCode() {
+            const now = new Date();
+            const yy = String(now.getFullYear() % 100).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const prefix = `INF-${yy}${mm}`;
+            let maxSeq = 0;
+            const used = new Set();
+            (informes || []).forEach(inf => {
+                const code = String(inf?.codigo || inf?.id || '').trim().toUpperCase();
+                if (!code) return;
+                used.add(code);
+                if (code.startsWith(prefix)) {
+                    const n = parseInt(code.slice(prefix.length), 10);
+                    if (!isNaN(n) && n > maxSeq) maxSeq = n;
+                }
+            });
+            let next = maxSeq + 1;
+            let cand = `${prefix}${String(next).padStart(3, '0')}`;
+            while (used.has(cand)) {
+                next++;
+                cand = `${prefix}${String(next).padStart(3, '0')}`;
+            }
+            return cand;
+        }
+
+        function saveInformesLocal() {
+            try { localStorage.setItem('electrofrio_informes', JSON.stringify(informes)); } catch (e) {}
+        }
+
+        function loadLocalCaches() {
+            try {
+                const ws = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                if (Array.isArray(ws)) planillas = ws;
+            } catch (e) {}
+            try {
+                const cl = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+                if (Array.isArray(cl)) clientes = cl;
+            } catch (e) {}
+            try {
+                const inf = JSON.parse(localStorage.getItem('electrofrio_informes') || '[]');
+                if (Array.isArray(inf)) informes = inf;
+            } catch (e) {}
+            try {
+                const bl = JSON.parse(localStorage.getItem('electrofrio_broches_log') || '[]');
+                if (Array.isArray(bl)) brochesLog = bl;
+            } catch (e) {}
+        }
+
+        function attachFirestoreListeners() {
+            if (unsubPlanillas) { unsubPlanillas(); unsubPlanillas = null; }
+            if (unsubInformes) { unsubInformes(); unsubInformes = null; }
+            if (unsubBrochesLog) { unsubBrochesLog(); unsubBrochesLog = null; }
+
+            unsubPlanillas = db.collection('planillas').onSnapshot(snap => {
+                const list = [];
+                snap.forEach(doc => {
+                    const d = doc.data() || {};
+                    d.id = doc.id;
+                    if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
+                    list.push(d);
+                });
+                if (list.length > 0) {
+                    planillas = list;
+                    renderAll();
+                }
+            }, err => console.warn('Aviso Firestore planillas en informes:', err));
+
+            unsubInformes = db.collection('informes').onSnapshot(snap => {
+                const list = [];
+                snap.forEach(doc => {
+                    const d = doc.data() || {};
+                    d.id = doc.id;
+                    if (!d.codigo) d.codigo = doc.id;
+                    list.push(d);
+                });
+                informes = list;
+                saveInformesLocal();
+                renderAll();
+            }, err => console.warn('Aviso Firestore informes:', err));
+
+            unsubBrochesLog = db.collection('broches_registro').onSnapshot(snap => {
+                const list = [];
+                snap.forEach(doc => {
+                    const d = doc.data() || {};
+                    d.id = doc.id;
+                    if (!d.brocheId) d.brocheId = doc.id;
+                    list.push(d);
+                });
+                brochesLog = list;
+                try { localStorage.setItem('electrofrio_broches_log', JSON.stringify(brochesLog)); } catch (e) {}
+                renderAll();
+            }, err => console.warn('Aviso Firestore broches_registro:', err));
+        }
+
+        // Construir listado unificado de Broches (activos en tiempo real + historial persistido)
+        function getMergedBrochesRegistry() {
+            const activeMap = getBrocheMap(planillas);
+            const logMap = new Map();
+            (brochesLog || []).forEach(b => {
+                if (b && b.brocheId) logMap.set(String(b.brocheId).trim(), b);
+            });
+
+            const allIds = new Set([...activeMap.keys(), ...logMap.keys()]);
+            const out = [];
+
+            allIds.forEach(bid => {
+                const activeMembers = activeMap.get(bid) || [];
+                const logEntry = logMap.get(bid) || null;
+                const isActive = activeMembers.length >= 2;
+
+                if (isActive) {
+                    const bName = (activeMembers.find(m => m.brocheNombre && m.brocheNombre.trim())?.brocheNombre || logEntry?.brocheNombre || '').trim();
+                    const clients = Array.from(new Set(activeMembers.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean)));
+                    const addrs = Array.from(new Set(activeMembers.map(m => (m.address || m.domicilio || '').trim()).filter(a => a && a !== 'Sin especificar')));
+                    const totalHours = activeMembers.reduce((s, m) => s + calculateHours(m), 0);
+                    const firstD = formatDateToAR(activeMembers[0]?.date) || '-';
+                    const lastD = formatDateToAR(activeMembers[activeMembers.length - 1]?.date) || '-';
+                    const dateRange = firstD === lastD ? firstD : `${firstD} → ${lastD}`;
+                    const creadoEn = activeMembers.find(m => m.brocheFecha)?.brocheFecha || logEntry?.creadoEn || activeMembers[activeMembers.length - 1]?.timestamp || '';
+                    const creadoPor = activeMembers.find(m => m.brochePor)?.brochePor || logEntry?.creadoPor || 'Admin';
+                    const estadoPDT = (activeMembers[activeMembers.length - 1]?.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+
+                    out.push({
+                        brocheId: bid,
+                        activo: true,
+                        brocheNombre: bName,
+                        client: clients.join(' / ') || 'Cliente Particular',
+                        address: addrs.join(' · ') || 'Sin especificar',
+                        members: activeMembers,
+                        pdtCodes: activeMembers.map(m => getPdtCode(m)),
+                        planillaIds: activeMembers.map(m => m.id),
+                        totalHours,
+                        dateRange,
+                        estadoPDT,
+                        creadoEn,
+                        creadoPor,
+                        updatedAt: logEntry?.updatedAt || creadoEn
+                    });
+                } else if (logEntry) {
+                    out.push({
+                        brocheId: bid,
+                        activo: false,
+                        brocheNombre: logEntry.brocheNombre || '',
+                        client: logEntry.client || 'Cliente Particular',
+                        address: logEntry.address || 'Sin especificar',
+                        members: Array.isArray(logEntry.pdtSummary) ? logEntry.pdtSummary : [],
+                        pdtCodes: Array.isArray(logEntry.pdtCodes) ? logEntry.pdtCodes : [],
+                        planillaIds: Array.isArray(logEntry.planillaIds) ? logEntry.planillaIds : [],
+                        totalHours: Number(logEntry.totalHours) || 0,
+                        dateRange: logEntry.dateRange || '-',
+                        estadoPDT: logEntry.estadoPDT || 'DESABROCHADO',
+                        creadoEn: logEntry.creadoEn || '',
+                        creadoPor: logEntry.creadoPor || 'Admin',
+                        updatedAt: logEntry.desabrochadoEn || logEntry.updatedAt || logEntry.creadoEn || ''
+                    });
+                }
+            });
+
+            out.sort((a, b) => {
+                if (a.activo !== b.activo) return a.activo ? -1 : 1;
+                const tDiff = String(b.updatedAt || b.creadoEn || '').localeCompare(String(a.updatedAt || a.creadoEn || ''));
+                if (tDiff !== 0) return tDiff;
+                return String(b.brocheId).localeCompare(String(a.brocheId));
+            });
+            return out;
+        }
+
+        function getInformeEstadoStyle(est) {
+            if (est === 'Enviado al Cliente') return 'color:#34d399;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);';
+            if (est === 'Archivado') return 'color:#94a3b8;background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.4);';
+            return 'color:#38bdf8;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);';
+        }
+
+        function renderKpis(brochesList) {
+            const el = document.getElementById('infKpis');
+            if (!el) return;
+            const totalInf = informes.length;
+            const enviadosInf = informes.filter(i => i.estadoInforme === 'Enviado al Cliente').length;
+            const activosBr = brochesList.filter(b => b.activo);
+            const totalPdtAbrochadas = activosBr.reduce((acc, b) => acc + b.members.length, 0);
+            const totalBrHist = brochesList.length;
+
+            el.innerHTML = `
+                <div class="inf-kpi" style="--kpi-accent:#00bfff;">
+                    <div class="inf-kpi-label">Informes Generados</div>
+                    <div class="inf-kpi-val">${totalInf}</div>
+                    <div class="inf-kpi-sub">Historial total registrado</div>
+                </div>
+                <div class="inf-kpi" style="--kpi-accent:#10b981;">
+                    <div class="inf-kpi-label">Enviados al Cliente</div>
+                    <div class="inf-kpi-val">${enviadosInf}</div>
+                    <div class="inf-kpi-sub">${Math.max(0, totalInf - enviadosInf)} emitidos / archivados</div>
+                </div>
+                <div class="inf-kpi" style="--kpi-accent:#8b5cf6;">
+                    <div class="inf-kpi-label">Broches Activos</div>
+                    <div class="inf-kpi-val">${activosBr.length}</div>
+                    <div class="inf-kpi-sub">${totalPdtAbrochadas} PDT abrochadas</div>
+                </div>
+                <div class="inf-kpi" style="--kpi-accent:#f59e0b;">
+                    <div class="inf-kpi-label">Registro Total Broches</div>
+                    <div class="inf-kpi-val">${totalBrHist}</div>
+                    <div class="inf-kpi-sub">${Math.max(0, totalBrHist - activosBr.length)} desabrochados en historial</div>
+                </div>
+            `;
+
+            const cInf = document.getElementById('tabCountInformes');
+            const cBr = document.getElementById('tabCountBroches');
+            if (cInf) cInf.textContent = String(totalInf);
+            if (cBr) cBr.textContent = String(totalBrHist);
+        }
+
+        window.switchInfTab = function(tab) {
+            currentTab = tab === 'broches' ? 'broches' : 'informes';
+            document.getElementById('tabBtnInformes')?.classList.toggle('active', currentTab === 'informes');
+            document.getElementById('tabBtnBroches')?.classList.toggle('active', currentTab === 'broches');
+            const p1 = document.getElementById('tabPanelInformes');
+            const p2 = document.getElementById('tabPanelBroches');
+            if (p1) p1.style.display = currentTab === 'informes' ? 'block' : 'none';
+            if (p2) p2.style.display = currentTab === 'broches' ? 'block' : 'none';
+        };
+
+        window.renderInformesTab = function() {
+            const tbody = document.getElementById('informesTableBody');
+            if (!tbody) return;
+            const search = (document.getElementById('infSearchInput')?.value || '').trim().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const terms = search ? search.split(/\s+/).filter(Boolean) : [];
+            const tipoFilter = document.getElementById('infFilterTipo')?.value || '';
+            const estFilter = document.getElementById('infFilterEstado')?.value || '';
+
+            const filtered = [...informes].filter(inf => {
+                if (!inf) return false;
+                if (tipoFilter && (inf.tipo || 'cliente') !== tipoFilter) return false;
+                if (estFilter && (inf.estadoInforme || 'Emitido') !== estFilter) return false;
+                if (terms.length > 0) {
+                    const hay = `${inf.codigo || inf.id || ''} ${inf.titulo || ''} ${inf.client || ''} ${inf.address || ''} ${inf.brocheId || ''} ${inf.brocheNombre || ''} ${(inf.pdtCodes || []).join(' ')} ${inf.creadoPor || ''} ${inf.estadoInforme || ''}`
+                        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!terms.every(t => hay.includes(t))) return false;
+                }
+                return true;
+            }).sort((a, b) => String(b.creadoEn || b.updatedAt || '').localeCompare(String(a.creadoEn || a.updatedAt || '')));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="inf-empty">Todavía no hay informes que coincidan. Tocá «➕ Generar Informe» para crear el primero.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(inf => {
+                const code = inf.codigo || inf.id;
+                const safeId = escapeHtml(inf.id);
+                const tipo = inf.tipo === 'interno' ? 'interno' : 'cliente';
+                const est = inf.estadoInforme || 'Emitido';
+                const pdtCodes = Array.isArray(inf.pdtCodes) ? inf.pdtCodes : [];
+                const pdtIds = Array.isArray(inf.planillaIds) ? inf.planillaIds : [];
+                const pdtPills = pdtCodes.map((c, idx) => {
+                    const pid = pdtIds[idx] || '';
+                    return `<button type="button" class="inf-pill inf-pill-pdt" onclick="openPlanillaInModule('${escapeHtml(pid)}')" title="Abrir ${escapeHtml(c)} en Planillas">${escapeHtml(c)}</button>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td style="white-space:nowrap;">
+                            <div class="inf-code">${escapeHtml(code)}</div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${escapeHtml(formatDateTimeAR(inf.creadoEn))}</div>
+                            <div style="font-size:11px;color:var(--text-muted);">Por: ${escapeHtml(inf.creadoPor || 'Admin')}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:700;font-size:13.5px;">${escapeHtml(inf.titulo || 'Informe Técnico')}</div>
+                            <div style="font-size:12px;font-weight:600;color:var(--color-blue,#00bfff);margin-top:2px;">${escapeHtml(inf.client || 'Cliente Particular')}</div>
+                            ${inf.address ? `<div style="font-size:11px;color:var(--text-muted);margin-top:1px;">📍 ${escapeHtml(inf.address)}</div>` : ''}
+                            ${inf.dateRange ? `<div style="font-size:11px;color:var(--text-muted);margin-top:1px;">📅 ${escapeHtml(inf.dateRange)}</div>` : ''}
+                        </td>
+                        <td>
+                            ${inf.brocheId ? `<div><span class="inf-pill inf-pill-broche">📎 ${escapeHtml(inf.brocheId)}${inf.brocheNombre ? ' · ' + escapeHtml(inf.brocheNombre) : ''}</span></div>` : ''}
+                            <div class="inf-pills-wrap">${pdtPills || '<span style="font-size:11px;color:var(--text-muted);">-</span>'}</div>
+                        </td>
+                        <td style="white-space:nowrap;">
+                            <span class="inf-pill ${tipo === 'interno' ? 'inf-pill-interno' : 'inf-pill-cliente'}">
+                                ${tipo === 'interno' ? '🏢 Interno' : '👤 Cliente'}
+                            </span>
+                        </td>
+                        <td>
+                            <select class="inf-select" style="font-size:11.5px;font-weight:700;padding:5px 8px;${getInformeEstadoStyle(est)}" onchange="updateInformeEstado('${safeId}', this.value, this)">
+                                <option value="Emitido" ${est === 'Emitido' ? 'selected' : ''} style="background:#16243d;color:#38bdf8;">Emitido</option>
+                                <option value="Enviado al Cliente" ${est === 'Enviado al Cliente' ? 'selected' : ''} style="background:#16243d;color:#34d399;">Enviado al Cliente</option>
+                                <option value="Archivado" ${est === 'Archivado' ? 'selected' : ''} style="background:#16243d;color:#94a3b8;">Archivado</option>
+                            </select>
+                        </td>
+                        <td style="text-align:center;">
+                            <div class="inf-actions">
+                                <button type="button" class="inf-icon-btn blue" onclick="printInformeById('${safeId}')" title="Ver / Imprimir Informe">🖨️</button>
+                                <button type="button" class="inf-icon-btn red" onclick="exportInformePdfById('${safeId}')" title="Descargar PDF del Informe">📄</button>
+                                <button type="button" class="inf-icon-btn" onclick="openInformeForEdit('${safeId}')" title="Editar Informe">✏️</button>
+                                <button type="button" class="inf-icon-btn" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#f87171;" onclick="openDeleteInformeModal('${safeId}', '${escapeHtml(code)}')" title="Eliminar Informe">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.renderBrochesTab = function() {
+            const container = document.getElementById('brochesRegContainer');
+            if (!container) return;
+
+            const brochesList = getMergedBrochesRegistry();
+            const search = (document.getElementById('brocheRegSearch')?.value || '').trim().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const terms = search ? search.split(/\s+/).filter(Boolean) : [];
+            const statusFilter = document.getElementById('brocheRegStatus')?.value || '';
+
+            const filtered = brochesList.filter(b => {
+                if (statusFilter === 'activo' && !b.activo) return false;
+                if (statusFilter === 'desabrochado' && b.activo) return false;
+                if (terms.length > 0) {
+                    const hay = `${b.brocheId} ${b.brocheNombre} ${b.client} ${b.address} ${b.estadoPDT} ${b.creadoPor} ${(b.pdtCodes || []).join(' ')}`
+                        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!terms.every(t => hay.includes(t))) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="inf-empty" style="grid-column:1/-1;">No hay planillas abrochadas registradas con ese filtro.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(b => {
+                const safeBid = escapeHtml(b.brocheId);
+                const linkedInformes = informes.filter(i => i && i.brocheId === b.brocheId);
+                const hrsFmt = b.totalHours > 0 ? `${b.totalHours % 1 === 0 ? b.totalHours.toFixed(0) : b.totalHours.toFixed(1)} hs` : '-';
+
+                const pdtItemsHtml = (b.members || []).map(m => {
+                    const pid = m.id || '';
+                    const code = m.pdtCode || getPdtCode(m);
+                    const dateStr = formatDateToAR(m.date) || '-';
+                    const mo = (m.manoObra || '').trim();
+                    const mat = (m.materiales || '').trim();
+                    return `
+                        <div class="broche-reg-pdt-item">
+                            <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="inf-pill inf-pill-pdt" onclick="openPlanillaInModule('${escapeHtml(pid)}')" title="Abrir en Planillas">${escapeHtml(code)}</button>
+                                <span style="color:var(--text-muted);font-size:11px;">${escapeHtml(dateStr)}</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-muted);">
+                                MO: <strong style="color:var(--text-primary);">${escapeHtml(mo || '-')}</strong> · Mat: <strong style="color:var(--text-primary);">${escapeHtml(mat || '-')}</strong>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                const linkedInfHtml = linkedInformes.length > 0
+                    ? `<div class="inf-pills-wrap">${linkedInformes.map(li => `
+                        <button type="button" class="inf-pill inf-pill-cliente" style="cursor:pointer;" onclick="printInformeById('${escapeHtml(li.id)}')" title="Ver/imprimir informe ${escapeHtml(li.codigo || li.id)}">
+                            📋 ${escapeHtml(li.codigo || li.id)}
+                        </button>`).join('')}</div>`
+                    : `<span style="font-size:11px;color:var(--text-muted);">Sin informe generado aún</span>`;
+
+                return `
+                    <article class="broche-reg-card ${b.activo ? '' : 'inactive'}">
+                        <div class="broche-reg-head">
+                            <div>
+                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    <span class="inf-pill inf-pill-broche">📎 ${safeBid} · ${(b.members || []).length || (b.pdtCodes || []).length} PDT</span>
+                                    <span class="inf-pill ${b.activo ? 'inf-pill-activo' : 'inf-pill-desabrochado'}">${b.activo ? 'Activo' : 'Desabrochado'}</span>
+                                    <span style="font-size:11px;font-weight:700;color:var(--text-muted);">⏱️ ${hrsFmt}</span>
+                                </div>
+                                <div style="font-weight:800;font-size:14.5px;margin-top:6px;">${escapeHtml(b.client)}</div>
+                                ${b.brocheNombre ? `<div style="font-size:12px;font-weight:700;color:#a78bfa;margin-top:2px;">${escapeHtml(b.brocheNombre)}</div>` : ''}
+                                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">📍 ${escapeHtml(b.address)} · 📅 ${escapeHtml(b.dateRange)}</div>
+                            </div>
+                            <div style="text-align:right;font-size:11px;color:var(--text-muted);">
+                                <div style="font-weight:700;color:var(--text-primary);">${escapeHtml(b.estadoPDT)}</div>
+                                <div>${escapeHtml(formatDateTimeAR(b.creadoEn))}</div>
+                                <div>Por: ${escapeHtml(b.creadoPor)}</div>
+                            </div>
+                        </div>
+
+                        <div class="broche-reg-pdt-list">
+                            ${pdtItemsHtml || '<div style="font-size:11.5px;color:var(--text-muted);">Sin detalle de PDT guardado.</div>'}
+                        </div>
+
+                        <div>
+                            <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px;">Informes vinculados</div>
+                            ${linkedInfHtml}
+                        </div>
+
+                        <div class="broche-reg-footer">
+                            <button type="button" class="inf-btn inf-btn-primary" style="height:32px;padding:0 12px;font-size:12px;" onclick="openInformeForBroche('${safeBid}')">
+                                📋 Generar Informe
+                            </button>
+                            ${b.activo ? `
+                                <div class="inf-actions">
+                                    <button type="button" class="inf-icon-btn blue" onclick="sendBrocheCommand('PRINT_BROCHE_BY_ID', '${safeBid}')" title="Imprimir Broche (Carátula + PDT)">🖨️</button>
+                                    <button type="button" class="inf-icon-btn red" onclick="sendBrocheCommand('EXPORT_BROCHE_PDF_BY_ID', '${safeBid}')" title="Descargar PDF del Broche">📄</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        };
+
+        function renderAll() {
+            const app = document.getElementById('infApp');
+            if (!isAdmin()) {
+                if (app) app.innerHTML = `<div class="inf-card"><div class="inf-empty">🔒 Acceso exclusivo para Administradores.</div></div>`;
+                return;
+            }
+            const brochesList = getMergedBrochesRegistry();
+            renderKpis(brochesList);
+            renderInformesTab();
+            renderBrochesTab();
+        }
+
+        window.resetInfFilters = function() {
+            document.getElementById('infSearchInput').value = '';
+            document.getElementById('infFilterTipo').value = '';
+            document.getElementById('infFilterEstado').value = '';
+            renderInformesTab();
+        };
+
+        window.resetBrocheRegFilters = function() {
+            document.getElementById('brocheRegSearch').value = '';
+            document.getElementById('brocheRegStatus').value = '';
+            renderBrochesTab();
+        };
+
+        window.openPlanillaInModule = function(planillaId) {
+            if (!planillaId) return;
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'OPEN_PLANILLA_BY_ID', planillaId }, '*');
+            }
+        };
+
+        window.sendBrocheCommand = function(type, brocheId) {
+            if (!brocheId) return;
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type, brocheId }, '*');
+            }
+        };
+
+        // ==================== MODAL GENERAR / EDITAR INFORME ====================
+        function populateSourceBrocheDropdown(selectedBrocheId = '') {
+            const sel = document.getElementById('infSourceBroche');
+            if (!sel) return;
+            const bMap = getBrocheMap(planillas);
+            const entries = Array.from(bMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+            sel.innerHTML = `<option value="">-- Elegir un broche activo (opcional) --</option>` + entries.map(([bid, members]) => {
+                const clients = Array.from(new Set(members.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean))).join(', ');
+                const bName = (members.find(m => m.brocheNombre && m.brocheNombre.trim())?.brocheNombre || '').trim();
+                const lbl = `📎 ${bid} · ${clients}${bName ? ' (' + bName + ')' : ''} [${members.length} PDT]`;
+                return `<option value="${escapeHtml(bid)}" ${bid === selectedBrocheId ? 'selected' : ''}>${escapeHtml(lbl)}</option>`;
+            }).join('');
+        }
+
+        function getSelectedModalPlanillas() {
+            const byId = new Map(planillas.map(p => [p.id, p]));
+            return modalState.selectedIds.map(id => byId.get(id)).filter(Boolean).sort(compareChronoAsc);
+        }
+
+        function renderModalSelectedPlanillas() {
+            const listEl = document.getElementById('infModalSelectedList');
+            const countEl = document.getElementById('infModalSelCount');
+            if (!listEl) return;
+            const list = getSelectedModalPlanillas();
+            modalState.selectedIds = list.map(p => p.id);
+            if (countEl) countEl.textContent = String(list.length);
+
+            if (list.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:10px;font-size:12px;">Elegí un broche arriba o sumá al menos 1 planilla desde el buscador.</div>`;
+                return;
+            }
+            listEl.innerHTML = list.map((p, idx) => `
+                <div class="inf-pick-item selected">
+                    <div style="min-width:0;flex:1;">
+                        <strong>#${idx + 1} · <span style="color:var(--color-blue);">${escapeHtml(getPdtCode(p))}</span> · ${escapeHtml(p.client || 'Cliente Particular')}</strong>
+                        <div style="font-size:11px;color:var(--text-muted);">📅 ${escapeHtml(formatDateToAR(p.date) || '-')}${p.address ? ' · 📍 ' + escapeHtml(p.address) : ''}${p.brocheId ? ' · 📎 ' + escapeHtml(p.brocheId) : ''}</div>
+                    </div>
+                    <button type="button" class="inf-btn inf-btn-danger" style="height:26px;padding:0 9px;font-size:11px;" onclick="removeInfPlanilla('${escapeHtml(p.id)}')">✕ Quitar</button>
+                </div>
+            `).join('');
+        }
+
+        window.renderModalPlanillaCandidates = function() {
+            const listEl = document.getElementById('infModalCandidateList');
+            if (!listEl) return;
+            const search = (document.getElementById('infSourceSearch')?.value || '').trim().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const terms = search ? search.split(/\s+/).filter(Boolean) : [];
+            const selSet = new Set(modalState.selectedIds);
+
+            const selectedClients = new Set();
+            getSelectedModalPlanillas().forEach(p => {
+                if (p.client) selectedClients.add(String(p.client).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+            });
+
+            const cands = planillas.filter(p => {
+                if (!p || !p.id || selSet.has(p.id)) return false;
+                if (p.orderId === '#IMP-HIST' && terms.length === 0) return false;
+                if (terms.length > 0) {
+                    const hay = `${getPdtCode(p)} ${p.client || ''} ${p.address || p.domicilio || ''} ${p.date || ''} ${formatDateToAR(p.date)} ${p.brocheId || ''}`
+                        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!terms.every(t => hay.includes(t))) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const cA = String(a.client || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const cB = String(b.client || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const sameDiff = (selectedClients.has(cB) ? 1 : 0) - (selectedClients.has(cA) ? 1 : 0);
+                if (sameDiff !== 0) return sameDiff;
+                return (normalizeDateToISO(b.date) || '').localeCompare(normalizeDateToISO(a.date) || '');
+            }).slice(0, 30);
+
+            if (cands.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:10px;font-size:12px;">No se encontraron otras planillas.</div>`;
+                return;
+            }
+            listEl.innerHTML = cands.map(p => `
+                <div class="inf-pick-item">
+                    <div style="min-width:0;flex:1;">
+                        <strong><span style="color:var(--color-blue);">${escapeHtml(getPdtCode(p))}</span> · ${escapeHtml(p.client || 'Cliente Particular')}</strong>
+                        <div style="font-size:11px;color:var(--text-muted);">📅 ${escapeHtml(formatDateToAR(p.date) || '-')}${p.address ? ' · 📍 ' + escapeHtml(p.address) : ''}${p.brocheId ? ' · 📎 ' + escapeHtml(p.brocheId) : ''}</div>
+                    </div>
+                    <button type="button" class="inf-btn inf-btn-primary" style="height:26px;padding:0 10px;font-size:11px;" onclick="addInfPlanilla('${escapeHtml(p.id)}')">+ Sumar</button>
+                </div>
+            `).join('');
+        };
+
+        window.onSelectSourceBroche = function(brocheId) {
+            const clean = String(brocheId || '').trim();
+            modalState.brocheId = clean;
+            if (!clean) return;
+            const members = getBrocheMap(planillas).get(clean) || [];
+            modalState.selectedIds = members.map(m => m.id);
+            renderModalSelectedPlanillas();
+            renderModalPlanillaCandidates();
+            autofillInformeTextFromSelection(false);
+        };
+
+        window.addInfPlanilla = function(pid) {
+            if (!pid || modalState.selectedIds.includes(pid)) return;
+            modalState.selectedIds.push(pid);
+            renderModalSelectedPlanillas();
+            renderModalPlanillaCandidates();
+            autofillInformeTextFromSelection(false);
+        };
+
+        window.removeInfPlanilla = function(pid) {
+            modalState.selectedIds = modalState.selectedIds.filter(x => x !== pid);
+            renderModalSelectedPlanillas();
+            renderModalPlanillaCandidates();
+        };
+
+        window.onInformeTipoChange = function(tipo) {
+            const chkImp = document.getElementById('infChkImportes');
+            const chkFirma = document.getElementById('infChkFirma');
+            if (tipo === 'interno') {
+                if (chkImp) chkImp.checked = true;
+                if (chkFirma) chkFirma.checked = false;
+            } else {
+                if (chkImp) chkImp.checked = false;
+                if (chkFirma) chkFirma.checked = true;
+            }
+        };
+
+        window.autofillInformeTextFromSelection = function(forceOverwrite = false) {
+            const list = getSelectedModalPlanillas();
+            if (list.length === 0) return;
+
+            const clients = Array.from(new Set(list.map(p => (p.client || 'Cliente Particular').trim()).filter(Boolean)));
+            const bName = (list.find(p => p.brocheNombre && p.brocheNombre.trim())?.brocheNombre || '').trim();
+            const firstD = formatDateToAR(list[0]?.date) || '';
+            const lastD = formatDateToAR(list[list.length - 1]?.date) || '';
+            const periodTxt = firstD === lastD ? `el ${firstD}` : `entre el ${firstD} y el ${lastD}`;
+            const areasAll = Array.from(new Set(list.flatMap(p => getAreasLabels(p))));
+            const lastEstadoTec = list[list.length - 1]?.estadoTecnico || '';
+
+            const titEl = document.getElementById('infTituloInput');
+            const cliEl = document.getElementById('infClienteInput');
+            const resEl = document.getElementById('infResumenInput');
+            const recEl = document.getElementById('infRecomendacionesInput');
+
+            if (cliEl && (forceOverwrite || !cliEl.value.trim())) {
+                cliEl.value = clients.join(' / ');
+            }
+            if (titEl && (forceOverwrite || !titEl.value.trim())) {
+                titEl.value = bName
+                    ? `Informe Técnico - ${bName}`
+                    : (list.length > 1
+                        ? `Informe Técnico de Servicios (${list.length} visitas) - ${clients[0] || 'Cliente'}`
+                        : `Informe Técnico de Servicio - ${clients[0] || 'Cliente'}`);
+            }
+            if (resEl && (forceOverwrite || !resEl.value.trim())) {
+                const areasClean = areasAll.map(a => a.replace(/^[^\wÁÉÍÓÚáéíóúÑñ]+\s*/, '')).join(', ');
+                resEl.value = `Se detallan a continuación los trabajos técnicos ejecutados para ${clients.join(' / ')} correspondientes a ${list.length} ${list.length === 1 ? 'visita técnica realizada' : 'visitas técnicas realizadas'} ${periodTxt}${areasClean ? ` en las áreas de ${areasClean}` : ''}.${lastEstadoTec ? ` Estado técnico informado al cierre: ${lastEstadoTec}.` : ''}`;
+            }
+            if (recEl && (forceOverwrite || !recEl.value.trim())) {
+                const obsLines = list
+                    .map(p => {
+                        const o = (p.observations || '').trim();
+                        if (!o || o.toLowerCase() === 'sin observaciones') return '';
+                        return list.length > 1 ? `• ${getPdtCode(p)} (${formatDateToAR(p.date)}): ${o}` : o;
+                    })
+                    .filter(Boolean);
+                recEl.value = obsLines.join('\n');
+            }
+        };
+
+        window.openInformeGeneratorModal = function({ brocheId = '', planillaIds = [], editInforme = null } = {}) {
+            if (!isAdmin()) {
+                showToast('Solo los administradores pueden generar informes.', 'error');
+                return;
+            }
+            loadLocalCaches();
+
+            let selIds = Array.isArray(planillaIds) ? [...planillaIds] : [];
+            let targetBroche = String(brocheId || '').trim();
+            if (targetBroche && selIds.length === 0) {
+                const activeMembers = getBrocheMap(planillas).get(targetBroche) || [];
+                if (activeMembers.length > 0) {
+                    selIds = activeMembers.map(m => m.id);
+                } else {
+                    const logEntry = brochesLog.find(b => b && b.brocheId === targetBroche);
+                    if (logEntry && Array.isArray(logEntry.planillaIds)) {
+                        selIds = logEntry.planillaIds.filter(id => planillas.some(p => p.id === id));
+                    }
+                }
+            } else if (!targetBroche && selIds.length >= 2) {
+                const bIds = Array.from(new Set(selIds.map(id => planillas.find(p => p.id === id)?.brocheId).filter(Boolean)));
+                if (bIds.length === 1 && getBrocheMap(planillas).has(bIds[0])) {
+                    targetBroche = bIds[0];
+                }
+            }
+
+            modalState = {
+                editingId: editInforme ? editInforme.id : '',
+                brocheId: editInforme ? (editInforme.brocheId || '') : targetBroche,
+                selectedIds: editInforme ? [...(editInforme.planillaIds || [])] : selIds
+            };
+
+            const titleEl = document.getElementById('modalInfTitle');
+            const badgeEl = document.getElementById('modalInfCodeBadge');
+            if (titleEl) titleEl.textContent = editInforme ? `✏️ Editar Informe ${editInforme.codigo || editInforme.id}` : '📋 Generar Informe Técnico';
+            if (badgeEl) badgeEl.textContent = editInforme ? (editInforme.codigo || editInforme.id) : `Nuevo: ${getNextInformeCode()}`;
+
+            populateSourceBrocheDropdown(modalState.brocheId);
+            document.getElementById('infSourceSearch').value = '';
+            document.getElementById('infTituloInput').value = editInforme ? (editInforme.titulo || '') : '';
+            document.getElementById('infClienteInput').value = editInforme ? (editInforme.client || '') : '';
+            document.getElementById('infTipoSelect').value = editInforme ? (editInforme.tipo || 'cliente') : 'cliente';
+            document.getElementById('infEstadoSelect').value = editInforme ? (editInforme.estadoInforme || 'Emitido') : 'Emitido';
+            document.getElementById('infChkMateriales').checked = editInforme ? (editInforme.incluirMateriales !== false) : true;
+            document.getElementById('infChkImportes').checked = editInforme ? Boolean(editInforme.incluirImportes) : false;
+            document.getElementById('infChkAnexarPdt').checked = editInforme ? (editInforme.ocultarHojasPdt !== true) : true;
+            document.getElementById('infChkFirma').checked = editInforme ? (editInforme.incluirFirma !== false) : true;
+            document.getElementById('infResumenInput').value = editInforme ? (editInforme.resumenEjecutivo || '') : '';
+            document.getElementById('infRecomendacionesInput').value = editInforme ? (editInforme.recomendaciones || '') : '';
+
+            const candDet = document.getElementById('infCandidatesDetails');
+            if (candDet) candDet.open = modalState.selectedIds.length === 0;
+
+            renderModalSelectedPlanillas();
+            renderModalPlanillaCandidates();
+            if (!editInforme && modalState.selectedIds.length > 0) {
+                autofillInformeTextFromSelection(true);
+            }
+
+            document.getElementById('modalInforme')?.classList.add('open');
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'MODAL_STATE_CHANGED', isOpen: true }, '*');
+            }
+        };
+
+        window.openInformeForBroche = function(brocheId) {
+            openInformeGeneratorModal({ brocheId });
+        };
+
+        window.openInformeForEdit = function(informeId) {
+            const inf = informes.find(i => i && i.id === informeId);
+            if (!inf) return;
+            openInformeGeneratorModal({ editInforme: inf });
+        };
+
+        window.closeInformeModal = function() {
+            document.getElementById('modalInforme')?.classList.remove('open');
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'MODAL_STATE_CHANGED', isOpen: false }, '*');
+            }
+        };
+
+        function buildPlanillaSnapshot(p) {
+            return {
+                id: p.id || '',
+                pdtCode: getPdtCode(p),
+                date: p.date || '',
+                horaEntrada: p.horaEntrada || '',
+                horaSalida: p.horaSalida || '',
+                timeRange: p.timeRange || '',
+                client: p.client || 'Cliente Particular',
+                clientId: p.clientId || '',
+                address: p.address || p.domicilio || '',
+                technicians: getTechsArray(p),
+                areas: getAreasLabels(p),
+                techDetails: p.techDetails || '',
+                spareParts: p.spareParts || '',
+                materialsList: Array.isArray(p.materialsList) ? p.materialsList : [],
+                gastoRepuestos: p.gastoRepuestos || '',
+                gastoRepuestosList: Array.isArray(p.gastoRepuestosList) ? p.gastoRepuestosList : [],
+                observations: p.observations || '',
+                estadoTecnico: p.estadoTecnico || '',
+                manoObra: p.manoObra || '',
+                materiales: p.materiales || '',
+                cargado_por: p.cargado_por || p.completedBy || ''
+            };
+        }
+
+        window.saveInformeModal = async function(afterAction = 'save') {
+            if (!isAdmin()) return;
+            const selected = getSelectedModalPlanillas();
+            const existing = modalState.editingId ? informes.find(i => i && i.id === modalState.editingId) : null;
+
+            if (selected.length === 0 && !(existing && Array.isArray(existing.snapshotPlanillas) && existing.snapshotPlanillas.length > 0)) {
+                showToast('Seleccioná al menos 1 planilla o broche para generar el informe.', 'warning');
+                return;
+            }
+
+            const titulo = (document.getElementById('infTituloInput')?.value || '').trim();
+            if (!titulo) {
+                showToast('Ingresá un título para el informe.', 'warning');
+                document.getElementById('infTituloInput')?.focus();
+                return;
+            }
+
+            const snapshots = selected.length > 0 ? selected.map(buildPlanillaSnapshot) : (existing.snapshotPlanillas || []);
+            const clientsList = Array.from(new Set(snapshots.map(s => (s.client || '').trim()).filter(Boolean)));
+            const addrList = Array.from(new Set(snapshots.map(s => (s.address || '').trim()).filter(a => a && a !== 'Sin especificar')));
+            const firstD = formatDateToAR(snapshots[0]?.date) || '';
+            const lastD = formatDateToAR(snapshots[snapshots.length - 1]?.date) || '';
+            const dateRange = firstD && lastD && firstD !== lastD ? `${firstD} → ${lastD}` : (firstD || '');
+            const totalHours = snapshots.reduce((sum, s) => sum + calculateHours(s), 0);
+
+            const code = existing ? (existing.codigo || existing.id) : getNextInformeCode();
+            const docId = existing ? existing.id : code;
+            const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+            const nowIso = new Date().toISOString();
+
+            const sourceBrocheVal = (document.getElementById('infSourceBroche')?.value || modalState.brocheId || '').trim();
+            const brocheName = sourceBrocheVal
+                ? (selected.find(p => p.brocheId === sourceBrocheVal && p.brocheNombre)?.brocheNombre || existing?.brocheNombre || '')
+                : '';
+
+            const informeDoc = {
+                id: docId,
+                codigo: code,
+                titulo,
+                tipo: document.getElementById('infTipoSelect')?.value || 'cliente',
+                estadoInforme: document.getElementById('infEstadoSelect')?.value || 'Emitido',
+                brocheId: sourceBrocheVal,
+                brocheNombre: brocheName,
+                planillaIds: snapshots.map(s => s.id).filter(Boolean),
+                pdtCodes: snapshots.map(s => s.pdtCode).filter(Boolean),
+                client: (document.getElementById('infClienteInput')?.value || '').trim() || clientsList.join(' / ') || 'Cliente Particular',
+                address: addrList.join(' · ') || 'Sin especificar',
+                dateRange,
+                totalHours: Number(totalHours.toFixed(2)),
+                resumenEjecutivo: (document.getElementById('infResumenInput')?.value || '').trim(),
+                recomendaciones: (document.getElementById('infRecomendacionesInput')?.value || '').trim(),
+                incluirMateriales: Boolean(document.getElementById('infChkMateriales')?.checked),
+                incluirImportes: Boolean(document.getElementById('infChkImportes')?.checked),
+                incluirHojasPdt: Boolean(document.getElementById('infChkAnexarPdt')?.checked),
+                ocultarHojasPdt: !Boolean(document.getElementById('infChkAnexarPdt')?.checked),
+                incluirFirma: Boolean(document.getElementById('infChkFirma')?.checked),
+                snapshotPlanillas: snapshots,
+                creadoPor: existing ? (existing.creadoPor || who) : who,
+                creadoEn: existing ? (existing.creadoEn || nowIso) : nowIso,
+                updatedAt: nowIso
+            };
+
+            const idx = informes.findIndex(i => i && i.id === docId);
+            if (idx > -1) informes[idx] = informeDoc;
+            else informes.unshift(informeDoc);
+            saveInformesLocal();
+
+            try {
+                await db.collection('informes').doc(docId).set(informeDoc, { merge: true });
+            } catch (err) {
+                console.warn('Aviso al guardar informe en Firestore:', err);
+                showToast('Informe guardado localmente (pendiente de sincronizar nube)', 'info');
+            }
+
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'INFORME_UPDATED', informeId: docId }, '*');
+            }
+
+            closeInformeModal();
+            switchInfTab('informes');
+            renderAll();
+            showToast(`📋 Informe ${code} guardado en el registro`, 'success');
+
+            if (afterAction === 'print') {
+                setTimeout(() => printInformeById(docId), 120);
+            } else if (afterAction === 'pdf') {
+                setTimeout(() => exportInformePdfById(docId), 120);
+            }
+        };
+
+        window.updateInformeEstado = async function(informeId, newEstado, selectEl) {
+            if (!isAdmin()) return;
+            const inf = informes.find(i => i && i.id === informeId);
+            if (!inf) return;
+            inf.estadoInforme = newEstado;
+            inf.updatedAt = new Date().toISOString();
+            if (selectEl) selectEl.style.cssText = 'font-size:11.5px;font-weight:700;padding:5px 8px;' + getInformeEstadoStyle(newEstado);
+            saveInformesLocal();
+            renderKpis(getMergedBrochesRegistry());
+            try {
+                await db.collection('informes').doc(informeId).set({ estadoInforme: newEstado, updatedAt: inf.updatedAt }, { merge: true });
+                showToast(`Estado del informe ${inf.codigo || inf.id}: ${newEstado}`, 'success');
+            } catch (e) {
+                console.warn('Error actualizando estado de informe:', e);
+            }
+        };
+
+        window.openDeleteInformeModal = function(id, code) {
+            if (!isAdmin()) return;
+            document.getElementById('delInfTargetId').value = id;
+            document.getElementById('delInfCodeDisplay').textContent = code;
+            document.getElementById('delInfPinInput').value = '';
+            document.getElementById('modalDeleteInforme')?.classList.add('open');
+            document.getElementById('delInfPinInput')?.focus();
+        };
+
+        window.closeDeleteInformeModal = function() {
+            document.getElementById('modalDeleteInforme')?.classList.remove('open');
+        };
+
+        window.confirmDeleteInforme = async function(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const id = document.getElementById('delInfTargetId').value;
+            const pin = (document.getElementById('delInfPinInput').value || '').trim();
+            if (pin !== '123') {
+                alert('❌ Clave de seguridad incorrecta. No se eliminó el informe.');
+                return;
+            }
+            try {
+                await db.collection('informes').doc(id).delete();
+            } catch (err) {
+                console.warn('Error eliminando informe en Firestore:', err);
+            }
+            informes = informes.filter(i => i && i.id !== id);
+            saveInformesLocal();
+            closeDeleteInformeModal();
+            renderAll();
+            showToast('Informe eliminado del registro', 'success');
+        };
+
+        // ==================== IMPRESIÓN Y EXPORTACIÓN PDF DEL INFORME ====================
+        function getInformePrintCss() {
+            return `
+                body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #111; padding: 28px; line-height: 1.5; background: #fff; margin: 0; }
+                .inf-pdf-doc { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #111; line-height: 1.5; background: #fff; width: 100%; box-sizing: border-box; }
+                .inf-pdf-doc * { box-sizing: border-box; }
+                .inf-pdf-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0088cc; padding-bottom: 14px; margin-bottom: 18px; gap: 12px; }
+                .inf-pdf-header.interno { border-bottom-color: #6d28d9; }
+                .inf-pdf-title { font-size: 19px; font-weight: 800; color: #0b192c; letter-spacing: 0.4px; }
+                .inf-pdf-sub { font-size: 13px; font-weight: 700; color: #0088cc; margin-top: 2px; }
+                .inf-pdf-code-box { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex-shrink: 0; }
+                .inf-pdf-code { font-size: 18px; font-weight: 800; color: #0088cc; border: 2px solid #0088cc; padding: 4px 12px; border-radius: 6px; text-align: center; white-space: nowrap; }
+                .inf-pdf-tag { font-size: 11px; font-weight: 700; color: #0b192c; background: #e6f6fd; border: 1px solid #0088cc; padding: 2px 8px; border-radius: 4px; text-align: center; white-space: nowrap; }
+                .inf-pdf-tag.broche { color: #5b21b6; background: #f3e8ff; border-color: #8b5cf6; }
+                .inf-pdf-sec { margin-bottom: 15px; border: 1px solid #cbd5e1; padding: 13px 16px; border-radius: 8px; background: #fafafa; }
+                .inf-pdf-sec-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: #0088cc; border-bottom: 1px solid #dde3ea; padding-bottom: 5px; margin-bottom: 10px; }
+                .inf-pdf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                .inf-pdf-lbl { font-size: 9.5px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+                .inf-pdf-val { font-size: 12.5px; font-weight: 600; color: #111; margin-top: 2px; overflow-wrap: anywhere; }
+                .inf-pdf-visit { padding: 10px 12px; border: 1px solid #d8e2ef; border-left: 3.5px solid #0088cc; border-radius: 6px; background: #fff; margin-bottom: 10px; }
+                .inf-pdf-visit:last-child { margin-bottom: 0; }
+                .inf-pdf-visit-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed #cbd5e1; font-size: 12px; }
+                .inf-pdf-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                .inf-pdf-table th { background: #eef2ff; color: #1e293b; text-transform: uppercase; font-size: 9.5px; font-weight: 800; padding: 6px; border: 1px solid #cbd5e1; text-align: left; }
+                .inf-pdf-table td { padding: 6px; border: 1px solid #cbd5e1; vertical-align: top; color: #111; word-break: break-word; }
+                .inf-pdf-sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 28px; padding-top: 10px; }
+                .inf-pdf-sign-box { border-top: 1.5px solid #475569; padding-top: 6px; text-align: center; font-size: 11px; color: #475569; font-weight: 600; }
+                .inf-page-break { page-break-before: always; break-before: page; margin-top: 28px; padding-top: 22px; border-top: 2px dashed #cbd5e1; }
+                @media print {
+                    body { padding: 0; }
+                    .no-print { display: none !important; }
+                    .inf-pdf-sec { background: #fff; border-color: #aaa; }
+                    .inf-pdf-tag, .inf-pdf-table th, .inf-pdf-visit { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    .inf-page-break { margin-top: 0; padding-top: 0; border-top: none; }
+                }
+            `;
+        }
+
+        function formatTechDetailsBlocksHtml(raw) {
+            if (!raw || !String(raw).trim()) return 'Sin detalles técnicos registrados.';
+            const blocks = String(raw).split('||').map(b => b.trim()).filter(Boolean);
+            return blocks.map((b, idx) => {
+                const lines = b.replace(/^(\[[^\]]+\])\s*-\s*/, '$1 | ').split('|').map(s => s.trim()).filter(Boolean);
+                const inner = lines.map((line, lIdx) => {
+                    let txt = escapeHtml(line);
+                    if (/^(Área:|Area:|\[[^\]]+\])/i.test(line)) {
+                        txt = `<strong style="color:#0b192c;">${escapeHtml(line.replace(/^\[([^\]]+)\]$/, 'Área: $1'))}</strong>`;
+                    } else if (/^Trabajos:/i.test(line)) {
+                        const jobs = line.replace(/^Trabajos:\s*/i, '').trim();
+                        txt = `<strong>Trabajos:</strong> ${escapeHtml(jobs)}`;
+                    }
+                    return `<div style="${lIdx > 0 ? 'margin-top:3px;' : ''}">${txt}</div>`;
+                }).join('');
+                return `<div style="${idx > 0 ? 'margin-top:8px;padding-top:6px;border-top:1px dotted #cbd5e1;' : ''}">${inner}</div>`;
+            }).join('');
+        }
+
+        function resolveInformeSnapshots(inf) {
+            // Priorizar datos actuales en planillas si existen, con fallback al snapshot guardado
+            const byId = new Map(planillas.map(p => [p.id, p]));
+            const baseSnaps = Array.isArray(inf.snapshotPlanillas) ? inf.snapshotPlanillas : [];
+            if (Array.isArray(inf.planillaIds) && inf.planillaIds.length > 0) {
+                const live = inf.planillaIds.map(id => {
+                    const p = byId.get(id);
+                    if (p) return buildPlanillaSnapshot(p);
+                    return baseSnaps.find(s => s.id === id) || null;
+                }).filter(Boolean);
+                if (live.length > 0) return live.sort(compareChronoAsc);
+            }
+            return [...baseSnaps].sort(compareChronoAsc);
+        }
+
+        function buildInformeMainHtml(inf, logoSrc) {
+            const snaps = resolveInformeSnapshots(inf);
+            const isInterno = inf.tipo === 'interno';
+            const accent = isInterno ? '#5b21b6' : '#0088cc';
+            const code = inf.codigo || inf.id;
+            const emittedDate = formatDateTimeAR(inf.creadoEn);
+
+            const allTechs = Array.from(new Set(snaps.flatMap(s => s.technicians || [])));
+            const allAreas = Array.from(new Set(snaps.flatMap(s => s.areas || [])));
+            const basePrice = parseFloat(localStorage.getItem('electrofrio_pdt_base_price')) || 6000;
+            const mult = parseFloat(localStorage.getItem('electrofrio_pdt_multiplier')) || 2.5;
+
+            let totalHours = 0;
+            let totalManHours = 0;
+            let totalPrice = 0;
+
+            const clientObj = clientes.find(c => c.name && inf.client && c.name.toLowerCase() === inf.client.toLowerCase());
+            const phone = clientObj?.phone || '';
+
+            const visitsHtml = snaps.map((s, idx) => {
+                const hrs = calculateHours(s);
+                const nTech = Math.max(1, (s.technicians || []).length);
+                totalHours += hrs;
+                totalManHours += hrs * nTech;
+                totalPrice += basePrice * nTech * hrs * mult;
+                const timeStr = (s.horaEntrada && s.horaSalida) ? `${s.horaEntrada}HS - ${s.horaSalida}HS` : (s.timeRange || '-');
+
+                return `
+                    <div class="inf-pdf-visit" style="border-left-color:${accent};">
+                        <div class="inf-pdf-visit-head">
+                            <div>
+                                <strong style="color:${accent};">Visita #${idx + 1} · ${escapeHtml(s.pdtCode)}</strong>
+                                <span style="color:#475569;"> · ${escapeHtml(formatDateToAR(s.date) || '-')} (${escapeHtml(timeStr)})</span>
+                            </div>
+                            <div style="font-size:11px;color:#475569;font-weight:700;">
+                                Técnicos: ${escapeHtml((s.technicians || []).join(', ') || 'Técnico')}${s.estadoTecnico ? ` · ${escapeHtml(s.estadoTecnico)}` : ''}
+                            </div>
+                        </div>
+                        <div style="font-size:12.5px;color:#111;">${formatTechDetailsBlocksHtml(s.techDetails)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Materiales consolidados
+            const matBlocks = snaps.map(s => {
+                const txt = (s.spareParts && s.spareParts.toLowerCase() !== 'ninguno') ? s.spareParts : (Array.isArray(s.materialsList) ? s.materialsList.join(', ') : '');
+                return txt ? `<div style="margin-bottom:4px;"><strong style="color:${accent};">${escapeHtml(s.pdtCode)} (${escapeHtml(formatDateToAR(s.date))}):</strong> ${escapeHtml(txt)}</div>` : '';
+            }).filter(Boolean).join('');
+
+            const gastoBlocks = snaps.map(s => {
+                const txt = (s.gastoRepuestos && s.gastoRepuestos.toLowerCase() !== 'ninguno') ? s.gastoRepuestos : (Array.isArray(s.gastoRepuestosList) ? s.gastoRepuestosList.join(', ') : '');
+                return txt ? `<div style="margin-bottom:4px;"><strong style="color:${accent};">${escapeHtml(s.pdtCode)} (${escapeHtml(formatDateToAR(s.date))}):</strong> ${escapeHtml(txt)}</div>` : '';
+            }).filter(Boolean).join('');
+
+            const materialesSecHtml = inf.incluirMateriales ? `
+                <div class="inf-pdf-sec">
+                    <div class="inf-pdf-sec-title" style="color:${accent};">Materiales y Repuestos Utilizados</div>
+                    <div class="inf-pdf-val" style="font-weight:normal;">${matBlocks || '<span style="color:#64748b;">Sin materiales registrados.</span>'}</div>
+                    ${gastoBlocks ? `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;"><div class="inf-pdf-lbl" style="margin-bottom:4px;">Repuestos / Gastos Externos (Otro local)</div><div class="inf-pdf-val" style="font-weight:normal;">${gastoBlocks}</div></div>` : ''}
+                </div>` : '';
+
+            const hrsFmt = totalHours % 1 === 0 ? totalHours.toFixed(0) : totalHours.toFixed(1);
+            const manHrsFmt = totalManHours % 1 === 0 ? totalManHours.toFixed(0) : totalManHours.toFixed(1);
+
+            const importesSecHtml = inf.incluirImportes ? `
+                <div class="inf-pdf-sec">
+                    <div class="inf-pdf-sec-title" style="color:${accent};">Detalle Administrativo y Comprobantes por Visita</div>
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">
+                        <span><strong>Total Visitas:</strong> ${snaps.length} PDT</span>
+                        <span><strong>Horas Totales:</strong> ${hrsFmt} hs (${manHrsFmt} hs-técnico)</span>
+                        <span><strong>Ref. Sugerida Acumulada:</strong> $${Math.round(totalPrice).toLocaleString('es-AR')} ARS</span>
+                    </div>
+                    <table class="inf-pdf-table">
+                        <thead>
+                            <tr>
+                                <th>PDT</th>
+                                <th>Fecha</th>
+                                <th>Hs</th>
+                                <th>Técnicos</th>
+                                <th>Mano de Obra</th>
+                                <th>Materiales</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${snaps.map(s => {
+                                const h = calculateHours(s);
+                                return `<tr>
+                                    <td style="font-weight:700;color:${accent};white-space:nowrap;">${escapeHtml(s.pdtCode)}</td>
+                                    <td style="white-space:nowrap;">${escapeHtml(formatDateToAR(s.date) || '-')}</td>
+                                    <td style="white-space:nowrap;font-weight:700;">${h % 1 === 0 ? h.toFixed(0) : h.toFixed(1)} hs</td>
+                                    <td>${escapeHtml((s.technicians || []).join(', ') || '-')}</td>
+                                    <td style="font-weight:700;color:#b91c1c;">${escapeHtml((s.manoObra || '').trim() || '-')}</td>
+                                    <td style="font-weight:700;color:#b91c1c;">${escapeHtml((s.materiales || '').trim() || '-')}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>` : '';
+
+            const firmaSecHtml = inf.incluirFirma ? `
+                <div class="inf-pdf-sign-grid">
+                    <div class="inf-pdf-sign-box">Responsable Técnico · ElectroFrío</div>
+                    <div class="inf-pdf-sign-box">Conformidad del Cliente · Firma y Aclaración</div>
+                </div>` : '';
+
+            return `
+                <div class="inf-pdf-doc">
+                    <div class="inf-pdf-header ${isInterno ? 'interno' : ''}">
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <img src="${logoSrc}" alt="ElectroFrío Logo" style="height:54px;max-width:175px;object-fit:contain;">
+                            <div>
+                                <div class="inf-pdf-title">${isInterno ? 'INFORME TÉCNICO ADMINISTRATIVO' : 'INFORME TÉCNICO DE SERVICIO'}</div>
+                                <div class="inf-pdf-sub" style="color:${accent};">${escapeHtml(inf.titulo || '')}</div>
+                            </div>
+                        </div>
+                        <div class="inf-pdf-code-box">
+                            <div class="inf-pdf-code" style="color:${accent};border-color:${accent};">${escapeHtml(code)}</div>
+                            <div class="inf-pdf-tag">${escapeHtml(emittedDate)}</div>
+                            ${inf.brocheId ? `<div class="inf-pdf-tag broche">📎 ${escapeHtml(inf.brocheId)} · ${snaps.length} PDT</div>` : `<div class="inf-pdf-tag">${snaps.length} ${snaps.length === 1 ? 'PDT' : 'PDT'}</div>`}
+                        </div>
+                    </div>
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title" style="color:${accent};">Información General</div>
+                        <div class="inf-pdf-grid">
+                            <div><div class="inf-pdf-lbl">Cliente / Razón Social</div><div class="inf-pdf-val">${escapeHtml(inf.client || 'Cliente Particular')}</div></div>
+                            <div><div class="inf-pdf-lbl">Período del Servicio</div><div class="inf-pdf-val">${escapeHtml(inf.dateRange || '-')}</div></div>
+                            <div><div class="inf-pdf-lbl">Domicilio(s)</div><div class="inf-pdf-val">${escapeHtml(inf.address || 'Sin especificar')}</div></div>
+                            <div><div class="inf-pdf-lbl">Teléfono de Contacto</div><div class="inf-pdf-val">${escapeHtml(phone || 'No registrado')}</div></div>
+                            <div><div class="inf-pdf-lbl">Áreas Intervenidas</div><div class="inf-pdf-val">${escapeHtml(allAreas.join(' · ') || '-')}</div></div>
+                            <div><div class="inf-pdf-lbl">Técnicos Intervinientes</div><div class="inf-pdf-val">${escapeHtml(allTechs.join(', ') || '-')}</div></div>
+                        </div>
+                    </div>
+
+                    ${inf.resumenEjecutivo ? `
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title" style="color:${accent};">Resumen Ejecutivo y Diagnóstico</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;white-space:pre-wrap;">${escapeHtml(inf.resumenEjecutivo)}</div>
+                    </div>` : ''}
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title" style="color:${accent};">Detalle Cronológico de Visitas y Trabajos Realizados</div>
+                        ${visitsHtml || '<div style="color:#64748b;">Sin visitas registradas.</div>'}
+                    </div>
+
+                    ${materialesSecHtml}
+                    ${importesSecHtml}
+
+                    ${inf.recomendaciones ? `
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title" style="color:${accent};">Observaciones y Recomendaciones Técnicas</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;white-space:pre-wrap;">${escapeHtml(inf.recomendaciones)}</div>
+                    </div>` : ''}
+
+                    ${firmaSecHtml}
+                </div>
+            `;
+        }
+
+        function getISOWeekNumberFromDateStr(dStr) {
+            const iso = normalizeDateToISO(dStr);
+            if (!iso) return null;
+            const [y, m, d] = iso.split('-').map(Number);
+            if (!y || !m || !d) return null;
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            const dayNum = dt.getUTCDay() || 7;
+            dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+            return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function resolveEstadoTecnicoPrintStyle(raw) {
+            const norm = String(raw || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            if (!norm) return null;
+            if (norm.includes('LISTO') || norm.includes('COBRAR')) {
+                return { icon: '✅', fullLabel: 'LISTO PARA COBRAR', color: '#047857', bg: '#ecfdf5', bd: '#10b981' };
+            }
+            if (norm.includes('PENDIENTE') || norm.includes('CONTINUA')) {
+                return { icon: '⏳', fullLabel: 'PENDIENTE / CONTINÚA', color: '#b45309', bg: '#fffbeb', bd: '#f59e0b' };
+            }
+            if (norm.includes('OBRA')) {
+                return { icon: '🏗️', fullLabel: 'EN OBRA (PROYECTO ACTIVO DE MÚLTIPLES VISITAS)', color: '#0369a1', bg: '#f0f9ff', bd: '#0284c7' };
+            }
+            if (norm.includes('PRESUPUEST')) {
+                return { icon: '📄', fullLabel: 'PARA PRESUPUESTAR', color: '#c2410c', bg: '#fff7ed', bd: '#ea580c' };
+            }
+            return { icon: '🏷️', fullLabel: norm, color: '#0b192c', bg: '#f1f5f9', bd: '#64748b' };
+        }
+
+        function formatFullPdtTechDetailsHtml(raw) {
+            if (!raw || !String(raw).trim()) return 'Sin detalles técnicos registrados.';
+            const blocks = String(raw).split('||').map(b => b.trim()).filter(Boolean);
+            if (blocks.length === 0) return 'Sin detalles técnicos registrados.';
+            return blocks.map((b, idx) => {
+                const normalizedBlock = b.replace(/^(\[[^\]]+\])\s*-\s*/, '$1 | ');
+                const lines = normalizedBlock.split('|').map(s => s.trim()).filter(Boolean);
+                const blockContent = lines.map((line, lIdx) => {
+                    let lineHtml = escapeHtml(line);
+                    if (/^(Área:|Area:|\[[^\]]+\])/i.test(line)) {
+                        const cleanArea = line.replace(/^\[([^\]]+)\]$/, 'Área: $1');
+                        lineHtml = `<strong style="color: #0b192c; font-size: 13.5px;">${escapeHtml(cleanArea)}</strong>`;
+                    } else if (/^(Trabajos:)/i.test(line)) {
+                        let trabajosText = line.replace(/^(Trabajos:)\s*/i, '').trim();
+                        trabajosText = trabajosText
+                            .replace(/([(\[](?:Zona|Ubicación|Ubicacion|Sector):\s*[^)\]]+[)\]])\s*[,;.]?\s*(?=[^\s])/gi, '$1\n')
+                            .replace(/\)\s*,\s*/g, ')\n')
+                            .split(/\n/)
+                            .flatMap(part => {
+                                if (!/[(\[](?:Zona|Ubicación|Ubicacion|Sector):/i.test(part) && part.includes(',')) {
+                                    return part.split(',').map(s => s.trim()).filter(Boolean);
+                                }
+                                return [part.trim()];
+                            })
+                            .filter(Boolean)
+                            .join('\n');
+                        lineHtml = `<strong style="color: #0b192c; font-size: 13px; display: block; margin-bottom: 2px;">Trabajos:</strong>${escapeHtml(trabajosText)}`;
+                    } else {
+                        let formattedLine = line
+                            .split(/\s*;\s*(?=Eq #\d+:)/i)
+                            .map(s => s.trim())
+                            .join('\n');
+                        formattedLine = formattedLine.replace(/([(\[](?:Zona|Ubicación|Ubicacion|Sector):\s*[^)\]]+[)\]])\s*[,;.]?\s*(?=[^\s])/gi, '$1\n');
+                        lineHtml = escapeHtml(formattedLine);
+                    }
+                    return `<div style="${lIdx > 0 ? 'margin-top: 6px;' : ''} line-height: 1.5; white-space: pre-wrap;">${lineHtml}</div>`;
+                }).join('');
+                return `<div style="${idx > 0 ? 'margin-top: 14px; padding-top: 12px; border-top: 1.5px dashed #bbb;' : ''}">${blockContent}</div>`;
+            }).join('');
+        }
+
+        function formatPipeLinesHtml(raw, fallback) {
+            const clean = String(raw || '').trim();
+            if (!clean) return fallback;
+            const parts = clean.split('|').map(s => s.trim()).filter(Boolean);
+            if (parts.length === 0) return fallback;
+            return parts.map((item, idx) =>
+                `<div style="${idx > 0 ? 'margin-top: 4px;' : ''} line-height: 1.5; white-space: pre-wrap;">${escapeHtml(item)}</div>`
+            ).join('');
+        }
+
+        function buildAnexoPdtSheetHtml(s, idx, total, inf, logoSrc) {
+            const clientObj = clientes.find(c =>
+                (s.clientId && c.id === s.clientId) ||
+                (c.name && s.client && c.name.toLowerCase() === s.client.toLowerCase())
+            );
+            const clientName = clientObj ? clientObj.name : (s.client || inf.client || 'Cliente Particular');
+            const clientAddress = s.address || (clientObj ? clientObj.address : '') || 'Sin especificar';
+            const clientPhone = clientObj && clientObj.phone ? clientObj.phone : 'No registrado';
+
+            const timeStr = (s.horaEntrada && s.horaSalida)
+                ? `${s.horaEntrada}HS - ${s.horaSalida}HS`
+                : (s.timeRange || '08:00HS - 17:00HS');
+            const techsArr = Array.isArray(s.technicians) && s.technicians.length > 0 ? s.technicians : [];
+            const numCollabs = Math.max(1, techsArr.length);
+            const techsDisplay = techsArr.length > 0 ? techsArr.join(', ') : 'Técnico';
+            const weekNo = getISOWeekNumberFromDateStr(s.date);
+            const weekBadgeHtml = weekNo ? `<div class="inf-pdf-tag">Semana ${weekNo}</div>` : '';
+            const visitaTag = `${inf.brocheId ? '📎 ' + inf.brocheId : '📋 ' + (inf.codigo || inf.id)} · Visita ${idx + 1} de ${total}`;
+
+            const basePrice = parseFloat(localStorage.getItem('electrofrio_pdt_base_price')) || 6000;
+            const mult = parseFloat(localStorage.getItem('electrofrio_pdt_multiplier')) || 2.5;
+            const hrs = calculateHours(s) || 0;
+            const hrsFmt = hrs % 1 === 0 ? hrs.toFixed(0) : hrs.toFixed(1);
+            const calcPrice = Math.round(basePrice * numCollabs * hrs * mult).toLocaleString('es-AR');
+
+            const comprobanteHtml = inf.incluirImportes ? `
+                <div style="margin-bottom: 16px; padding: 12px 16px; border: 1.5px dashed #555; border-radius: 6px; background: #fafafa; font-size: 11px; font-weight: 700; color: #111; text-transform: uppercase;">
+                    <div style="margin-bottom: 10px; display: flex; align-items: baseline; gap: 6px;">
+                        <span style="white-space: nowrap;">MANO DE OBRA REALIZADA - COMPROBANTE:</span>
+                        <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${s.manoObra ? escapeHtml(s.manoObra) : '&nbsp;'}</span>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 6px;">
+                        <span style="white-space: nowrap;">MATERIALES UTILIZADOS - COMPROBANTE:</span>
+                        <span style="flex: 1; border-bottom: 1px dotted #333; min-height: 14px; padding-left: 8px; font-size: 13px; font-weight: 800; color: #d32f2f; letter-spacing: 0.5px; display: inline-block;">${s.materiales ? escapeHtml(s.materiales) : '&nbsp;'}</span>
+                    </div>
+                    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dotted #bbb; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 400; color: #666; text-transform: none;">
+                        <span style="font-style: italic;">Precio de referencia sugerido: ${basePrice.toLocaleString('es-AR')} × ${numCollabs} ${numCollabs === 1 ? 'colaborador' : 'colaboradores'} × ${hrsFmt}hs × ${mult}</span>
+                        <span style="font-weight: 600; color: #555; font-size: 11px; white-space: nowrap; margin-left: 12px;">$${calcPrice} ARS</span>
+                    </div>
+                </div>
+            ` : '';
+
+            const spareRaw = (s.spareParts && s.spareParts.trim())
+                ? s.spareParts.trim()
+                : (Array.isArray(s.materialsList) && s.materialsList.length > 0 ? s.materialsList.join(', ') : '');
+            const gastoRaw = (s.gastoRepuestos && s.gastoRepuestos.trim())
+                ? s.gastoRepuestos.trim()
+                : (Array.isArray(s.gastoRepuestosList) && s.gastoRepuestosList.length > 0 ? s.gastoRepuestosList.join(', ') : '');
+            const tecInfo = resolveEstadoTecnicoPrintStyle(s.estadoTecnico);
+
+            return `
+                <div class="inf-pdf-doc">
+                    <div class="inf-pdf-header">
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <img src="${logoSrc}" alt="ElectroFrío Logo" style="height:54px;max-width:175px;object-fit:contain;">
+                            <div>
+                                <div class="inf-pdf-title">PLANILLA DE TRABAJO TÉCNICO</div>
+                                <div class="inf-pdf-sub">Adjunta al Informe ${escapeHtml(inf.codigo || inf.id)}${inf.brocheId ? ' · 📎 ' + escapeHtml(inf.brocheId) : ''}</div>
+                            </div>
+                        </div>
+                        <div class="inf-pdf-code-box">
+                            <div class="inf-pdf-code">${escapeHtml(s.pdtCode)}</div>
+                            ${weekBadgeHtml}
+                            <div class="inf-pdf-tag broche">${escapeHtml(visitaTag)}</div>
+                        </div>
+                    </div>
+
+                    ${comprobanteHtml}
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title">Información General del Servicio - ${escapeHtml(s.cargado_por || '-')}</div>
+                        <div class="inf-pdf-grid">
+                            <div><div class="inf-pdf-lbl">Fecha de Registro</div><div class="inf-pdf-val">${escapeHtml(formatDateToAR(s.date) || '-')}</div></div>
+                            <div><div class="inf-pdf-lbl">Rango Horario de Trabajo</div><div class="inf-pdf-val">${escapeHtml(timeStr)}</div></div>
+                            <div><div class="inf-pdf-lbl">Cliente / Razón Social</div><div class="inf-pdf-val">${escapeHtml(clientName)}</div></div>
+                            <div><div class="inf-pdf-lbl">Domicilio del Servicio</div><div class="inf-pdf-val">${escapeHtml(clientAddress)}</div></div>
+                            <div><div class="inf-pdf-lbl">Teléfono de Contacto</div><div class="inf-pdf-val">${escapeHtml(clientPhone)}</div></div>
+                            <div><div class="inf-pdf-lbl">Técnicos / Colaboradores Intervinientes</div><div class="inf-pdf-val">${escapeHtml(techsDisplay)} (${numCollabs})</div></div>
+                        </div>
+                    </div>
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title">Detalles Técnicos y Trabajos Realizados</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;font-size:13px;">${formatFullPdtTechDetailsHtml(s.techDetails)}</div>
+                    </div>
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title">Repuestos y Materiales Utilizados (ElectroFrío)</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;font-size:13px;">${formatPipeLinesHtml(spareRaw, 'Ninguno')}</div>
+                    </div>
+
+                    <div class="inf-pdf-sec">
+                        <div class="inf-pdf-sec-title">Gasto de Repuestos y Materiales Utilizados</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;font-size:13px;">${formatPipeLinesHtml(gastoRaw, 'Ninguno')}</div>
+                    </div>
+
+                    <div class="inf-pdf-sec" style="${tecInfo ? '' : 'margin-bottom:0;'}">
+                        <div class="inf-pdf-sec-title">Observaciones y Recomendaciones</div>
+                        <div class="inf-pdf-val" style="font-weight:normal;font-size:13px;">${formatPipeLinesHtml(s.observations, 'Sin observaciones adicionales.')}</div>
+                    </div>
+
+                    ${tecInfo ? `
+                    <div class="inf-pdf-sec" style="margin-bottom:0;background:${tecInfo.bg};border-color:${tecInfo.bd};border-left:4px solid ${tecInfo.bd};-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+                        <div class="inf-pdf-sec-title" style="color:${tecInfo.color};border-bottom-color:${tecInfo.bd};">Estado Técnico del Trabajo</div>
+                        <div class="inf-pdf-val" style="color:${tecInfo.color};font-size:14px;font-weight:800;letter-spacing:0.2px;">${tecInfo.icon} ${escapeHtml(tecInfo.fullLabel)}</div>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        window.printInformeById = function(informeId) {
+            if (!isAdmin()) return;
+            const inf = informes.find(i => i && i.id === informeId);
+            if (!inf) return;
+
+            const logoUrl = new URL('../assets/logo.png', window.location.href).href;
+            const mainHtml = buildInformeMainHtml(inf, logoUrl);
+            const snaps = resolveInformeSnapshots(inf);
+            const includeSheets = inf.ocultarHojasPdt !== true;
+            const anexosHtml = includeSheets
+                ? snaps.map((s, i) => `<div class="inf-page-break">${buildAnexoPdtSheetHtml(s, i, snaps.length, inf, logoUrl)}</div>`).join('')
+                : '';
+
+            const w = window.open('', '_blank', 'width=960,height=860');
+            if (!w) {
+                showToast('Habilitá las ventanas emergentes para imprimir el informe.', 'warning');
+                return;
+            }
+            const bannerDetail = includeSheets && snaps.length > 0
+                ? ` · Informe + ${snaps.length} ${snaps.length === 1 ? 'Planilla de Trabajo completa' : 'Planillas de Trabajo completas'}`
+                : '';
+            w.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Informe ${escapeHtml(inf.codigo || inf.id)} - ${escapeHtml(inf.client || '')}</title>
+                    <style>${getInformePrintCss()}</style>
+                </head>
+                <body>
+                    <div class="no-print" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#e6f6fd;border:1px solid #38bdf8;border-radius:8px;">
+                        <span style="font-weight:700;color:#0b192c;font-size:14px;">📋 ${escapeHtml(inf.codigo || inf.id)} · ${escapeHtml(inf.titulo || '')}${bannerDetail}</span>
+                        <button onclick="window.print()" style="padding:10px 20px;background:#0088cc;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:14px;">🖨️ Imprimir / Guardar en PDF</button>
+                    </div>
+                    ${mainHtml}
+                    ${anexosHtml}
+                </body>
+                </html>
+            `);
+            w.document.close();
+        };
+
+        let cachedLogoDataUrl = null;
+        async function getLogoDataUrl() {
+            if (cachedLogoDataUrl) return cachedLogoDataUrl;
+            const logoUrl = new URL('../assets/logo.png', window.location.href).href;
+            try {
+                const res = await fetch(logoUrl);
+                if (!res.ok) return logoUrl;
+                const blob = await res.blob();
+                cachedLogoDataUrl = await new Promise(resolve => {
+                    const r = new FileReader();
+                    r.onloadend = () => resolve(r.result || logoUrl);
+                    r.onerror = () => resolve(logoUrl);
+                    r.readAsDataURL(blob);
+                });
+                return cachedLogoDataUrl;
+            } catch (e) {
+                return logoUrl;
+            }
+        }
+
+        function findSafeBreakY(canvas, startY, targetEndY) {
+            const minY = Math.max(startY + Math.floor((targetEndY - startY) * 0.65), targetEndY - 220);
+            if (targetEndY <= minY) return targetEndY;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return targetEndY;
+            const w = canvas.width;
+            const xStart = Math.floor(w * 0.04);
+            const xEnd = Math.ceil(w * 0.96);
+            const scanH = targetEndY - minY;
+            const data = ctx.getImageData(0, minY, w, scanH).data;
+            let blank = 0;
+            for (let y = scanH - 1; y >= 0; y--) {
+                const row = y * w * 4;
+                let isBlank = true;
+                for (let x = xStart; x < xEnd; x += 2) {
+                    const idx = row + x * 4;
+                    if (data[idx] < 244 || data[idx + 1] < 244 || data[idx + 2] < 244) { isBlank = false; break; }
+                }
+                if (isBlank) {
+                    blank++;
+                    if (blank >= 4) return minY + y + 2;
+                } else blank = 0;
+            }
+            return targetEndY;
+        }
+
+        window.exportInformePdfById = async function(informeId) {
+            if (!isAdmin() || isExportingPdf) return;
+            const inf = informes.find(i => i && i.id === informeId);
+            if (!inf) return;
+
+            const JsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+            if (typeof JsPDFCtor !== 'function' || typeof window.html2canvas !== 'function') {
+                showToast('Sin librería PDF online: abriendo vista de impresión', 'info');
+                printInformeById(informeId);
+                return;
+            }
+
+            isExportingPdf = true;
+            let stage = null;
+            try {
+                showToast(`Generando PDF de ${inf.codigo || inf.id}...`, 'info');
+                const logoSrc = await getLogoDataUrl();
+                stage = document.createElement('div');
+                stage.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;background:#fff;color:#111;z-index:-1;pointer-events:none;';
+                document.body.appendChild(stage);
+
+                const sheets = [buildInformeMainHtml(inf, logoSrc)];
+                if (inf.ocultarHojasPdt !== true) {
+                    const snaps = resolveInformeSnapshots(inf);
+                    snaps.forEach((s, idx) => sheets.push(buildAnexoPdtSheetHtml(s, idx, snaps.length, inf, logoSrc)));
+                }
+
+                const pdf = new JsPDFCtor({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+                const pageW = 210, pageH = 297, marginX = 10, marginY = 10;
+                const printableW = pageW - marginX * 2;
+                const printableH = pageH - marginY * 2;
+                let pageCount = 0;
+
+                for (const html of sheets) {
+                    stage.innerHTML = html;
+                    const imgs = Array.from(stage.querySelectorAll('img'));
+                    await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })));
+                    await new Promise(r => setTimeout(r, 15));
+
+                    const el = stage.firstElementChild || stage;
+                    const canvas = await window.html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: 760 });
+                    const mmPerPx = printableW / canvas.width;
+                    const totalH = canvas.height * mmPerPx;
+
+                    if (totalH <= printableH) {
+                        if (pageCount > 0) pdf.addPage();
+                        pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', marginX, marginY, printableW, totalH, undefined, 'FAST');
+                        pageCount++;
+                    } else if (totalH <= printableH * 1.08) {
+                        const ratio = printableH / totalH;
+                        const drawW = printableW * ratio;
+                        if (pageCount > 0) pdf.addPage();
+                        pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', (pageW - drawW) / 2, marginY, drawW, printableH, undefined, 'FAST');
+                        pageCount++;
+                    } else {
+                        const maxSlice = Math.floor(printableH / mmPerPx);
+                        let y = 0;
+                        while (y < canvas.height) {
+                            let end = Math.min(y + maxSlice, canvas.height);
+                            if (end < canvas.height) end = findSafeBreakY(canvas, y, end);
+                            const sliceH = end - y;
+                            if (sliceH <= 0) break;
+                            const sc = document.createElement('canvas');
+                            sc.width = canvas.width;
+                            sc.height = sliceH;
+                            const sctx = sc.getContext('2d');
+                            sctx.fillStyle = '#ffffff';
+                            sctx.fillRect(0, 0, sc.width, sc.height);
+                            sctx.drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+                            if (pageCount > 0) pdf.addPage();
+                            pdf.addImage(sc.toDataURL('image/jpeg', 0.94), 'JPEG', marginX, marginY, printableW, sliceH * mmPerPx, undefined, 'FAST');
+                            pageCount++;
+                            sc.width = 0; sc.height = 0;
+                            y = end;
+                        }
+                    }
+                    canvas.width = 0; canvas.height = 0;
+                }
+
+                const cleanClient = String(inf.client || 'Cliente').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 26);
+                const fname = `Informe_${String(inf.codigo || inf.id).replace(/[^a-zA-Z0-9_-]/g, '_')}_${cleanClient}_${getLocalISODate()}.pdf`;
+                pdf.save(fname);
+                showToast(`📄 PDF ${inf.codigo || inf.id} descargado (${pageCount} ${pageCount === 1 ? 'pág.' : 'págs.'})`, 'success');
+            } catch (err) {
+                console.error('Error exportando informe PDF:', err);
+                showToast('Error al generar el PDF del informe', 'error');
+            } finally {
+                if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+                isExportingPdf = false;
+            }
+        };
+
+        // EXPORTACIÓN EXCEL DEL REGISTRO COMPLETO (2 HOJAS: INFORMES + PLANILLAS ABROCHADAS)
+        window.exportRegistroExcel = function() {
+            if (!isAdmin()) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Librería Excel no disponible sin conexión.', 'error');
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+
+            const infRows = [...informes]
+                .sort((a, b) => String(b.creadoEn || '').localeCompare(String(a.creadoEn || '')))
+                .map(i => ({
+                    'Código Informe': i.codigo || i.id,
+                    'Fecha Emisión': formatDateTimeAR(i.creadoEn),
+                    'Título': i.titulo || '',
+                    'Cliente': i.client || '',
+                    'Domicilio': i.address || '',
+                    'Período': i.dateRange || '',
+                    'Broche': i.brocheId ? (i.brocheNombre ? `${i.brocheId} - ${i.brocheNombre}` : i.brocheId) : '',
+                    'Planillas PDT': (i.pdtCodes || []).join(', '),
+                    'Horas Totales': i.totalHours || 0,
+                    'Tipo': i.tipo === 'interno' ? 'Interno' : 'Cliente',
+                    'Estado': i.estadoInforme || 'Emitido',
+                    'Creado Por': i.creadoPor || ''
+                }));
+            const wsInf = XLSX.utils.json_to_sheet(infRows.length > 0 ? infRows : [{ Aviso: 'Sin informes registrados' }]);
+            XLSX.utils.book_append_sheet(wb, wsInf, 'Registro Informes');
+
+            const brRows = getMergedBrochesRegistry().map(b => ({
+                'Código Broche': b.brocheId,
+                'Estado Broche': b.activo ? 'Activo' : 'Desabrochado',
+                'Referencia': b.brocheNombre || '',
+                'Cliente': b.client || '',
+                'Domicilio': b.address || '',
+                'Período': b.dateRange || '',
+                'Cantidad PDT': (b.members || []).length || (b.pdtCodes || []).length,
+                'Planillas PDT': (b.pdtCodes || []).join(', '),
+                'Horas Totales': b.totalHours ? Number(b.totalHours.toFixed(1)) : 0,
+                'Estado Administrativo': b.estadoPDT || '',
+                'Informes Vinculados': informes.filter(i => i.brocheId === b.brocheId).map(i => i.codigo || i.id).join(', '),
+                'Creado Por': b.creadoPor || '',
+                'Fecha Registro': formatDateTimeAR(b.creadoEn)
+            }));
+            const wsBr = XLSX.utils.json_to_sheet(brRows.length > 0 ? brRows : [{ Aviso: 'Sin broches registrados' }]);
+            XLSX.utils.book_append_sheet(wb, wsBr, 'Planillas Abrochadas');
+
+            XLSX.writeFile(wb, `Registro_Informes_y_Broches_ElectroFrio_${getLocalISODate()}.xlsx`);
+            showToast('Registro exportado a Excel con éxito', 'success');
+        };
+
+        function consumePendingInformeRequest() {
+            try {
+                const raw = localStorage.getItem('electrofrio_pending_informe');
+                if (!raw) return;
+                localStorage.removeItem('electrofrio_pending_informe');
+                const req = JSON.parse(raw);
+                if (!req) return;
+                if (req.mode === 'registry') {
+                    switchInfTab(req.tab === 'broches' ? 'broches' : 'informes');
+                } else {
+                    openInformeGeneratorModal({
+                        brocheId: req.brocheId || '',
+                        planillaIds: Array.isArray(req.planillaIds) ? req.planillaIds : []
+                    });
+                }
+            } catch (e) {}
+        }
+
+        window.addEventListener('storage', e => {
+            if (e.key === 'electrofrio_theme') applyTheme(e.newValue);
+            if (['electrofrio_worksheets', 'electrofrio_informes', 'electrofrio_broches_log', 'electrofrio_role'].includes(e.key)) {
+                loadLocalCaches();
+                renderAll();
+            }
+        });
+
+        window.addEventListener('message', e => {
+            if (!e.data) return;
+            if (e.data.type === 'OPEN_INFORME_GENERATOR') {
+                try { localStorage.removeItem('electrofrio_pending_informe'); } catch (err) {}
+                loadLocalCaches();
+                renderAll();
+                openInformeGeneratorModal({
+                    brocheId: e.data.brocheId || '',
+                    planillaIds: Array.isArray(e.data.planillaIds) ? e.data.planillaIds : []
+                });
+                return;
+            }
+            if (e.data.type === 'OPEN_INFORMES_REGISTRY') {
+                try { localStorage.removeItem('electrofrio_pending_informe'); } catch (err) {}
+                loadLocalCaches();
+                switchInfTab(e.data.tab === 'broches' ? 'broches' : 'informes');
+                renderAll();
+                return;
+            }
+            if (['PLANILLA_UPDATED', 'PLANILLA_BROCHE_UPDATED', 'PLANILLA_DELETED', 'INFORME_UPDATED', 'ROLE_CHANGED'].includes(e.data.type)) {
+                loadLocalCaches();
+                renderAll();
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeInformeModal();
+                closeDeleteInformeModal();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalCaches();
+            renderAll();
+            setTimeout(consumePendingInformeRequest, 120);
+
+            if (!listenersAttached) {
+                listenersAttached = true;
+                auth.onAuthStateChanged(user => {
+                    if (user) {
+                        attachFirestoreListeners();
+                    } else {
+                        if (unsubPlanillas) { unsubPlanillas(); unsubPlanillas = null; }
+                        if (unsubInformes) { unsubInformes(); unsubInformes = null; }
+                        if (unsubBrochesLog) { unsubBrochesLog(); unsubBrochesLog = null; }
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 </html>

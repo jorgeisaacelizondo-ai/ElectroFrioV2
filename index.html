@@ -698,12 +698,12 @@
 
                 <!-- 7. PLANILLAS DE TRABAJO (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-database" class="page-content hidden">
-                    <iframe data-src="modulos/planillas.html?v=9" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/planillas.html?v=11" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- PANEL ADMINISTRATIVO -->
                 <div id="mod-auditoria" class="page-content hidden">
-                    <iframe data-src="modulos/paneladministrativo.html?v=6" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/paneladministrativo.html?v=7" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- SIMULADOR DE FINANCIACIÓN -->
@@ -775,7 +775,7 @@
 
                 <!-- GENERADOR DE INFORMES (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-informes" class="page-content hidden">
-                    <iframe data-src="modulos/informes.html" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                    <iframe data-src="modulos/informes.html?v=2" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- DIAGNÓSTICO DE EQUIPOS (MÓDULO INDEPENDIENTE) -->
@@ -1323,7 +1323,36 @@
                 const msg = { type: event.data.type, planillaId: event.data.planillaId };
                 if (iframe) {
                     const send = () => iframe.contentWindow && iframe.contentWindow.postMessage(msg, '*');
-                    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') send();
+                    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete' && iframe.getAttribute('src')) send();
+                    else iframe.addEventListener('load', send, { once: true });
+                }
+            }
+
+            // Imprimir o exportar PDF de un Broche completo desde Panel Administrativo
+            if ((event.data.type === 'PRINT_BROCHE_BY_ID' || event.data.type === 'EXPORT_BROCHE_PDF_BY_ID') && event.data.brocheId) {
+                switchTab('database');
+                const iframe = document.querySelector('#mod-database iframe');
+                const msg = { type: event.data.type, brocheId: event.data.brocheId };
+                if (iframe) {
+                    const send = () => iframe.contentWindow && iframe.contentWindow.postMessage(msg, '*');
+                    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete' && iframe.getAttribute('src')) send();
+                    else iframe.addEventListener('load', send, { once: true });
+                }
+            }
+
+            // Abrir Generador o Registro de Informes y Broches (solo Admin)
+            if (event.data.type === 'OPEN_INFORME_GENERATOR' || event.data.type === 'OPEN_INFORMES_REGISTRY') {
+                switchTab('informes');
+                const iframe = document.querySelector('#mod-informes iframe');
+                const msg = {
+                    type: event.data.type,
+                    brocheId: event.data.brocheId || '',
+                    planillaIds: Array.isArray(event.data.planillaIds) ? event.data.planillaIds : [],
+                    tab: event.data.tab || 'informes'
+                };
+                if (iframe) {
+                    const send = () => iframe.contentWindow && iframe.contentWindow.postMessage(msg, '*');
+                    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete' && iframe.getAttribute('src')) send();
                     else iframe.addEventListener('load', send, { once: true });
                 }
             }
@@ -1367,7 +1396,9 @@
                 'CLIENT_DELETED',
                 'ORDER_COMPLETED',
                 'PLANILLA_UPDATED',
+                'PLANILLA_BROCHE_UPDATED',
                 'PLANILLA_DELETED',
+                'INFORME_UPDATED',
                 'EQUIPO_UPDATED',
                 'EQUIPO_DELETED'
             ];

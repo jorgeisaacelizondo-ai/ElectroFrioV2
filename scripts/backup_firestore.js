@@ -22,6 +22,8 @@ const COLLECTIONS = [
     'ordenesTrabajo',
     'planillas',
     'planillasDigitales',
+    'informes',
+    'broches_registro',
     'presupuestos',
     'materiales',
     'mano_obra',

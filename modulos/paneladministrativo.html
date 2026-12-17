@@ -519,6 +519,268 @@
             text-align: left;
         }
         .pa-hist-trigger:hover { color: var(--color-blue, #00bfff); text-decoration: underline; }
+
+        /* Estilos de Tarjetas Agrupadas de Broche */
+        .pa-item-broche {
+            border-color: rgba(139, 92, 246, 0.45);
+            border-left: 3.5px solid #8b5cf6;
+            background: color-mix(in srgb, #7c3aed 7%, var(--bg-input, #0a111c));
+        }
+        body.light-mode .pa-item-broche {
+            background: rgba(124, 58, 237, 0.045);
+            border-color: rgba(124, 58, 237, 0.35);
+            border-left-color: #7c3aed;
+        }
+        .pa-broche-head-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pa-broche-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #c4b5fd;
+            background: rgba(124, 58, 237, 0.22);
+            border: 1px solid rgba(139, 92, 246, 0.55);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+        .pa-broche-pill:hover {
+            background: rgba(124, 58, 237, 0.34);
+        }
+        body.light-mode .pa-broche-pill {
+            color: #5b21b6;
+            background: rgba(124, 58, 237, 0.13);
+            border-color: rgba(109, 40, 217, 0.42);
+        }
+        .pa-broche-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #a78bfa;
+            margin-top: 2px;
+        }
+        body.light-mode .pa-broche-name {
+            color: #6d28d9;
+        }
+        .pa-broche-hours {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(148, 163, 184, 0.15);
+            color: var(--text-secondary, #cbd5e1);
+            white-space: nowrap;
+        }
+        body.light-mode .pa-broche-hours {
+            color: #334155;
+            background: rgba(15, 23, 42, 0.08);
+        }
+        .pa-icon-btn.pa-broche-btn {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: rgba(139, 92, 246, 0.5);
+            color: #ddd6fe;
+        }
+        .pa-icon-btn.pa-broche-btn:hover {
+            background: rgba(124, 58, 237, 0.35);
+        }
+        body.light-mode .pa-icon-btn.pa-broche-btn {
+            color: #5b21b6;
+            background: rgba(124, 58, 237, 0.12);
+        }
+        .pa-broche-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 2px;
+            padding: 4px 7px;
+            border-radius: 6px;
+            border: 1px dashed rgba(139, 92, 246, 0.4);
+            background: rgba(124, 58, 237, 0.08);
+            color: #c4b5fd;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+        body.light-mode .pa-broche-toggle {
+            color: #5b21b6;
+            background: rgba(124, 58, 237, 0.07);
+        }
+        .pa-broche-members {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 4px;
+            padding-top: 4px;
+        }
+        .pa-broche-member-row {
+            padding: 6px 7px;
+            border-radius: 7px;
+            background: rgba(10, 17, 28, 0.5);
+            border: 1px solid rgba(30, 54, 86, 0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        body.light-mode .pa-broche-member-row {
+            background: #ffffff;
+            border-color: rgba(148, 163, 184, 0.45);
+        }
+        .pa-broche-member-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .pa-broche-member-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+        .pa-broche-mini-print {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pa-broche-modal-sec {
+            margin-bottom: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(10, 17, 28, 0.4);
+            border: 1px solid var(--border-color, #1e3656);
+        }
+        body.light-mode .pa-broche-modal-sec {
+            background: var(--bg-input, #eef2f6);
+        }
+        .pa-broche-modal-sec-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--color-blue, #00bfff);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .pa-broche-modal-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 10px;
+        }
+        .pa-broche-modal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            max-height: 215px;
+            overflow-y: auto;
+            padding-right: 3px;
+        }
+        .pa-broche-modal-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+        }
+        .pa-btn-broches {
+            border-color: rgba(139, 92, 246, 0.55) !important;
+            background: rgba(124, 58, 237, 0.16) !important;
+            color: #c4b5fd !important;
+            font-weight: 700 !important;
+        }
+        .pa-btn-broches:hover {
+            background: rgba(124, 58, 237, 0.28) !important;
+        }
+        body.light-mode .pa-btn-broches {
+            border-color: rgba(109, 40, 217, 0.45) !important;
+            background: rgba(124, 58, 237, 0.11) !important;
+            color: #5b21b6 !important;
+        }
+        body.light-mode .pa-btn-broches:hover {
+            background: rgba(124, 58, 237, 0.20) !important;
+        }
+        .pa-btn-informes {
+            border-color: rgba(56, 189, 248, 0.55) !important;
+            background: rgba(2, 132, 199, 0.18) !important;
+            color: #7dd3fc !important;
+            font-weight: 700 !important;
+        }
+        .pa-btn-informes:hover {
+            background: rgba(2, 132, 199, 0.30) !important;
+        }
+        body.light-mode .pa-btn-informes {
+            border-color: rgba(2, 132, 199, 0.45) !important;
+            background: rgba(2, 132, 199, 0.11) !important;
+            color: #0369a1 !important;
+        }
+        body.light-mode .pa-btn-informes:hover {
+            background: rgba(2, 132, 199, 0.20) !important;
+        }
+        .pa-broche-modal-item.member {
+            border-left: 3px solid #8b5cf6;
+        }
+        .pa-broche-modal-btn {
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary);
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .pa-broche-modal-btn.primary {
+            background: linear-gradient(135deg, #6d28d9, #4f46e5);
+            border-color: rgba(167, 139, 250, 0.5);
+            color: #ffffff;
+        }
+        .pa-broche-modal-btn.danger {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #f87171;
+        }
+        body.light-mode .pa-broche-modal-btn.danger { color: #b91c1c; }
+        .pa-broche-modal-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .pa-broche-modal-foot {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color, #1e3656);
+        }
+        @media (max-width: 640px) {
+            .pa-broche-modal-grid { grid-template-columns: 1fr; }
+        }
         .pa-modal {
             position: fixed;
             inset: 0;
@@ -704,7 +966,14 @@
                     <option value="en_obra">🏗️ En obra</option>
                     <option value="para_presupuestar">📄 Para presupuestar</option>
                 </select>
-                <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, área, domicilio o técnico...">
+                <select id="filterBroche" class="pa-select" title="Filtrar por broches">
+                    <option value="">Todos (broches)</option>
+                    <option value="__broched__">📎 Solo broches</option>
+                    <option value="__unbroched__">📄 Sin abrochar</option>
+                </select>
+                <input type="text" id="searchInput" class="pa-input" placeholder="Buscar por cliente, PDT, broche, área, domicilio o técnico...">
+                <button type="button" class="pa-btn-clear pa-btn-broches" id="btnManageBroches" onclick="openBrocheModal()" title="Ver, armar o gestionar broches de planillas">📎 Broches</button>
+                <button type="button" class="pa-btn-clear pa-btn-informes" id="btnOpenInformes" onclick="openInformesRegistry('informes')" title="Abrir Generador y Registro de Informes y Broches">📊 Informes</button>
                 <button type="button" class="pa-btn-clear" id="btnClearFilters">↺ Limpiar</button>
             </div>
         </div>
@@ -735,6 +1004,78 @@
                 <button type="button" class="pa-modal-close" onclick="closeWeeksModal()">&times;</button>
             </div>
             <div id="weeksModalBody"></div>
+        </div>
+    </div>
+
+    <div id="brocheModal" class="pa-modal" onclick="if (event.target === this) closeBrocheModal()">
+        <div class="pa-modal-box pa-modal-box-wide">
+            <div class="pa-modal-head">
+                <div>
+                    <h3 class="pa-card-title" id="paBrocheModalTitle">📎 Broches de Planillas</h3>
+                    <div class="pa-subtitle" id="paBrocheModalSub">Uní varias visitas/PDT en 1 sola tarjeta. Cada PDT mantiene su Mano de Obra y Materiales por separado.</div>
+                </div>
+                <button type="button" class="pa-modal-close" onclick="closeBrocheModal()">&times;</button>
+            </div>
+
+            <div id="paBrocheExistingSec" class="pa-broche-modal-sec" style="display:none;">
+                <div class="pa-broche-modal-sec-title">
+                    <span>📚 Broches Activos</span>
+                    <div style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="pa-broche-modal-btn" onclick="openInformesRegistry('broches')">📊 Ver Registro</button>
+                        <button type="button" class="pa-broche-modal-btn primary" onclick="startNewBrocheInModal()">+ Armar nuevo broche</button>
+                    </div>
+                </div>
+                <div id="paBrocheExistingList" class="pa-broche-modal-list"></div>
+            </div>
+
+            <div id="paBrocheEditorSec">
+                <div class="pa-broche-modal-sec">
+                    <div class="pa-broche-modal-sec-title">
+                        <span>⚙️ Datos del Paquete</span>
+                        <span id="paBrocheCodeBadge" class="pa-broche-pill" style="cursor:default;">📎 Nuevo</span>
+                    </div>
+                    <div class="pa-broche-modal-grid">
+                        <div>
+                            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Nombre / Referencia (opcional)</label>
+                            <input type="text" id="paBrocheNombreInput" class="pa-input" placeholder="Ej: Obra local centro, 3 visitas..." style="width:100%;margin-top:4px;box-sizing:border-box;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Estado del Paquete</label>
+                            <select id="paBrocheEstadoSelect" class="pa-select" style="width:100%;margin-top:4px;box-sizing:border-box;font-weight:700;"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pa-broche-modal-sec">
+                    <div class="pa-broche-modal-sec-title">
+                        <span>📎 Planillas en este Broche (<span id="paBrocheSelCount">0</span>)</span>
+                        <span style="font-size:10.5px;font-weight:500;color:var(--text-muted);text-transform:none;">Mínimo 2 PDT · ordenadas por fecha</span>
+                    </div>
+                    <div id="paBrocheSelList" class="pa-broche-modal-list"></div>
+                </div>
+
+                <div class="pa-broche-modal-sec">
+                    <div class="pa-broche-modal-sec-title">
+                        <span>➕ Sumar Planillas al Broche</span>
+                        <span style="font-size:10.5px;font-weight:500;color:var(--text-muted);text-transform:none;">Mismo cliente primero</span>
+                    </div>
+                    <input type="text" id="paBrocheSearchInput" class="pa-input" placeholder="Buscar por cliente, código PDT, domicilio, fecha..." oninput="renderPaBrocheCandidates()" style="width:100%;margin-bottom:8px;box-sizing:border-box;">
+                    <div id="paBrocheCandList" class="pa-broche-modal-list"></div>
+                </div>
+
+                <div class="pa-broche-modal-foot">
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        <button type="button" id="paBtnBrochePrint" class="pa-broche-modal-btn" onclick="printModalBroche()" style="background:#0284c7;border-color:#0369a1;color:#fff;">🖨️ Imprimir</button>
+                        <button type="button" id="paBtnBrochePdf" class="pa-broche-modal-btn" onclick="exportModalBrochePdf()" style="background:#c62828;border-color:#991b1b;color:#fff;">📄 PDF</button>
+                        <button type="button" id="paBtnBrocheInforme" class="pa-broche-modal-btn" onclick="generateInformeFromPaBrocheModal()" style="background:#0f766e;border-color:#115e59;color:#fff;">📊 Generar Informe</button>
+                        <button type="button" id="paBtnBrocheDissolve" class="pa-broche-modal-btn danger" onclick="dissolvePaBroche()" style="display:none;">🔓 Desabrochar</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        <button type="button" class="pa-broche-modal-btn" onclick="closeBrocheModal()">Cancelar</button>
+                        <button type="button" id="paBtnBrocheSave" class="pa-broche-modal-btn primary" onclick="savePaBrocheFromModal()">💾 Guardar Broche</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -930,10 +1271,153 @@
         let planillas = [];
         const pendingUpdates = {};
         const draftEstados = {};
+        const draftBrocheEstados = {};
         const draftFields = {};
+        const brocheExpandedMap = new Map();
         const selectedGroups = new Set(DEFAULT_SELECTED_GROUPS);
         let snapshotAttached = false;
         let unsubscribePlanillas = null;
+
+        function compareChronoAsc(a, b) {
+            const dA = parseLocalDate(a?.date)?.getTime() || (a?.timestamp ? new Date(a.timestamp).getTime() : 0) || 0;
+            const dB = parseLocalDate(b?.date)?.getTime() || (b?.timestamp ? new Date(b.timestamp).getTime() : 0) || 0;
+            if (dA !== dB) return dA - dB;
+            const tA = String(a?.horaEntrada || a?.timeRange || '');
+            const tB = String(b?.horaEntrada || b?.timeRange || '');
+            if (tA !== tB) return tA.localeCompare(tB);
+            return String(a?.pdtCode || a?.id || '').localeCompare(String(b?.pdtCode || b?.id || ''));
+        }
+
+        function getBrocheMap(sourceList) {
+            const raw = new Map();
+            (sourceList || planillas || []).forEach(p => {
+                const bid = p && p.brocheId ? String(p.brocheId).trim() : '';
+                if (!bid) return;
+                if (!raw.has(bid)) raw.set(bid, []);
+                raw.get(bid).push(p);
+            });
+            const valid = new Map();
+            raw.forEach((members, bid) => {
+                if (members.length >= 2) {
+                    members.sort(compareChronoAsc);
+                    valid.set(bid, members);
+                }
+            });
+            return valid;
+        }
+
+        function getBrocheMembers(brocheId) {
+            const clean = String(brocheId || '').trim();
+            if (!clean) return [];
+            return getBrocheMap(planillas).get(clean) || [];
+        }
+
+        function getNextBrocheId() {
+            let maxNum = 0;
+            const scan = (list) => {
+                (list || []).forEach(p => {
+                    const bid = p && p.brocheId ? String(p.brocheId).trim().toUpperCase() : '';
+                    const m = bid.match(/^BR-(\d+)$/);
+                    if (m) {
+                        const n = parseInt(m[1], 10);
+                        if (!isNaN(n) && n > maxNum) maxNum = n;
+                    }
+                });
+            };
+            scan(planillas);
+            try {
+                scan(JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]'));
+            } catch (e) {}
+            return `BR-${String(maxNum + 1).padStart(4, '0')}`;
+        }
+
+        function calculatePlanillaHours(p) {
+            const raw = (p?.horaEntrada && p?.horaSalida)
+                ? `${p.horaEntrada} - ${p.horaSalida}`
+                : (p?.timeRange || '');
+            if (!raw) return 0;
+            const matches = [...String(raw).toUpperCase().matchAll(/(\d{1,2})(?::(\d{2}))?/g)];
+            if (matches.length >= 2) {
+                const h1 = parseInt(matches[0][1], 10);
+                const m1 = matches[0][2] ? parseInt(matches[0][2], 10) : 0;
+                const h2 = parseInt(matches[1][1], 10);
+                const m2 = matches[1][2] ? parseInt(matches[1][2], 10) : 0;
+                if (!isNaN(h1) && !isNaN(h2) && h1 >= 0 && h1 <= 24 && h2 >= 0 && h2 <= 24) {
+                    let diffMins = (h2 * 60 + m2) - (h1 * 60 + m1);
+                    if (diffMins <= 0) diffMins += 24 * 60;
+                    return diffMins / 60;
+                }
+            }
+            return 0;
+        }
+
+        function persistWorksheetsLocalStorageBatch(batchUpdates) {
+            try {
+                const stored = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
+                Object.entries(batchUpdates || {}).forEach(([pid, patch]) => {
+                    const sIdx = stored.findIndex(p => p && p.id === pid);
+                    if (sIdx > -1) {
+                        Object.assign(stored[sIdx], patch);
+                    } else {
+                        const mem = planillas.find(p => p && p.id === pid);
+                        if (mem) stored.unshift({ ...mem, ...patch });
+                    }
+                });
+                try {
+                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(stored));
+                } catch (quotaErr) {
+                    localStorage.setItem('electrofrio_worksheets', JSON.stringify(sortNewestFirst(stored).slice(0, 250)));
+                }
+            } catch (e) {}
+        }
+
+        async function persistBrocheBatch(batchUpdates) {
+            const ids = Object.keys(batchUpdates || {});
+            if (ids.length === 0) return false;
+
+            ids.forEach(pid => {
+                const patch = batchUpdates[pid];
+                const idx = planillas.findIndex(p => p && p.id === pid);
+                if (idx > -1) Object.assign(planillas[idx], patch);
+                pendingUpdates[pid] = { ...(pendingUpdates[pid] || {}), ...patch };
+            });
+
+            persistWorksheetsLocalStorageBatch(batchUpdates);
+
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'PLANILLA_BROCHE_UPDATED',
+                    batchUpdates
+                }, '*');
+            }
+
+            let savedOk = false;
+            try {
+                const batch = db.batch();
+                ids.forEach(pid => {
+                    const pObj = planillas.find(p => p && p.id === pid);
+                    const patch = batchUpdates[pid];
+                    const docRef = db.collection('planillas').doc(pid);
+                    if (pObj && pObj.orderId === '#IMP-HIST') {
+                        batch.set(docRef, { ...pObj, ...patch }, { merge: true });
+                    } else {
+                        batch.set(docRef, patch, { merge: true });
+                    }
+                });
+                await batch.commit();
+                ids.forEach(pid => delete pendingUpdates[pid]);
+                savedOk = true;
+            } catch (e) {
+                console.warn('Error Firestore broche:', e);
+                if (e && e.code === 'permission-denied') {
+                    ids.forEach(pid => delete pendingUpdates[pid]);
+                    showToast('Sin sesión en Firebase: volvé a iniciar sesión para guardar', 'error');
+                } else {
+                    showToast('Guardado local (sin conexión a nube)', 'info');
+                }
+            }
+            return savedOk;
+        }
 
         function applyTheme(theme) {
             document.body.classList.toggle('light-mode', theme === 'light');
@@ -1308,6 +1792,666 @@
             }
         };
 
+        window.sendBrocheToPlanillas = function(type, brocheId) {
+            if (!brocheId) return;
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type, brocheId }, '*');
+            }
+        };
+
+        window.openInformesRegistry = function(tab = 'informes') {
+            try { localStorage.setItem('electrofrio_pending_informe', JSON.stringify({ mode: 'registry', tab })); } catch (e) {}
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'OPEN_INFORMES_REGISTRY', tab }, '*');
+            }
+        };
+
+        window.generateInformeForBroche = function(brocheId) {
+            if (!brocheId) return;
+            const members = getBrocheMembers(brocheId);
+            const ids = members.map(m => m.id);
+            try { localStorage.setItem('electrofrio_pending_informe', JSON.stringify({ mode: 'generate', brocheId, planillaIds: ids })); } catch (e) {}
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'OPEN_INFORME_GENERATOR', brocheId, planillaIds: ids }, '*');
+            }
+        };
+
+        window.generateInformeForPlanilla = function(planillaId) {
+            if (!planillaId) return;
+            const ids = [planillaId];
+            try { localStorage.setItem('electrofrio_pending_informe', JSON.stringify({ mode: 'generate', brocheId: '', planillaIds: ids })); } catch (e) {}
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'OPEN_INFORME_GENERATOR', brocheId: '', planillaIds: ids }, '*');
+            }
+        };
+
+        window.generateInformeFromPaBrocheModal = function() {
+            const ids = Array.from(new Set(paBrocheModalState.selectedIds || []));
+            if (ids.length === 0) {
+                showToast('Sumá al menos 1 planilla para generar un informe.', 'error');
+                return;
+            }
+            const bid = paBrocheModalState.editingBrocheId || '';
+            closeBrocheModal();
+            try { localStorage.setItem('electrofrio_pending_informe', JSON.stringify({ mode: 'generate', brocheId: bid, planillaIds: ids })); } catch (e) {}
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'OPEN_INFORME_GENERATOR', brocheId: bid, planillaIds: ids }, '*');
+            }
+        };
+
+        async function recordBrocheRegistryEntry(brocheId, { activo = true, members = [], brocheNombre = '', estadoPDT = '', creadoPor = '' } = {}) {
+            const cleanId = String(brocheId || '').trim();
+            if (!cleanId) return;
+            const ordered = [...(members || [])].filter(Boolean).sort(compareChronoAsc);
+            const who = creadoPor || localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+            const nowIso = new Date().toISOString();
+
+            const clients = Array.from(new Set(ordered.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean)));
+            const addrs = Array.from(new Set(ordered.map(m => (m.address || m.domicilio || '').trim()).filter(a => a && a !== 'Sin especificar')));
+            const firstObj = parseLocalDate(ordered[0]?.date);
+            const lastObj = parseLocalDate(ordered[ordered.length - 1]?.date);
+            const firstD = firstObj ? `${formatShortAR(firstObj)}/${firstObj.getFullYear()}` : (ordered[0]?.date || '');
+            const lastD = lastObj ? `${formatShortAR(lastObj)}/${lastObj.getFullYear()}` : (ordered[ordered.length - 1]?.date || '');
+            const dateRange = firstD && lastD && firstD !== lastD ? `${firstD} → ${lastD}` : (firstD || '-');
+            const totalHours = ordered.reduce((sum, m) => sum + calculatePlanillaHours(m), 0);
+
+            let logList = [];
+            try {
+                logList = JSON.parse(localStorage.getItem('electrofrio_broches_log') || '[]');
+                if (!Array.isArray(logList)) logList = [];
+            } catch (e) { logList = []; }
+
+            const prev = logList.find(x => x && x.brocheId === cleanId) || null;
+            const entry = {
+                id: cleanId,
+                brocheId: cleanId,
+                activo: Boolean(activo),
+                brocheNombre: brocheNombre || prev?.brocheNombre || '',
+                client: clients.join(' / ') || prev?.client || 'Cliente Particular',
+                address: addrs.join(' · ') || prev?.address || 'Sin especificar',
+                dateRange: ordered.length > 0 ? dateRange : (prev?.dateRange || '-'),
+                totalHours: ordered.length > 0 ? Number(totalHours.toFixed(2)) : (prev?.totalHours || 0),
+                estadoPDT: estadoPDT || (ordered.length > 0 ? canonicalizeEstado(ordered[ordered.length - 1].estadoPDT) : (prev?.estadoPDT || 'NO REALIZADO')),
+                planillaIds: ordered.length > 0 ? ordered.map(m => m.id) : (prev?.planillaIds || []),
+                pdtCodes: ordered.length > 0 ? ordered.map(m => getPdtDisplay(m)) : (prev?.pdtCodes || []),
+                pdtSummary: ordered.length > 0 ? ordered.map(m => ({
+                    id: m.id,
+                    pdtCode: getPdtDisplay(m),
+                    date: m.date || '',
+                    manoObra: m.manoObra || '',
+                    materiales: m.materiales || ''
+                })) : (prev?.pdtSummary || []),
+                creadoPor: prev?.creadoPor || who,
+                creadoEn: prev?.creadoEn || nowIso,
+                updatedAt: nowIso
+            };
+            if (!activo) entry.desabrochadoEn = nowIso;
+
+            const idx = logList.findIndex(x => x && x.brocheId === cleanId);
+            if (idx > -1) logList[idx] = entry;
+            else logList.unshift(entry);
+            try { localStorage.setItem('electrofrio_broches_log', JSON.stringify(logList)); } catch (e) {}
+
+            try {
+                await db.collection('broches_registro').doc(cleanId).set(entry, { merge: true });
+            } catch (e) {
+                console.warn('Aviso al guardar broche en historial:', e);
+            }
+        }
+
+        function findBrocheControl(selector, brocheId) {
+            return Array.from(document.querySelectorAll(selector)).find(el => el.dataset.broche === brocheId) || null;
+        }
+
+        function syncBrocheSaveButtonDirty(brocheId) {
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) return;
+            const savedEst = canonicalizeEstado(members[members.length - 1].estadoPDT);
+            const curEst = canonicalizeEstado(draftBrocheEstados[brocheId] !== undefined ? draftBrocheEstados[brocheId] : savedEst);
+            let isDirty = curEst !== savedEst;
+            if (!isDirty) {
+                isDirty = members.some(m => {
+                    const curMo = (draftFields[m.id]?.manoObra !== undefined ? draftFields[m.id].manoObra : (m.manoObra || '')).trim();
+                    const curMat = (draftFields[m.id]?.materiales !== undefined ? draftFields[m.id].materiales : (m.materiales || '')).trim();
+                    return curMo !== (m.manoObra || '').trim() || curMat !== (m.materiales || '').trim();
+                });
+            }
+            const saveBtn = findBrocheControl('.pa-broche-save-btn', brocheId);
+            if (saveBtn) {
+                saveBtn.classList.toggle('dirty', isDirty);
+                saveBtn.title = isDirty
+                    ? 'Guardar estado del broche e importes por PDT'
+                    : 'Guardar cambios del broche';
+            }
+        }
+
+        window.onBrocheEstadoChange = function(brocheId, newVal, selectEl) {
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) return;
+            const savedVal = canonicalizeEstado(members[members.length - 1].estadoPDT);
+            const nextVal = canonicalizeEstado(newVal);
+            if (selectEl) selectEl.style.cssText = getEstadoStyle(nextVal);
+            if (nextVal !== savedVal) draftBrocheEstados[brocheId] = nextVal;
+            else delete draftBrocheEstados[brocheId];
+            syncBrocheSaveButtonDirty(brocheId);
+        };
+
+        window.onBrocheMemberFieldChange = function(brocheId, memberId, field, value) {
+            const curPlanilla = planillas.find(p => p.id === memberId);
+            if (!draftFields[memberId]) draftFields[memberId] = {};
+            draftFields[memberId][field] = value;
+            if (curPlanilla && value.trim() === (curPlanilla[field] || '').trim()) {
+                delete draftFields[memberId][field];
+                if (Object.keys(draftFields[memberId]).length === 0) delete draftFields[memberId];
+            }
+            syncBrocheSaveButtonDirty(brocheId);
+        };
+
+        window.toggleBrocheMembers = function(brocheId) {
+            const members = getBrocheMembers(brocheId);
+            const cur = brocheExpandedMap.has(brocheId) ? brocheExpandedMap.get(brocheId) : (members.length <= 4);
+            brocheExpandedMap.set(brocheId, !cur);
+            render();
+        };
+
+        window.saveBrocheChanges = async function(brocheId) {
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) return;
+
+            const selectEl = findBrocheControl('.pa-broche-state-select', brocheId);
+            const saveBtn = findBrocheControl('.pa-broche-save-btn', brocheId);
+
+            const latestMember = members[members.length - 1];
+            const prevDefault = canonicalizeEstado(latestMember.estadoPDT);
+            const nextEst = canonicalizeEstado(draftBrocheEstados[brocheId] !== undefined ? draftBrocheEstados[brocheId] : (selectEl?.value || prevDefault));
+            const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+            const nowIso = new Date().toISOString();
+
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = '⏳';
+            }
+
+            const batchUpdates = {};
+            members.forEach(m => {
+                const moEl = findCardControl('.pa-mo-input', m.id);
+                const matEl = findCardControl('.pa-mat-input', m.id);
+                const nextMo = (moEl ? moEl.value : (draftFields[m.id]?.manoObra ?? m.manoObra ?? '')).trim().toUpperCase();
+                const nextMat = (matEl ? matEl.value : (draftFields[m.id]?.materiales ?? m.materiales ?? '')).trim().toUpperCase();
+
+                const prevRaw = (m.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                const prevCanon = canonicalizeEstado(prevRaw);
+                const patch = {
+                    estadoPDT: nextEst,
+                    manoObra: nextMo,
+                    materiales: nextMat
+                };
+                if (prevCanon !== nextEst) {
+                    const prevHist = Array.isArray(m.estadoHistorial) ? m.estadoHistorial : [];
+                    patch.estadoHistorial = [{ estado: nextEst, anterior: prevRaw, fecha: nowIso, usuario: `${who} (${brocheId})` }, ...prevHist];
+                }
+                batchUpdates[m.id] = patch;
+                delete draftFields[m.id];
+                delete draftEstados[m.id];
+            });
+            delete draftBrocheEstados[brocheId];
+
+            const savedOk = await persistBrocheBatch(batchUpdates);
+            recordBrocheRegistryEntry(brocheId, {
+                activo: true,
+                members: getBrocheMembers(brocheId),
+                brocheNombre: members.find(m => m.brocheNombre)?.brocheNombre || '',
+                estadoPDT: nextEst
+            });
+            if (savedOk) {
+                showToast(`Guardado broche ${brocheId} (${members.length} PDT · ${nextEst})`, 'success');
+            }
+            if (saveBtn) {
+                saveBtn.textContent = savedOk ? '✅' : '⚠️';
+                if (savedOk) saveBtn.classList.remove('dirty');
+            }
+            setTimeout(() => render(), 320);
+        };
+
+        window.openBrocheHistoryModal = function(brocheId) {
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) return;
+            const clients = Array.from(new Set(members.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean))).join(', ');
+            const latestEst = canonicalizeEstado(members[members.length - 1].estadoPDT);
+            document.getElementById('histModalTitle').textContent = `Historial · 📎 ${brocheId} (${members.length} PDT)`;
+            document.getElementById('histModalSub').textContent = `${clients} · Estado actual: ${latestEst}`;
+
+            const merged = [];
+            members.forEach(m => {
+                const code = getPdtDisplay(m);
+                (Array.isArray(m.estadoHistorial) ? m.estadoHistorial : []).forEach(h => {
+                    merged.push({ ...h, pdtLabel: code });
+                });
+            });
+            merged.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+
+            const body = document.getElementById('histModalBody');
+            if (merged.length === 0) {
+                body.innerHTML = `<div class="pa-empty">Todavía no hay cambios de estado registrados para este broche.</div>`;
+            } else {
+                body.innerHTML = `
+                    <table class="pa-table">
+                        <thead>
+                            <tr><th>Fecha y Hora</th><th>PDT</th><th>Cambio de Estado</th><th>Usuario</th></tr>
+                        </thead>
+                        <tbody>
+                            ${merged.map(h => `
+                                <tr>
+                                    <td style="white-space:nowrap;">${escapeHtml(formatDateTimeAR(h.fecha))}</td>
+                                    <td style="white-space:nowrap;font-weight:700;color:var(--color-blue,#00bfff);">${escapeHtml(h.pdtLabel)}</td>
+                                    <td>
+                                        ${h.anterior ? `<span class="pa-hist-badge" style="${getEstadoStyle(h.anterior)}">${escapeHtml(h.anterior)}</span> → ` : ''}
+                                        <span class="pa-hist-badge" style="${getEstadoStyle(h.estado)}">${escapeHtml(h.estado)}</span>
+                                    </td>
+                                    <td>${escapeHtml(h.usuario || '-')}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>`;
+            }
+            document.getElementById('historyModal')?.classList.add('open');
+        };
+
+        // MODAL DE GESTIÓN DE BROCHES EN PANEL ADMINISTRATIVO
+        let paBrocheModalState = {
+            editingBrocheId: '',
+            originalMemberIds: [],
+            selectedIds: []
+        };
+
+        function populatePaBrocheEstadoSelect(selectedEst) {
+            const sel = document.getElementById('paBrocheEstadoSelect');
+            if (!sel) return;
+            const canon = canonicalizeEstado(selectedEst || 'NO REALIZADO');
+            sel.innerHTML = ESTADOS_OPTIONS.map(opt =>
+                `<option value="${opt}" ${canon === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
+            ).join('');
+            sel.style.cssText = 'width:100%;margin-top:4px;box-sizing:border-box;font-weight:700;' + getEstadoStyle(canon);
+            sel.onchange = () => {
+                sel.style.cssText = 'width:100%;margin-top:4px;box-sizing:border-box;font-weight:700;' + getEstadoStyle(sel.value);
+            };
+        }
+
+        function renderPaBrocheExistingList() {
+            const listEl = document.getElementById('paBrocheExistingList');
+            if (!listEl) return;
+            const map = getBrocheMap(planillas);
+            const entries = Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+            if (entries.length === 0) {
+                listEl.innerHTML = `<div class="pa-empty">Todavía no hay broches creados. Tocá «+ Armar nuevo broche» o usá el botón 📎 en cualquier tarjeta.</div>`;
+                return;
+            }
+            listEl.innerHTML = entries.map(([bid, members]) => {
+                const clients = Array.from(new Set(members.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean))).join(', ');
+                const bName = (members.find(m => m.brocheNombre && m.brocheNombre.trim())?.brocheNombre || '').trim();
+                const est = canonicalizeEstado(members[members.length - 1].estadoPDT);
+                return `
+                    <div class="pa-broche-modal-item">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;">
+                                <span style="color:#c4b5fd;">📎 ${escapeHtml(bid)}</span>
+                                <span>${escapeHtml(clients)}</span>
+                                <span class="pa-hist-badge" style="${getEstadoStyle(est)}">${escapeHtml(est)}</span>
+                            </div>
+                            <div class="pa-addr">${bName ? `<strong>${escapeHtml(bName)}</strong> · ` : ''}${members.length} PDT abrochadas</div>
+                        </div>
+                        <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+                            <button type="button" class="pa-broche-modal-btn primary" onclick="openBrocheModalById('${escapeHtml(bid)}')">Editar</button>
+                            <button type="button" class="pa-broche-modal-btn" onclick="sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', '${escapeHtml(bid)}')" title="Imprimir Broche">🖨️</button>
+                            <button type="button" class="pa-broche-modal-btn" onclick="sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', '${escapeHtml(bid)}')" title="Exportar PDF del Broche">📄</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPaBrocheSelectedList() {
+            const listEl = document.getElementById('paBrocheSelList');
+            const countEl = document.getElementById('paBrocheSelCount');
+            const saveBtn = document.getElementById('paBtnBrocheSave');
+            const printBtn = document.getElementById('paBtnBrochePrint');
+            const pdfBtn = document.getElementById('paBtnBrochePdf');
+            if (!listEl) return;
+
+            const byId = new Map(planillas.map(p => [p.id, p]));
+            const members = paBrocheModalState.selectedIds.map(id => byId.get(id)).filter(Boolean).sort(compareChronoAsc);
+            paBrocheModalState.selectedIds = members.map(m => m.id);
+
+            if (countEl) countEl.textContent = String(members.length);
+            const hasEnough = members.length >= 2;
+            const canPrintExisting = Boolean(paBrocheModalState.editingBrocheId && getBrocheMembers(paBrocheModalState.editingBrocheId).length >= 2);
+            if (saveBtn) saveBtn.disabled = !hasEnough && !paBrocheModalState.editingBrocheId;
+            if (printBtn) printBtn.style.display = canPrintExisting ? 'inline-flex' : 'none';
+            if (pdfBtn) pdfBtn.style.display = canPrintExisting ? 'inline-flex' : 'none';
+
+            if (members.length === 0) {
+                listEl.innerHTML = `<div class="pa-empty">Sumá al menos 2 planillas desde el listado inferior.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = members.map((p, idx) => {
+                const code = getPdtDisplay(p);
+                const d = parseLocalDate(p.date);
+                const dateStr = d ? `${formatShortAR(d)}/${d.getFullYear()}` : (p.date || '-');
+                const tec = resolveTechStateInfo(p.estadoTecnico);
+                const mo = (p.manoObra || '').trim();
+                const mat = (p.materiales || '').trim();
+                return `
+                    <div class="pa-broche-modal-item member">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;">
+                                <span style="color:var(--text-muted);font-size:10.5px;">#${idx + 1}</span>
+                                <span style="color:var(--color-blue,#00bfff);">${escapeHtml(code)}</span>
+                                <span>${escapeHtml(p.client || 'Cliente Particular')}</span>
+                                ${tec ? `<span class="pa-tech-state-badge ${tec.cls}">${tec.icon} ${escapeHtml(tec.shortLabel)}</span>` : ''}
+                            </div>
+                            <div class="pa-addr">
+                                📅 ${escapeHtml(dateStr)}${p.address ? ' · ' + escapeHtml(p.address) : ''}${(mo || mat) ? ` · MO: ${escapeHtml(mo || '-')} | Mat: ${escapeHtml(mat || '-')}` : ''}
+                            </div>
+                        </div>
+                        <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+                            <button type="button" class="pa-broche-modal-btn" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', '${escapeHtml(p.id)}')" title="Abrir planilla">✏️</button>
+                            <button type="button" class="pa-broche-modal-btn danger" onclick="removePaBrocheDraft('${escapeHtml(p.id)}')">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.renderPaBrocheCandidates = function() {
+            const listEl = document.getElementById('paBrocheCandList');
+            if (!listEl) return;
+            const search = (document.getElementById('paBrocheSearchInput')?.value || '').trim().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const terms = search ? search.split(/\s+/).filter(Boolean) : [];
+            const selectedSet = new Set(paBrocheModalState.selectedIds);
+
+            const selectedClients = new Set();
+            paBrocheModalState.selectedIds.forEach(id => {
+                const p = planillas.find(x => x && x.id === id);
+                if (p && p.client) {
+                    selectedClients.add(String(p.client).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+                }
+            });
+
+            const cands = planillas.filter(p => {
+                if (!p || !p.id || selectedSet.has(p.id)) return false;
+                if (p.orderId === '#IMP-HIST' && !p.estadoPDT && !terms.length) return false;
+                if (terms.length > 0) {
+                    const hay = `${getPdtDisplay(p)} ${p.client || ''} ${p.address || p.domicilio || ''} ${p.date || ''} ${p.brocheId || ''} ${p.brocheNombre || ''} ${p.estadoTecnico || ''}`
+                        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!terms.every(t => hay.includes(t))) return false;
+                }
+                return true;
+            });
+
+            cands.sort((a, b) => {
+                const cA = String(a.client || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const cB = String(b.client || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const sameA = selectedClients.has(cA) ? 1 : 0;
+                const sameB = selectedClients.has(cB) ? 1 : 0;
+                if (sameA !== sameB) return sameB - sameA;
+                const dA = parseLocalDate(a.date)?.getTime() || 0;
+                const dB = parseLocalDate(b.date)?.getTime() || 0;
+                return dB - dA;
+            });
+
+            const limited = cands.slice(0, 30);
+            if (limited.length === 0) {
+                listEl.innerHTML = `<div class="pa-empty">No se encontraron otras planillas con ese filtro.</div>`;
+                return;
+            }
+
+            const brocheMap = getBrocheMap(planillas);
+            listEl.innerHTML = limited.map(p => {
+                const code = getPdtDisplay(p);
+                const d = parseLocalDate(p.date);
+                const dateStr = d ? `${formatShortAR(d)}/${d.getFullYear()}` : (p.date || '-');
+                const cNorm = String(p.client || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const isSameClient = selectedClients.size > 0 && selectedClients.has(cNorm);
+                const otherBid = (p.brocheId && brocheMap.has(p.brocheId)) ? p.brocheId : '';
+                const tec = resolveTechStateInfo(p.estadoTecnico);
+                return `
+                    <div class="pa-broche-modal-item">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;">
+                                <span style="color:var(--color-blue,#00bfff);">${escapeHtml(code)}</span>
+                                <span>${escapeHtml(p.client || 'Cliente Particular')}</span>
+                                ${isSameClient ? `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.4);">Mismo cliente</span>` : ''}
+                                ${tec ? `<span class="pa-tech-state-badge ${tec.cls}">${tec.icon} ${escapeHtml(tec.shortLabel)}</span>` : ''}
+                                ${otherBid ? `<span style="font-size:10px;color:#fbbf24;">📎 en ${escapeHtml(otherBid)}</span>` : ''}
+                            </div>
+                            <div class="pa-addr">📅 ${escapeHtml(dateStr)}${p.address ? ' · ' + escapeHtml(p.address) : ''} · ${escapeHtml(canonicalizeEstado(p.estadoPDT))}</div>
+                        </div>
+                        <button type="button" class="pa-broche-modal-btn primary" onclick="addPaBrocheDraft('${escapeHtml(p.id)}')">+ Sumar</button>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.addPaBrocheDraft = function(id) {
+            if (!id || paBrocheModalState.selectedIds.includes(id)) return;
+            paBrocheModalState.selectedIds.push(id);
+            renderPaBrocheSelectedList();
+            renderPaBrocheCandidates();
+        };
+
+        window.removePaBrocheDraft = function(id) {
+            paBrocheModalState.selectedIds = paBrocheModalState.selectedIds.filter(x => x !== id);
+            renderPaBrocheSelectedList();
+            renderPaBrocheCandidates();
+        };
+
+        function openPaBrocheUI({ showExistingOnly = false, editingBrocheId = '', initialIds = [] } = {}) {
+            const modal = document.getElementById('brocheModal');
+            if (!modal) return;
+            const existingSec = document.getElementById('paBrocheExistingSec');
+            const editorSec = document.getElementById('paBrocheEditorSec');
+            const titleEl = document.getElementById('paBrocheModalTitle');
+            const codeBadge = document.getElementById('paBrocheCodeBadge');
+            const nameInput = document.getElementById('paBrocheNombreInput');
+            const dissolveBtn = document.getElementById('paBtnBrocheDissolve');
+            const searchInput = document.getElementById('paBrocheSearchInput');
+            if (searchInput) searchInput.value = '';
+
+            if (showExistingOnly) {
+                paBrocheModalState = { editingBrocheId: '', originalMemberIds: [], selectedIds: [] };
+                if (existingSec) existingSec.style.display = 'block';
+                if (editorSec) editorSec.style.display = 'none';
+                if (titleEl) titleEl.textContent = '📎 Broches de Planillas';
+                renderPaBrocheExistingList();
+            } else {
+                const existingMembers = editingBrocheId ? getBrocheMembers(editingBrocheId) : [];
+                const memberIds = Array.from(new Set(initialIds.length > 0 ? initialIds : existingMembers.map(m => m.id)));
+                paBrocheModalState = {
+                    editingBrocheId: editingBrocheId || '',
+                    originalMemberIds: existingMembers.map(m => m.id),
+                    selectedIds: memberIds
+                };
+                if (existingSec) existingSec.style.display = 'none';
+                if (editorSec) editorSec.style.display = 'block';
+
+                const previewCode = editingBrocheId || getNextBrocheId();
+                if (titleEl) titleEl.textContent = editingBrocheId ? `📎 Gestionar Broche ${editingBrocheId}` : '📎 Abrochar Planillas';
+                if (codeBadge) codeBadge.textContent = editingBrocheId ? `📎 ${editingBrocheId}` : `📎 Nuevo: ${previewCode}`;
+
+                const refSheets = memberIds.map(id => planillas.find(p => p && p.id === id)).filter(Boolean);
+                if (nameInput) nameInput.value = refSheets.find(p => p.brocheNombre && p.brocheNombre.trim())?.brocheNombre || '';
+                const sortedRef = [...refSheets].sort(compareChronoAsc);
+                const defEst = sortedRef.length > 0 ? canonicalizeEstado(sortedRef[sortedRef.length - 1].estadoPDT) : 'NO REALIZADO';
+                populatePaBrocheEstadoSelect(defEst);
+                if (dissolveBtn) dissolveBtn.style.display = editingBrocheId ? 'inline-flex' : 'none';
+
+                renderPaBrocheSelectedList();
+                renderPaBrocheCandidates();
+            }
+            modal.classList.add('open');
+        }
+
+        window.openBrocheModal = function() {
+            openPaBrocheUI({ showExistingOnly: true });
+        };
+
+        window.startNewBrocheInModal = function() {
+            openPaBrocheUI({ showExistingOnly: false, editingBrocheId: '', initialIds: [] });
+        };
+
+        window.openBrocheModalForPlanilla = function(planillaId) {
+            const p = planillas.find(x => x && x.id === planillaId);
+            if (!p) return;
+            const map = getBrocheMap(planillas);
+            if (p.brocheId && map.has(p.brocheId)) {
+                openPaBrocheUI({ showExistingOnly: false, editingBrocheId: p.brocheId });
+            } else {
+                openPaBrocheUI({ showExistingOnly: false, editingBrocheId: '', initialIds: [p.id] });
+            }
+        };
+
+        window.openBrocheModalById = function(brocheId) {
+            if (getBrocheMembers(brocheId).length < 2) return;
+            openPaBrocheUI({ showExistingOnly: false, editingBrocheId: brocheId });
+        };
+
+        window.closeBrocheModal = function() {
+            document.getElementById('brocheModal')?.classList.remove('open');
+        };
+
+        function hasUnsavedPaBrocheModalChanges() {
+            const orig = [...(paBrocheModalState.originalMemberIds || [])].sort().join(',');
+            const cur = [...(paBrocheModalState.selectedIds || [])].sort().join(',');
+            if (orig !== cur) return true;
+            const bid = paBrocheModalState.editingBrocheId;
+            if (!bid) return true;
+            const members = getBrocheMembers(bid);
+            const curName = (document.getElementById('paBrocheNombreInput')?.value || '').trim();
+            const savedName = (members.find(m => m.brocheNombre && m.brocheNombre.trim())?.brocheNombre || '').trim();
+            return curName !== savedName;
+        }
+
+        window.printModalBroche = function() {
+            if (!paBrocheModalState.editingBrocheId) return;
+            if (hasUnsavedPaBrocheModalChanges()) {
+                showToast('Guardá los cambios del broche primero para imprimir la versión actualizada.', 'info');
+                return;
+            }
+            sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', paBrocheModalState.editingBrocheId);
+        };
+
+        window.exportModalBrochePdf = function() {
+            if (!paBrocheModalState.editingBrocheId) return;
+            if (hasUnsavedPaBrocheModalChanges()) {
+                showToast('Guardá los cambios del broche primero para exportar la versión actualizada.', 'info');
+                return;
+            }
+            sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', paBrocheModalState.editingBrocheId);
+        };
+
+        window.savePaBrocheFromModal = async function() {
+            const selectedIds = Array.from(new Set(paBrocheModalState.selectedIds));
+            const editingId = paBrocheModalState.editingBrocheId;
+
+            if (selectedIds.length < 2) {
+                if (editingId) {
+                    if (confirm(`Al quedar menos de 2 planillas, el broche ${editingId} se desarmará. ¿Querés desabrocharlo?`)) {
+                        await dissolvePaBroche(true);
+                    }
+                    return;
+                }
+                showToast('Sumá al menos 2 planillas para armar un broche.', 'error');
+                return;
+            }
+
+            const targetBid = editingId || getNextBrocheId();
+            const brocheNombre = (document.getElementById('paBrocheNombreInput')?.value || '').trim();
+            const unifiedEst = canonicalizeEstado(document.getElementById('paBrocheEstadoSelect')?.value || 'NO REALIZADO');
+            const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Admin';
+            const nowIso = new Date().toISOString();
+
+            const batchUpdates = {};
+            const affectedOldBroches = new Set();
+
+            (paBrocheModalState.originalMemberIds || []).forEach(oldId => {
+                if (!selectedIds.includes(oldId)) {
+                    batchUpdates[oldId] = { brocheId: '', brocheNombre: '', brocheFecha: '', brochePor: '' };
+                }
+            });
+
+            selectedIds.forEach(pid => {
+                const p = planillas.find(x => x && x.id === pid);
+                if (!p) return;
+                if (p.brocheId && p.brocheId !== targetBid) affectedOldBroches.add(p.brocheId);
+                const prevRaw = (p.estadoPDT || 'NO REALIZADO').toUpperCase().trim();
+                const prevCanon = canonicalizeEstado(prevRaw);
+                const patch = {
+                    brocheId: targetBid,
+                    brocheNombre: brocheNombre,
+                    brocheFecha: p.brocheId === targetBid && p.brocheFecha ? p.brocheFecha : nowIso,
+                    brochePor: who,
+                    estadoPDT: unifiedEst
+                };
+                if (prevCanon !== unifiedEst) {
+                    const prevHist = Array.isArray(p.estadoHistorial) ? p.estadoHistorial : [];
+                    patch.estadoHistorial = [{ estado: unifiedEst, anterior: prevRaw, fecha: nowIso, usuario: `${who} (${targetBid})` }, ...prevHist];
+                }
+                batchUpdates[pid] = patch;
+                delete draftEstados[pid];
+            });
+            delete draftBrocheEstados[targetBid];
+
+            affectedOldBroches.forEach(oldBid => {
+                const survivors = planillas.filter(p => p && p.brocheId === oldBid && !selectedIds.includes(p.id));
+                if (survivors.length === 1) {
+                    batchUpdates[survivors[0].id] = { brocheId: '', brocheNombre: '', brocheFecha: '', brochePor: '' };
+                    recordBrocheRegistryEntry(oldBid, { activo: false, members: survivors, estadoPDT: 'DESABROCHADO' });
+                }
+            });
+
+            const ok = await persistBrocheBatch(batchUpdates);
+            recordBrocheRegistryEntry(targetBid, {
+                activo: true,
+                members: selectedIds.map(id => planillas.find(p => p && p.id === id)).filter(Boolean),
+                brocheNombre,
+                estadoPDT: unifiedEst,
+                creadoPor: who
+            });
+            closeBrocheModal();
+            render();
+            if (ok) {
+                showToast(`📎 Broche ${targetBid} guardado (${selectedIds.length} PDT · ${unifiedEst})`, 'success');
+            }
+        };
+
+        window.dissolvePaBroche = async function(skipConfirm = false) {
+            const bid = paBrocheModalState.editingBrocheId;
+            if (!bid) return;
+            if (!skipConfirm && !confirm(`¿Seguro que querés desabrochar todas las planillas de ${bid}? Volverán a mostrarse por separado.`)) {
+                return;
+            }
+            const members = planillas.filter(p => p && String(p.brocheId || '').trim() === bid);
+            const batchUpdates = {};
+            members.forEach(m => {
+                batchUpdates[m.id] = { brocheId: '', brocheNombre: '', brocheFecha: '', brochePor: '' };
+            });
+            delete draftBrocheEstados[bid];
+            const ok = await persistBrocheBatch(batchUpdates);
+            recordBrocheRegistryEntry(bid, {
+                activo: false,
+                members,
+                brocheNombre: members.find(m => m.brocheNombre)?.brocheNombre || '',
+                estadoPDT: 'DESABROCHADO'
+            });
+            closeBrocheModal();
+            render();
+            if (ok) {
+                showToast(`🔓 Broche ${bid} desarmado (${members.length} PDT liberadas)`, 'success');
+            }
+        };
+
         function getWeeklySummary(win) {
             const byWeek = new Map();
             let totalAll = 0;
@@ -1475,6 +2619,7 @@
             const period = document.getElementById('filterPeriod')?.value || 'both';
             const areaFilter = document.getElementById('filterArea')?.value || '';
             const techStateFilter = document.getElementById('filterTechState')?.value || '';
+            const brocheFilter = document.getElementById('filterBroche')?.value || '';
             const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const terms = search ? search.split(/\s+/).filter(Boolean) : [];
@@ -1484,19 +2629,86 @@
                 subtitle.textContent = `Esta: ${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)} · Pas.: ${formatShortAR(win.prevStart)}-${formatShortAR(win.prevEnd)}`;
             }
 
+            const brocheMap = getBrocheMap(planillas);
+            const matchesPeriod = (weekInfo, isCurrent, isPrev) => {
+                if (period === 'both') return isCurrent || isPrev;
+                if (period === 'current') return isCurrent;
+                if (period === 'previous') return isPrev;
+                if (period === 'all') return true;
+                return weekInfo.key === period;
+            };
+
             const rows = [];
+            const handledBroches = new Set();
+
             planillas.forEach(p => {
                 if (!p || (p.orderId === '#IMP-HIST' && !p.estadoPDT)) return;
+                const bid = p.brocheId ? String(p.brocheId).trim() : '';
+
+                // Si pertenece a un broche válido (2+ PDT), agrupar en 1 sola tarjeta/paquete
+                if (bid && brocheMap.has(bid)) {
+                    if (handledBroches.has(bid)) return;
+                    handledBroches.add(bid);
+                    if (brocheFilter === '__unbroched__') return;
+
+                    const members = brocheMap.get(bid);
+                    const memberMeta = members.map(m => {
+                        const d = parseLocalDate(m.date) || (m.timestamp ? parseLocalDate(m.timestamp) : null) || new Date(0);
+                        const w = getWeekInfo(d);
+                        return {
+                            planilla: m,
+                            dateObj: d,
+                            weekInfo: w,
+                            isCurrent: w.key === win.currentKey,
+                            isPrev: w.key === win.previousKey,
+                            areas: extractPlanillaAreas(m),
+                            techStateInfo: resolveTechStateInfo(m.estadoTecnico)
+                        };
+                    });
+
+                    if (!memberMeta.some(mm => matchesPeriod(mm.weekInfo, mm.isCurrent, mm.isPrev))) return;
+                    if (areaFilter && !memberMeta.some(mm => mm.areas.some(a => a.key === areaFilter))) return;
+                    if (techStateFilter && !memberMeta.some(mm => mm.techStateInfo && mm.techStateInfo.key === techStateFilter)) return;
+
+                    const brocheNombre = (members.find(m => m.brocheNombre && m.brocheNombre.trim())?.brocheNombre || '').trim();
+                    if (terms.length > 0) {
+                        const combinedHay = `${bid} ${brocheNombre} ` + memberMeta.map(mm => {
+                            const m = mm.planilla;
+                            const techs = Array.isArray(m.technicians) ? m.technicians.join(' ') : (m.completedBy || '');
+                            const areaTxt = mm.areas.map(a => a.label).join(' ');
+                            const techStateTxt = mm.techStateInfo ? mm.techStateInfo.fullLabel : '';
+                            return `${m.client || ''} ${getPdtDisplay(m)} ${m.address || m.domicilio || ''} ${techs} ${m.date || ''} ${m.estadoPDT || ''} ${canonicalizeEstado(m.estadoPDT)} ${m.estadoTecnico || ''} ${techStateTxt} ${areaTxt} ${m.area || ''} ${m.manoObra || ''} ${m.materiales || ''}`;
+                        }).join(' ');
+                        const normHay = combinedHay.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        if (!terms.every(t => normHay.includes(t))) return;
+                    }
+
+                    const latestMeta = memberMeta[memberMeta.length - 1];
+                    rows.push({
+                        type: 'broche',
+                        brocheId: bid,
+                        brocheNombre,
+                        planilla: latestMeta.planilla,
+                        members,
+                        memberMeta,
+                        dateObj: latestMeta.dateObj,
+                        weekInfo: latestMeta.weekInfo,
+                        isCurrent: latestMeta.isCurrent,
+                        isPrev: latestMeta.isPrev,
+                        estadoPDT: canonicalizeEstado(latestMeta.planilla.estadoPDT)
+                    });
+                    return;
+                }
+
+                // Planilla suelta (no abrochada)
+                if (brocheFilter === '__broched__') return;
                 const d = parseLocalDate(p.date) || (p.timestamp ? parseLocalDate(p.timestamp) : null);
                 if (!d || isNaN(d.getTime())) return;
                 const weekInfo = getWeekInfo(d);
                 const isCurrent = weekInfo.key === win.currentKey;
                 const isPrev = weekInfo.key === win.previousKey;
 
-                if (period === 'both' && !isCurrent && !isPrev) return;
-                else if (period === 'current' && !isCurrent) return;
-                else if (period === 'previous' && !isPrev) return;
-                else if (!['both', 'current', 'previous', 'all'].includes(period) && weekInfo.key !== period) return;
+                if (!matchesPeriod(weekInfo, isCurrent, isPrev)) return;
 
                 const sheetAreas = extractPlanillaAreas(p);
                 if (areaFilter && !sheetAreas.some(a => a.key === areaFilter)) return;
@@ -1513,7 +2725,16 @@
                     if (!terms.every(t => hay.includes(t))) return;
                 }
 
-                rows.push({ planilla: p, dateObj: d, weekInfo, isCurrent, isPrev });
+                rows.push({
+                    type: 'single',
+                    planilla: p,
+                    members: [p],
+                    dateObj: d,
+                    weekInfo,
+                    isCurrent,
+                    isPrev,
+                    estadoPDT: canonicalizeEstado(p.estadoPDT)
+                });
             });
 
             rows.sort((a, b) => {
@@ -1536,8 +2757,11 @@
             const { rows, period, win, summary } = getFilteredWeekRows();
             const buckets = Object.fromEntries(STATE_GROUPS.map(g => [g.id, []]));
             rows.forEach(r => {
-                buckets[classifyGroup(r.planilla.estadoPDT)].push(r);
+                buckets[classifyGroup(r.estadoPDT || r.planilla.estadoPDT)].push(r);
             });
+
+            const totalPdtCount = rows.reduce((acc, r) => acc + (r.members ? r.members.length : 1), 0);
+            const brocheCountInView = rows.filter(r => r.type === 'broche').length;
 
             const availableGroups = STATE_GROUPS.filter(g => buckets[g.id].length > 0);
             const visibleSelectedGroups = availableGroups.filter(g => selectedGroups.has(g.id));
@@ -1556,8 +2780,8 @@
 
             let totalSubLabel = 'Ver por semana';
             if (period === 'both') {
-                const currCount = rows.filter(r => r.isCurrent).length;
-                const prevCount = rows.filter(r => r.isPrev).length;
+                const currCount = rows.filter(r => r.isCurrent).reduce((acc, r) => acc + r.members.length, 0);
+                const prevCount = rows.filter(r => r.isPrev).reduce((acc, r) => acc + r.members.length, 0);
                 totalSubLabel = `Esta: ${currCount} · Pas.: ${prevCount}`;
             } else if (period === 'current') {
                 totalSubLabel = `Esta sem. (${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)})`;
@@ -1570,6 +2794,9 @@
                 const wInfo = summary.byWeek.get(period);
                 totalSubLabel = wInfo ? `Sem. ${wInfo.num} (${wInfo.range})` : period;
             }
+            if (brocheCountInView > 0) {
+                totalSubLabel += ` · 📎${brocheCountInView}`;
+            }
 
             // KPI contador total de planillas + solo los estados que tienen planillas
             const kpisEl = document.getElementById('paKpis');
@@ -1579,14 +2806,16 @@
                         <span class="pa-kpi-label">Planillas</span>
                         <span class="pa-kpi-cal" aria-hidden="true">📅</span>
                     </div>
-                    <div class="pa-kpi-count">${rows.length}</div>
+                    <div class="pa-kpi-count">${totalPdtCount}</div>
                     <div class="pa-kpi-sub">${escapeHtml(totalSubLabel)}</div>
                 </button>`;
             kpisEl.innerHTML = totalCardHtml + availableGroups.map(g => {
                 const isSelected = selectedGroups.has(g.id);
                 const count = buckets[g.id].length;
+                const pdtsInGroup = buckets[g.id].reduce((acc, r) => acc + r.members.length, 0);
+                const subNote = pdtsInGroup > count ? ` (${pdtsInGroup} PDT)` : '';
                 return `
-                <button type="button" class="pa-kpi ${isSelected ? 'active' : ''}" style="--kpi-color:${g.color}" aria-pressed="${isSelected}" onclick="toggleGroupFilter('${g.id}')" title="${isSelected ? 'Quitar tilde para ocultar ' + g.label : 'Tildar para ver ' + g.label}">
+                <button type="button" class="pa-kpi ${isSelected ? 'active' : ''}" style="--kpi-color:${g.color}" aria-pressed="${isSelected}" onclick="toggleGroupFilter('${g.id}')" title="${isSelected ? 'Quitar tilde para ocultar ' + g.label : 'Tildar para ver ' + g.label}${subNote}">
                     <div class="pa-kpi-top">
                         <span class="pa-kpi-label">${g.label}</span>
                         <span class="pa-kpi-check" aria-hidden="true">${isSelected ? '✓' : ''}</span>
@@ -1622,7 +2851,8 @@
             container.innerHTML = groupsToRender.map(g => {
                 const list = buckets[g.id];
                 let lastWeekKey = null;
-                const bodyHtml = list.map(({ planilla: p, dateObj, weekInfo, isCurrent, isPrev }) => {
+                const bodyHtml = list.map((rowItem) => {
+                    const { planilla: p, dateObj, weekInfo, isCurrent, isPrev } = rowItem;
                     let weekHeaderHtml = '';
                     if (weekInfo.key !== lastWeekKey) {
                         lastWeekKey = weekInfo.key;
@@ -1630,6 +2860,148 @@
                         weekHeaderHtml = `<div class="pa-week-divider">${wPrefix} · ${weekInfo.range}</div>`;
                     }
 
+                    const weekBadge = isCurrent
+                        ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
+                        : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
+
+                    // TARJETA AGRUPADA DE BROCHE (1 tarjeta por paquete, estado unificado, MO y Materiales por PDT)
+                    if (rowItem.type === 'broche') {
+                        const bid = rowItem.brocheId;
+                        const safeBid = escapeHtml(bid);
+                        const members = rowItem.members;
+                        const savedEstVal = canonicalizeEstado(p.estadoPDT);
+                        const estVal = canonicalizeEstado(draftBrocheEstados[bid] !== undefined ? draftBrocheEstados[bid] : savedEstVal);
+
+                        let isDirty = estVal !== savedEstVal;
+                        if (!isDirty) {
+                            isDirty = members.some(m => {
+                                const cMo = (draftFields[m.id]?.manoObra !== undefined ? draftFields[m.id].manoObra : (m.manoObra || '')).trim();
+                                const cMat = (draftFields[m.id]?.materiales !== undefined ? draftFields[m.id].materiales : (m.materiales || '')).trim();
+                                return cMo !== (m.manoObra || '').trim() || cMat !== (m.materiales || '').trim();
+                            });
+                        }
+
+                        const clients = Array.from(new Set(members.map(m => (m.client || 'Cliente Particular').trim()).filter(Boolean)));
+                        const addrs = Array.from(new Set(members.map(m => (m.address || m.domicilio || '').trim()).filter(a => a && a !== 'Sin especificar')));
+                        const totalHrs = members.reduce((sum, m) => sum + calculatePlanillaHours(m), 0);
+                        const hrsLabel = totalHrs > 0 ? `${totalHrs % 1 === 0 ? totalHrs.toFixed(0) : totalHrs.toFixed(1)} hs` : '';
+
+                        const firstD = rowItem.memberMeta[0]?.dateObj;
+                        const lastD = rowItem.memberMeta[rowItem.memberMeta.length - 1]?.dateObj;
+                        const rangeTxt = (firstD && lastD && formatShortAR(firstD) !== formatShortAR(lastD))
+                            ? `${formatShortAR(firstD)} → ${formatShortAR(lastD)}`
+                            : (lastD ? `${formatShortAR(lastD)}/${lastD.getFullYear()}` : '');
+
+                        // Áreas combinadas sin duplicados
+                        const areaMap = new Map();
+                        members.forEach(m => extractPlanillaAreas(m).forEach(a => { if (!areaMap.has(a.key)) areaMap.set(a.key, a); }));
+                        const areasHtml = areaMap.size > 0
+                            ? `<div class="pa-areas">${Array.from(areaMap.values()).map(a => `<span class="pa-area-badge ${a.cls}">${a.icon} ${escapeHtml(a.label)}</span>`).join('')}</div>`
+                            : '';
+
+                        // Estados técnicos presentes
+                        const tecMap = new Map();
+                        members.forEach(m => {
+                            const info = resolveTechStateInfo(m.estadoTecnico);
+                            if (info && !tecMap.has(info.key)) tecMap.set(info.key, info);
+                        });
+                        const techStatesHtml = tecMap.size > 0
+                            ? `<div class="pa-tech-state">${Array.from(tecMap.values()).map(info => `<span class="pa-tech-state-badge ${info.cls}" title="${escapeHtml(info.fullLabel)}">Téc: ${info.icon} ${escapeHtml(info.shortLabel)}</span>`).join('')}</div>`
+                            : '';
+
+                        const legacyOptHtml = !ESTADOS_OPTIONS.includes(savedEstVal)
+                            ? `<option value="${escapeHtml(savedEstVal)}" data-legacy="1" ${estVal === savedEstVal ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${LEGACY_ESTADO_STYLE.fg};">${escapeHtml(savedEstVal)}</option>`
+                            : '';
+                        const optionsHtml = legacyOptHtml + ESTADOS_OPTIONS.map(opt =>
+                            `<option value="${opt}" ${estVal === opt ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${(ESTADO_COLORS[opt] || {}).fg || '#fff'};">${opt}</option>`
+                        ).join('');
+
+                        const isExpanded = brocheExpandedMap.has(bid) ? brocheExpandedMap.get(bid) : (members.length <= 4);
+
+                        const membersRowsHtml = isExpanded ? `
+                            <div class="pa-broche-members">
+                                ${members.map((m, mIdx) => {
+                                    const mId = escapeHtml(m.id);
+                                    const mLabel = getPdtDisplay(m);
+                                    const mDraft = m.status === 'Borrador';
+                                    const mDate = rowItem.memberMeta[mIdx]?.dateObj;
+                                    const mDateStr = mDate ? formatShortAR(mDate) : (m.date || '');
+                                    const mTec = resolveTechStateInfo(m.estadoTecnico);
+                                    const mMoVal = draftFields[m.id]?.manoObra !== undefined ? draftFields[m.id].manoObra : (m.manoObra || '').trim();
+                                    const mMatVal = draftFields[m.id]?.materiales !== undefined ? draftFields[m.id].materiales : (m.materiales || '').trim();
+                                    return `
+                                        <div class="pa-broche-member-row">
+                                            <div class="pa-broche-member-top">
+                                                <div class="pa-broche-member-left">
+                                                    <button type="button" class="${mDraft ? 'pa-pdt-draft' : 'pa-pdt-btn'}" data-id="${mId}" onclick="sendToPlanillas('OPEN_PLANILLA_BY_ID', this.dataset.id)" title="Abrir esta planilla en Planillas de Trabajo">
+                                                        ${escapeHtml(mLabel)}
+                                                    </button>
+                                                    <span>· ${escapeHtml(mDateStr)}</span>
+                                                    ${mTec ? `<span title="${escapeHtml(mTec.fullLabel)}">${mTec.icon}</span>` : ''}
+                                                </div>
+                                                <button type="button" class="pa-broche-mini-print" data-id="${mId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir solo esta PDT">🖨️</button>
+                                            </div>
+                                            <div class="pa-item-extra">
+                                                <input type="text" class="pa-mini-input pa-mo-input" data-id="${mId}" data-broche="${safeBid}" value="${escapeHtml(mMoVal)}" placeholder="Mano de obra (${escapeHtml(mLabel)})" title="Mano de obra de ${escapeHtml(mLabel)}" oninput="onBrocheMemberFieldChange(this.dataset.broche, this.dataset.id, 'manoObra', this.value)">
+                                                <input type="text" class="pa-mini-input pa-mat-input" data-id="${mId}" data-broche="${safeBid}" value="${escapeHtml(mMatVal)}" placeholder="Materiales (${escapeHtml(mLabel)})" title="Materiales de ${escapeHtml(mLabel)}" oninput="onBrocheMemberFieldChange(this.dataset.broche, this.dataset.id, 'materiales', this.value)">
+                                            </div>
+                                        </div>`;
+                                }).join('')}
+                            </div>` : '';
+
+                        const allHist = [];
+                        members.forEach(m => {
+                            if (Array.isArray(m.estadoHistorial)) allHist.push(...m.estadoHistorial);
+                        });
+                        allHist.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+                        const lastHist = allHist[0];
+                        const histLabel = lastHist
+                            ? `🕒 ${formatDateTimeAR(lastHist.fecha, true)}${lastHist.usuario ? ` · ${escapeHtml(lastHist.usuario)}` : ''}${allHist.length > 1 ? ` (${allHist.length})` : ''}`
+                            : '🕒 Sin modificaciones';
+
+                        return `${weekHeaderHtml}
+                            <article class="pa-item pa-item-broche">
+                                <div class="pa-broche-head-row">
+                                    <button type="button" class="pa-broche-pill" data-broche="${safeBid}" onclick="openBrocheModalById(this.dataset.broche)" title="Gestionar broche ${safeBid}">
+                                        📎 ${safeBid} · ${members.length} PDT
+                                    </button>
+                                    <div style="display:inline-flex;align-items:center;gap:4px;">
+                                        ${hrsLabel ? `<span class="pa-broche-hours" title="Total horas trabajadas del broche">⏱️ ${hrsLabel}</span>` : ''}
+                                        ${weekBadge}
+                                    </div>
+                                </div>
+                                <div style="min-width:0;">
+                                    <div class="pa-client">${escapeHtml(clients.join(' / ') || 'Cliente Particular')}</div>
+                                    ${rowItem.brocheNombre ? `<div class="pa-broche-name">${escapeHtml(rowItem.brocheNombre)}</div>` : ''}
+                                    ${addrs.length > 0 ? `<div class="pa-addr">${escapeHtml(addrs.join(' · '))}</div>` : ''}
+                                    ${rangeTxt ? `<div class="pa-addr">📅 ${escapeHtml(rangeTxt)}</div>` : ''}
+                                </div>
+                                ${areasHtml}
+                                ${techStatesHtml}
+                                <div class="pa-item-controls">
+                                    <select class="pa-state-select pa-broche-state-select" data-broche="${safeBid}" style="${getEstadoStyle(estVal)}" onchange="onBrocheEstadoChange(this.dataset.broche, this.value, this)" title="Cambiar estado de todas las PDT de este broche">
+                                        ${optionsHtml}
+                                    </select>
+                                    <div class="pa-actions">
+                                        <button type="button" class="pa-icon-btn pa-save-btn pa-broche-save-btn ${isDirty ? 'dirty' : ''}" data-broche="${safeBid}" onclick="saveBrocheChanges(this.dataset.broche)" title="${isDirty ? 'Guardar estado del broche e importes por PDT' : 'Guardar cambios del broche'}">💾</button>
+                                        <button type="button" class="pa-icon-btn pa-broche-btn" data-broche="${safeBid}" onclick="openBrocheModalById(this.dataset.broche)" title="Gestionar broche (sumar/quitar/desabrochar)">📎</button>
+                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="generateInformeForBroche(this.dataset.broche)" title="Generar Informe técnico de este broche">📊</button>
+                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', this.dataset.broche)" title="Imprimir broche completo (carátula + ${members.length} PDT)">🖨️</button>
+                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', this.dataset.broche)" title="Descargar PDF del broche (carátula + ${members.length} PDT)">📄</button>
+                                    </div>
+                                </div>
+                                <button type="button" class="pa-broche-toggle" data-broche="${safeBid}" onclick="toggleBrocheMembers(this.dataset.broche)">
+                                    <span>${isExpanded ? '▾' : '▸'} Mano de Obra y Materiales por PDT (${members.length})</span>
+                                    <span>${isExpanded ? 'Ocultar' : 'Ver'}</span>
+                                </button>
+                                ${membersRowsHtml}
+                                <button type="button" class="pa-hist-trigger" data-broche="${safeBid}" onclick="openBrocheHistoryModal(this.dataset.broche)" title="Ver historial de estados del broche">
+                                    ${histLabel}
+                                </button>
+                            </article>`;
+                    }
+
+                    // TARJETA INDIVIDUAL (SIN BROCHE)
                     const savedEstVal = canonicalizeEstado(p.estadoPDT);
                     const estVal = canonicalizeEstado(draftEstados[p.id] !== undefined ? draftEstados[p.id] : savedEstVal);
                     const savedMo = (p.manoObra || '').trim();
@@ -1646,9 +3018,6 @@
                     const histLabel = lastHist
                         ? `🕒 ${formatDateTimeAR(lastHist.fecha, true)}${lastHist.usuario ? ` · ${escapeHtml(lastHist.usuario)}` : ''}${hist.length > 1 ? ` (${hist.length})` : ''}`
                         : '🕒 Sin modificaciones';
-                    const weekBadge = isCurrent
-                        ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
-                        : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
                     const legacyOptHtml = !ESTADOS_OPTIONS.includes(savedEstVal)
                         ? `<option value="${escapeHtml(savedEstVal)}" data-legacy="1" ${estVal === savedEstVal ? 'selected' : ''} style="background:var(--bg-card,#16243d);color:${LEGACY_ESTADO_STYLE.fg};">${escapeHtml(savedEstVal)}</option>`
                         : '';
@@ -1679,6 +3048,8 @@
                                 </select>
                                 <div class="pa-actions">
                                     <button type="button" class="pa-icon-btn pa-save-btn ${isDirty ? 'dirty' : ''}" data-id="${safeId}" onclick="saveEstadoToPlanilla(this.dataset.id)" title="${isDirty ? 'Guardar cambios en Planilla de Trabajo' : 'Guardar en Planilla de Trabajo'}">💾</button>
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openBrocheModalForPlanilla(this.dataset.id)" title="Abrochar con otras planillas">📎</button>
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="generateInformeForPlanilla(this.dataset.id)" title="Generar Informe técnico de esta planilla">📊</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Historial de estado">🕒</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
                                 </div>
@@ -1731,6 +3102,7 @@
         document.getElementById('filterPeriod')?.addEventListener('change', render);
         document.getElementById('filterArea')?.addEventListener('change', render);
         document.getElementById('filterTechState')?.addEventListener('change', render);
+        document.getElementById('filterBroche')?.addEventListener('change', render);
         document.getElementById('filterGroup')?.addEventListener('change', e => {
             const val = e.target.value;
             if (val === '__multi__') return;
@@ -1749,6 +3121,8 @@
             if (areaSel) areaSel.value = '';
             const techSel = document.getElementById('filterTechState');
             if (techSel) techSel.value = '';
+            const brocheSel = document.getElementById('filterBroche');
+            if (brocheSel) brocheSel.value = '';
             selectedGroups.clear();
             DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
             document.getElementById('searchInput').value = '';
@@ -1772,6 +3146,16 @@
                 render();
                 return;
             }
+            if (e.data.type === 'PLANILLA_BROCHE_UPDATED' && e.data.batchUpdates && typeof e.data.batchUpdates === 'object') {
+                Object.entries(e.data.batchUpdates).forEach(([pid, patch]) => {
+                    const target = planillas.find(p => p && p.id === pid);
+                    if (target && patch && typeof patch === 'object') {
+                        Object.assign(target, patch);
+                    }
+                });
+                render();
+                return;
+            }
             if (e.data.type === 'PLANILLA_UPDATED' && e.data.planillaId && e.data.updates && typeof e.data.updates === 'object') {
                 const target = planillas.find(p => p.id === e.data.planillaId);
                 if (target) {
@@ -1780,7 +3164,7 @@
                     return;
                 }
             }
-            if (['PLANILLA_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(e.data.type)) {
+            if (['PLANILLA_UPDATED', 'PLANILLA_BROCHE_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(e.data.type)) {
                 loadFromLocalStorage();
                 render();
             }
@@ -1790,6 +3174,7 @@
             if (e.key === 'Escape') {
                 closeHistoryModal();
                 closeWeeksModal();
+                closeBrocheModal();
             }
         });
         document.addEventListener('DOMContentLoaded', startSync);
