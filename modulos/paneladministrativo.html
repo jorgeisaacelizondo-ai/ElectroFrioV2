@@ -10,10 +10,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/planilla-print.js?v=1"></script>
 
     <style>
         * { box-sizing: border-box; }
@@ -223,6 +227,177 @@
         }
         .pa-input { flex: 2; min-width: 200px; }
         .pa-select { flex: 1; min-width: 175px; cursor: pointer; }
+        .pa-week-dropdown {
+            position: relative;
+            flex: 1.15;
+            min-width: 205px;
+        }
+        .pa-week-trigger {
+            width: 100%;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            text-align: left;
+            font-family: inherit;
+            font-weight: 600;
+        }
+        .pa-week-trigger.open {
+            border-color: var(--color-blue, #00bfff);
+            box-shadow: 0 0 0 1px rgba(0, 191, 255, 0.35);
+        }
+        .pa-week-trigger-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pa-week-trigger-caret {
+            flex-shrink: 0;
+            font-size: 11px;
+            color: var(--text-muted, #627d98);
+            transition: transform 0.15s ease;
+        }
+        .pa-week-trigger.open .pa-week-trigger-caret {
+            transform: rotate(180deg);
+        }
+        .pa-week-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: 300px;
+            max-width: calc(100vw - 32px);
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+            z-index: 400;
+            overflow: hidden;
+        }
+        .pa-week-menu.open {
+            display: flex;
+            flex-direction: column;
+        }
+        body.light-mode .pa-week-menu {
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+        }
+        .pa-week-menu-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            background: rgba(56, 189, 248, 0.09);
+        }
+        body.light-mode .pa-week-menu-top {
+            background: rgba(2, 132, 199, 0.07);
+        }
+        .pa-week-menu-list {
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+        .pa-week-opt {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 11px;
+            cursor: pointer;
+            font-size: 12.5px;
+            color: var(--text-primary, #ffffff);
+            user-select: none;
+            transition: background-color 0.12s ease;
+        }
+        .pa-week-opt:hover {
+            background: rgba(0, 191, 255, 0.09);
+        }
+        .pa-week-opt.checked {
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .pa-week-opt-all {
+            flex: 1;
+            padding: 3px 4px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+        .pa-week-opt-all.checked,
+        .pa-week-opt-all:hover {
+            background: transparent;
+        }
+        .pa-week-opt input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            margin: 0;
+            accent-color: #38bdf8;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .pa-week-opt-main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+        .pa-week-opt-title {
+            font-weight: 600;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pa-week-opt-range {
+            font-size: 10.5px;
+            color: var(--text-muted, #627d98);
+            line-height: 1.2;
+            margin-top: 1px;
+        }
+        .pa-week-opt-count {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            flex-shrink: 0;
+        }
+        body.light-mode .pa-week-opt-count {
+            background: rgba(2, 132, 199, 0.12);
+            color: #0284c7;
+        }
+        .pa-week-clear-btn {
+            height: 26px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-muted, #627d98);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .pa-week-clear-btn:hover:not(:disabled) {
+            border-color: var(--color-blue, #00bfff);
+            color: var(--color-blue, #00bfff);
+        }
+        .pa-week-clear-btn:disabled {
+            opacity: 0.42;
+            cursor: default;
+        }
+        .pa-week-check-cell {
+            width: 34px;
+            text-align: center;
+        }
+        .pa-week-check-cell input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            accent-color: #38bdf8;
+            cursor: pointer;
+            margin: 0;
+        }
         .pa-btn-clear {
             height: 36px;
             padding: 0 12px;
@@ -923,6 +1098,8 @@
             .pa-kpi { flex: 1 1 calc(50% - 4px); }
             .pa-kpi-total { flex: 1 1 100%; }
             .pa-kpi-tools { flex-wrap: wrap; }
+            .pa-week-dropdown { flex: 1 1 100%; }
+            .pa-week-menu { width: 100%; }
             .pa-groups { grid-auto-columns: minmax(265px, 86vw); }
         }
     </style>
@@ -940,12 +1117,13 @@
             </div>
 
             <div class="pa-filters">
-                <select id="filterPeriod" class="pa-select" title="Filtrar por semana">
-                    <option value="both">Esta semana y semana pasada</option>
-                    <option value="current">Solo esta semana</option>
-                    <option value="previous">Solo semana pasada</option>
-                    <option value="all">Todas las semanas</option>
-                </select>
+                <div class="pa-week-dropdown" id="weekFilterDropdown">
+                    <button type="button" id="weekFilterTrigger" class="pa-select pa-week-trigger" onclick="toggleWeekDropdown(event)" aria-haspopup="true" aria-expanded="false" title="Tildar las semanas para ver">
+                        <span id="weekFilterLabel" class="pa-week-trigger-label">Todas las semanas</span>
+                        <span class="pa-week-trigger-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div id="weekFilterMenu" class="pa-week-menu" role="menu" onclick="event.stopPropagation()"></div>
+                </div>
                 <select id="filterGroup" class="pa-select" title="Filtrar columnas por estado">
                     <option value="__all__">Todos los estados (7)</option>
                     <option value="no_realizado">No Realizado</option>
@@ -1275,6 +1453,11 @@
         const draftFields = {};
         const brocheExpandedMap = new Map();
         const selectedGroups = new Set(DEFAULT_SELECTED_GROUPS);
+        let allWeeksSelected = true;
+        const selectedWeeks = new Set();
+        let cachedClientes = [];
+        let cachedOrdenes = [];
+        let cachedPrintMetaLoaded = false;
         let snapshotAttached = false;
         let unsubscribePlanillas = null;
 
@@ -1609,6 +1792,7 @@
                 auth.onAuthStateChanged(user => {
                     if (user) {
                         attachPlanillasListener();
+                        preloadPrintMetaIfNeeded();
                     } else if (unsubscribePlanillas) {
                         unsubscribePlanillas();
                         unsubscribePlanillas = null;
@@ -1786,7 +1970,109 @@
             document.getElementById('historyModal')?.classList.remove('open');
         };
 
+        function preloadPrintMetaIfNeeded() {
+            if (cachedPrintMetaLoaded) return;
+            cachedPrintMetaLoaded = true;
+            try {
+                const localClients = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+                if (Array.isArray(localClients) && localClients.length > 0) cachedClientes = localClients;
+                const localOrders = JSON.parse(localStorage.getItem('electrofrio_workorders') || '[]');
+                if (Array.isArray(localOrders) && localOrders.length > 0) cachedOrdenes = localOrders;
+            } catch (e) {}
+
+            if (cachedClientes.length === 0) {
+                db.collection('clientes').get().then(snap => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...(doc.data() || {}) }));
+                    if (list.length > 0) cachedClientes = list;
+                }).catch(() => {});
+            }
+            if (cachedOrdenes.length === 0) {
+                db.collection('ordenes').get().then(snap => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...(doc.data() || {}) }));
+                    if (list.length > 0) cachedOrdenes = list;
+                }).catch(() => {});
+            }
+        }
+
+        function getPrintContextOptions() {
+            let clientes = cachedClientes;
+            let ordenesTrabajo = cachedOrdenes;
+            try {
+                const lsC = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+                if (Array.isArray(lsC) && lsC.length > 0) clientes = lsC;
+            } catch (e) {}
+            try {
+                const lsO = JSON.parse(localStorage.getItem('electrofrio_workorders') || '[]');
+                if (Array.isArray(lsO) && lsO.length > 0) ordenesTrabajo = lsO;
+            } catch (e) {}
+            return {
+                clientes,
+                ordenesTrabajo,
+                onToast: (msg, type) => showToast(msg, type)
+            };
+        }
+
+        window.printPlanillaInPanel = function(planillaId) {
+            const p = planillas.find(x => x && (x.id === planillaId || x.pdtCode === planillaId));
+            if (!p) {
+                showToast('No se encontró la planilla para imprimir.', 'error');
+                return;
+            }
+            if (window.ElectroFrioPlanillaPrint) {
+                window.ElectroFrioPlanillaPrint.printPlanilla(p, getPrintContextOptions());
+            } else {
+                showToast('No se pudo cargar el módulo de impresión.', 'error');
+            }
+        };
+
+        window.printBrocheInPanel = function(brocheId) {
+            if (!brocheId) return;
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) {
+                showToast('No se encontraron al menos 2 planillas en este broche.', 'error');
+                return;
+            }
+            if (window.ElectroFrioPlanillaPrint) {
+                window.ElectroFrioPlanillaPrint.printBroche(brocheId, members, getPrintContextOptions());
+            } else {
+                showToast('No se pudo cargar el módulo de impresión.', 'error');
+            }
+        };
+
+        window.exportBrochePdfInPanel = async function(brocheId) {
+            if (!brocheId) return;
+            const members = getBrocheMembers(brocheId);
+            if (members.length < 2) {
+                showToast('No se encontraron al menos 2 planillas en este broche.', 'error');
+                return;
+            }
+            if (!window.ElectroFrioPlanillaPrint) {
+                showToast('No se pudo cargar el módulo de exportación PDF.', 'error');
+                return;
+            }
+            const modalPdfBtn = document.getElementById('paBtnBrochePdf');
+            await window.ElectroFrioPlanillaPrint.exportBrocheToPdf(brocheId, members, {
+                ...getPrintContextOptions(),
+                onProgress: ({ active, current, total }) => {
+                    if (!modalPdfBtn) return;
+                    if (active) {
+                        modalPdfBtn.disabled = true;
+                        modalPdfBtn.textContent = current > 0 ? `⏳ PDF (${current}/${total})...` : '⏳ Generando PDF...';
+                    } else {
+                        modalPdfBtn.disabled = false;
+                        modalPdfBtn.textContent = '📄 PDF';
+                    }
+                }
+            });
+        };
+
         window.sendToPlanillas = function(type, planillaId) {
+            if (type === 'PRINT_PLANILLA_BY_ID') {
+                window.printPlanillaInPanel(planillaId);
+                return;
+            }
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type, planillaId }, '*');
             }
@@ -1794,6 +2080,14 @@
 
         window.sendBrocheToPlanillas = function(type, brocheId) {
             if (!brocheId) return;
+            if (type === 'PRINT_BROCHE_BY_ID') {
+                window.printBrocheInPanel(brocheId);
+                return;
+            }
+            if (type === 'EXPORT_BROCHE_PDF_BY_ID') {
+                window.exportBrochePdfInPanel(brocheId);
+                return;
+            }
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type, brocheId }, '*');
             }
@@ -2102,8 +2396,8 @@
                         </div>
                         <div style="display:inline-flex;gap:5px;flex-shrink:0;">
                             <button type="button" class="pa-broche-modal-btn primary" onclick="openBrocheModalById('${escapeHtml(bid)}')">Editar</button>
-                            <button type="button" class="pa-broche-modal-btn" onclick="sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', '${escapeHtml(bid)}')" title="Imprimir Broche">🖨️</button>
-                            <button type="button" class="pa-broche-modal-btn" onclick="sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', '${escapeHtml(bid)}')" title="Exportar PDF del Broche">📄</button>
+                            <button type="button" class="pa-broche-modal-btn" onclick="printBrocheInPanel('${escapeHtml(bid)}')" title="Imprimir Broche">🖨️</button>
+                            <button type="button" class="pa-broche-modal-btn" onclick="exportBrochePdfInPanel('${escapeHtml(bid)}')" title="Exportar PDF del Broche">📄</button>
                         </div>
                     </div>
                 `;
@@ -2339,7 +2633,7 @@
                 showToast('Guardá los cambios del broche primero para imprimir la versión actualizada.', 'info');
                 return;
             }
-            sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', paBrocheModalState.editingBrocheId);
+            printBrocheInPanel(paBrocheModalState.editingBrocheId);
         };
 
         window.exportModalBrochePdf = function() {
@@ -2348,7 +2642,7 @@
                 showToast('Guardá los cambios del broche primero para exportar la versión actualizada.', 'info');
                 return;
             }
-            sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', paBrocheModalState.editingBrocheId);
+            exportBrochePdfInPanel(paBrocheModalState.editingBrocheId);
         };
 
         window.savePaBrocheFromModal = async function() {
@@ -2518,60 +2812,153 @@
             }
         }
 
-        window.openWeeksModal = function() {
+        function isWeekSelected(weekKey) {
+            return allWeeksSelected || selectedWeeks.has(weekKey);
+        }
+
+        function getSelectedWeeksList(summary) {
+            if (allWeeksSelected) return summary.list;
+            return summary.list.filter(w => selectedWeeks.has(w.key));
+        }
+
+        function isAllWeeksEffectivelySelected(summary) {
+            if (allWeeksSelected) return true;
+            return summary.list.length > 0 && summary.list.every(w => selectedWeeks.has(w.key));
+        }
+
+        window.toggleWeekDropdown = function(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('weekFilterMenu');
+            const trigger = document.getElementById('weekFilterTrigger');
+            if (!menu || !trigger) return;
+            const willOpen = !menu.classList.contains('open');
+            menu.classList.toggle('open', willOpen);
+            trigger.classList.toggle('open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        };
+
+        window.closeWeekDropdown = function() {
+            const menu = document.getElementById('weekFilterMenu');
+            const trigger = document.getElementById('weekFilterTrigger');
+            if (menu) menu.classList.remove('open');
+            if (trigger) {
+                trigger.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        };
+
+        window.toggleWeekFilter = function(weekKey, keepModalSync = false) {
+            if (!weekKey) return;
             const win = getWeekWindow();
             const summary = getWeeklySummary(win);
-            const curPeriod = document.getElementById('filterPeriod')?.value || 'both';
+            if (allWeeksSelected) {
+                selectedWeeks.clear();
+                summary.list.forEach(w => selectedWeeks.add(w.key));
+                selectedWeeks.delete(weekKey);
+                allWeeksSelected = false;
+            } else {
+                if (selectedWeeks.has(weekKey)) selectedWeeks.delete(weekKey);
+                else selectedWeeks.add(weekKey);
+                if (summary.list.length > 0 && summary.list.every(w => selectedWeeks.has(w.key))) {
+                    allWeeksSelected = true;
+                }
+            }
+            render();
+            if (keepModalSync || document.getElementById('weeksModal')?.classList.contains('open')) {
+                renderWeeksModalContent();
+            }
+        };
+
+        window.toggleAllWeeksFilter = function() {
+            const win = getWeekWindow();
+            const summary = getWeeklySummary(win);
+            const currentlyAll = isAllWeeksEffectivelySelected(summary);
+            if (currentlyAll) {
+                allWeeksSelected = false;
+                selectedWeeks.clear();
+            } else {
+                allWeeksSelected = true;
+                selectedWeeks.clear();
+                summary.list.forEach(w => selectedWeeks.add(w.key));
+            }
+            render();
+            if (document.getElementById('weeksModal')?.classList.contains('open')) {
+                renderWeeksModalContent();
+            }
+        };
+
+        window.selectAllWeeksFilter = function() {
+            allWeeksSelected = true;
+            selectedWeeks.clear();
+            render();
+            if (document.getElementById('weeksModal')?.classList.contains('open')) {
+                renderWeeksModalContent();
+            }
+        };
+
+        window.clearSelectedWeeks = function() {
+            allWeeksSelected = false;
+            selectedWeeks.clear();
+            render();
+            if (document.getElementById('weeksModal')?.classList.contains('open')) {
+                renderWeeksModalContent();
+            }
+        };
+
+        function renderWeeksModalContent() {
+            const win = getWeekWindow();
+            const summary = getWeeklySummary(win);
+            const isAll = isAllWeeksEffectivelySelected(summary);
+            const checkedWeeks = getSelectedWeeksList(summary);
             const sub = document.getElementById('weeksModalSub');
             const body = document.getElementById('weeksModalBody');
             if (!body) return;
 
             if (sub) {
-                sub.textContent = `${summary.totalAll} planilla${summary.totalAll === 1 ? '' : 's'} en ${summary.list.length} semana${summary.list.length === 1 ? '' : 's'} · Hacé clic en una semana para filtrarla`;
+                sub.textContent = `${summary.totalAll} planilla${summary.totalAll === 1 ? '' : 's'} en ${summary.list.length} semana${summary.list.length === 1 ? '' : 's'} · Tildá las semanas que querés ver`;
             }
 
             if (summary.list.length === 0) {
                 body.innerHTML = `<div class="pa-empty">Todavía no hay planillas registradas.</div>`;
-            } else {
-                const currCount = summary.byWeek.get(win.currentKey)?.total || 0;
-                const prevCount = summary.byWeek.get(win.previousKey)?.total || 0;
-                const bothCount = currCount + prevCount;
-                body.innerHTML = `
-                    <div class="pa-weeks-quick">
-                        <button type="button" class="pa-weeks-quick-btn ${curPeriod === 'both' ? 'active' : ''}" onclick="selectWeekFromModal('both')">Esta y pasada (${bothCount})</button>
-                        <button type="button" class="pa-weeks-quick-btn ${curPeriod === 'all' ? 'active' : ''}" onclick="selectWeekFromModal('all')">Todas las semanas (${summary.totalAll})</button>
-                    </div>
-                    <table class="pa-table">
-                        <thead>
-                            <tr><th>Semana</th><th style="text-align:center;">Planillas</th><th>Detalle por estado</th></tr>
-                        </thead>
-                        <tbody>
-                            ${summary.list.map(w => {
-                                const periodVal = w.isCurrent ? 'current' : (w.isPrev ? 'previous' : w.key);
-                                const isActive = (curPeriod === 'both' && (w.isCurrent || w.isPrev))
-                                    || curPeriod === periodVal
-                                    || curPeriod === 'all';
-                                const label = w.isCurrent
-                                    ? `Esta semana (Sem. ${w.num})`
-                                    : (w.isPrev ? `Semana pasada (Sem. ${w.num})` : `Semana ${w.num} · ${w.year}`);
-                                const pills = STATE_GROUPS
-                                    .filter(g => w.counts[g.id] > 0)
-                                    .map(g => `<span class="pa-week-pill" style="color:${g.color};">${g.label}: ${w.counts[g.id]}</span>`)
-                                    .join('');
-                                return `
-                                    <tr class="pa-week-row ${isActive ? 'active' : ''}" onclick="selectWeekFromModal('${escapeHtml(periodVal)}')" title="Ver planillas de esta semana">
-                                        <td>
-                                            <div class="pa-client">${escapeHtml(label)}</div>
-                                            <div class="pa-addr">${escapeHtml(w.range)}</div>
-                                        </td>
-                                        <td style="text-align:center;"><span class="pa-week-total-badge">${w.total}</span></td>
-                                        <td><div class="pa-week-pills">${pills}</div></td>
-                                    </tr>`;
-                            }).join('')}
-                        </tbody>
-                    </table>`;
+                return;
             }
 
+            body.innerHTML = `
+                <div class="pa-weeks-quick">
+                    <button type="button" class="pa-weeks-quick-btn ${isAll ? 'active' : ''}" onclick="selectAllWeeksFilter()">✓ Todas las semanas (${summary.totalAll})</button>
+                    <button type="button" class="pa-weeks-quick-btn" onclick="clearSelectedWeeks()" ${checkedWeeks.length === 0 ? 'disabled' : ''}>Destildar</button>
+                </div>
+                <table class="pa-table">
+                    <thead>
+                        <tr><th class="pa-week-check-cell">✓</th><th>Semana</th><th style="text-align:center;">Planillas</th><th>Detalle por estado</th></tr>
+                    </thead>
+                    <tbody>
+                        ${summary.list.map(w => {
+                            const checked = isWeekSelected(w.key);
+                            const label = `Semana ${w.num} · ${w.year}`;
+                            const pills = STATE_GROUPS
+                                .filter(g => w.counts[g.id] > 0)
+                                .map(g => `<span class="pa-week-pill" style="color:${g.color};">${g.label}: ${w.counts[g.id]}</span>`)
+                                .join('');
+                            return `
+                                <tr class="pa-week-row ${checked ? 'active' : ''}" onclick="toggleWeekFilter('${escapeHtml(w.key)}', true)" title="Tildar o destildar Semana ${w.num}">
+                                    <td class="pa-week-check-cell">
+                                        <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleWeekFilter('${escapeHtml(w.key)}', true)">
+                                    </td>
+                                    <td>
+                                        <div class="pa-client">${escapeHtml(label)}</div>
+                                        <div class="pa-addr">${escapeHtml(w.range)}</div>
+                                    </td>
+                                    <td style="text-align:center;"><span class="pa-week-total-badge">${w.total}</span></td>
+                                    <td><div class="pa-week-pills">${pills}</div></td>
+                                </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>`;
+        }
+
+        window.openWeeksModal = function() {
+            renderWeeksModalContent();
             document.getElementById('weeksModal')?.classList.add('open');
         };
 
@@ -2579,36 +2966,66 @@
             document.getElementById('weeksModal')?.classList.remove('open');
         };
 
-        window.selectWeekFromModal = function(periodVal) {
-            const win = getWeekWindow();
-            populateWeekFilter(win, getWeeklySummary(win));
-            const sel = document.getElementById('filterPeriod');
-            if (sel) sel.value = periodVal;
-            closeWeeksModal();
-            render();
-        };
-
         function populateWeekFilter(win, summary) {
-            const sel = document.getElementById('filterPeriod');
-            if (!sel) return;
-            const prevVal = sel.value || 'both';
-            const currCount = summary.byWeek.get(win.currentKey)?.total || 0;
-            const prevCount = summary.byWeek.get(win.previousKey)?.total || 0;
-            const bothCount = currCount + prevCount;
+            const labelEl = document.getElementById('weekFilterLabel');
+            const menuEl = document.getElementById('weekFilterMenu');
+            if (!labelEl || !menuEl) return;
 
-            const extraWeeks = summary.list.filter(w => w.key !== win.currentKey && w.key !== win.previousKey);
-            const extraOpts = extraWeeks
-                .map(w => `<option value="${w.key}">Semana ${w.num} (${w.range}) · ${w.total}</option>`)
-                .join('');
-            sel.innerHTML = `
-                <option value="both">Esta semana y semana pasada · ${bothCount}</option>
-                <option value="current">Esta semana (${formatShortAR(win.currStart)} - ${formatShortAR(win.currEnd)}) · ${currCount}</option>
-                <option value="previous">Semana pasada (${formatShortAR(win.prevStart)} - ${formatShortAR(win.prevEnd)}) · ${prevCount}</option>
-                ${extraOpts}
-                <option value="all">Todas las semanas · ${summary.totalAll}</option>
+            const isAll = isAllWeeksEffectivelySelected(summary);
+            const checkedWeeks = getSelectedWeeksList(summary);
+            const checkedTotal = checkedWeeks.reduce((acc, w) => acc + w.total, 0);
+            const hasMultipleYears = new Set(summary.list.map(w => w.year)).size > 1;
+
+            if (summary.list.length === 0) {
+                labelEl.textContent = 'Todas las semanas · 0';
+            } else if (isAll) {
+                labelEl.textContent = `Todas las semanas · ${summary.totalAll}`;
+            } else if (checkedWeeks.length === 0) {
+                labelEl.textContent = 'Ninguna semana tildada';
+            } else if (checkedWeeks.length === 1) {
+                const w0 = checkedWeeks[0];
+                labelEl.textContent = `Semana ${w0.num} (${w0.range}) · ${w0.total}`;
+            } else if (checkedWeeks.length === 2) {
+                labelEl.textContent = `Sem. ${checkedWeeks[0].num} y ${checkedWeeks[1].num} · ${checkedTotal}`;
+            } else {
+                labelEl.textContent = `${checkedWeeks.length} semanas tildadas · ${checkedTotal}`;
+            }
+
+            const prevListEl = menuEl.querySelector('.pa-week-menu-list');
+            const prevScrollTop = prevListEl ? prevListEl.scrollTop : 0;
+
+            const weeksHtml = summary.list.length === 0
+                ? `<div class="pa-empty" style="padding:12px;">Sin semanas registradas</div>`
+                : summary.list.map(w => {
+                    const checked = isWeekSelected(w.key);
+                    const yearSuffix = hasMultipleYears ? ` · ${w.year}` : '';
+                    return `
+                        <label class="pa-week-opt ${checked ? 'checked' : ''}">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWeekFilter('${escapeHtml(w.key)}')">
+                            <span class="pa-week-opt-main">
+                                <span class="pa-week-opt-title">Semana ${w.num}${yearSuffix}</span>
+                                <span class="pa-week-opt-range">${escapeHtml(w.range)}</span>
+                            </span>
+                            <span class="pa-week-opt-count">${w.total}</span>
+                        </label>`;
+                }).join('');
+
+            menuEl.innerHTML = `
+                <div class="pa-week-menu-top">
+                    <label class="pa-week-opt pa-week-opt-all ${isAll ? 'checked' : ''}">
+                        <input type="checkbox" ${isAll ? 'checked' : ''} onchange="toggleAllWeeksFilter()">
+                        <span class="pa-week-opt-main">
+                            <span class="pa-week-opt-title">Todas las semanas</span>
+                        </span>
+                        <span class="pa-week-opt-count">${summary.totalAll}</span>
+                    </label>
+                    <button type="button" class="pa-week-clear-btn" onclick="clearSelectedWeeks()" ${checkedWeeks.length === 0 ? 'disabled' : ''} title="Quitar todos los tildes">Destildar</button>
+                </div>
+                <div class="pa-week-menu-list">${weeksHtml}</div>
             `;
-            const validValues = new Set(['both', 'current', 'previous', 'all', ...extraWeeks.map(w => w.key)]);
-            sel.value = validValues.has(prevVal) ? prevVal : 'both';
+
+            const newListEl = menuEl.querySelector('.pa-week-menu-list');
+            if (newListEl && prevScrollTop > 0) newListEl.scrollTop = prevScrollTop;
         }
 
         function getFilteredWeekRows() {
@@ -2616,7 +3033,8 @@
             const summary = getWeeklySummary(win);
             populateWeekFilter(win, summary);
             populateAreaFilter();
-            const period = document.getElementById('filterPeriod')?.value || 'both';
+            const isAllWeeks = isAllWeeksEffectivelySelected(summary);
+            const checkedWeeks = getSelectedWeeksList(summary);
             const areaFilter = document.getElementById('filterArea')?.value || '';
             const techStateFilter = document.getElementById('filterTechState')?.value || '';
             const brocheFilter = document.getElementById('filterBroche')?.value || '';
@@ -2626,17 +3044,22 @@
 
             const subtitle = document.getElementById('paRangeSubtitle');
             if (subtitle) {
-                subtitle.textContent = `Esta: ${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)} · Pas.: ${formatShortAR(win.prevStart)}-${formatShortAR(win.prevEnd)}`;
+                if (summary.list.length === 0) {
+                    subtitle.textContent = 'Sin planillas registradas';
+                } else if (isAllWeeks) {
+                    subtitle.textContent = `Todas las semanas · ${summary.list.length} semana${summary.list.length === 1 ? '' : 's'}`;
+                } else if (checkedWeeks.length === 0) {
+                    subtitle.textContent = 'Ninguna semana tildada';
+                } else if (checkedWeeks.length === 1) {
+                    subtitle.textContent = `Semana ${checkedWeeks[0].num} (${checkedWeeks[0].range})`;
+                } else {
+                    const preview = checkedWeeks.slice(0, 3).map(w => `Sem. ${w.num}`).join(', ');
+                    subtitle.textContent = `${checkedWeeks.length} semanas tildadas (${preview}${checkedWeeks.length > 3 ? '…' : ''})`;
+                }
             }
 
             const brocheMap = getBrocheMap(planillas);
-            const matchesPeriod = (weekInfo, isCurrent, isPrev) => {
-                if (period === 'both') return isCurrent || isPrev;
-                if (period === 'current') return isCurrent;
-                if (period === 'previous') return isPrev;
-                if (period === 'all') return true;
-                return weekInfo.key === period;
-            };
+            const matchesWeek = (weekInfo) => isWeekSelected(weekInfo.key);
 
             const rows = [];
             const handledBroches = new Set();
@@ -2666,7 +3089,7 @@
                         };
                     });
 
-                    if (!memberMeta.some(mm => matchesPeriod(mm.weekInfo, mm.isCurrent, mm.isPrev))) return;
+                    if (!memberMeta.some(mm => matchesWeek(mm.weekInfo))) return;
                     if (areaFilter && !memberMeta.some(mm => mm.areas.some(a => a.key === areaFilter))) return;
                     if (techStateFilter && !memberMeta.some(mm => mm.techStateInfo && mm.techStateInfo.key === techStateFilter)) return;
 
@@ -2708,7 +3131,7 @@
                 const isCurrent = weekInfo.key === win.currentKey;
                 const isPrev = weekInfo.key === win.previousKey;
 
-                if (!matchesPeriod(weekInfo, isCurrent, isPrev)) return;
+                if (!matchesWeek(weekInfo)) return;
 
                 const sheetAreas = extractPlanillaAreas(p);
                 if (areaFilter && !sheetAreas.some(a => a.key === areaFilter)) return;
@@ -2743,7 +3166,7 @@
                 return getPdtDisplay(b.planilla).localeCompare(getPdtDisplay(a.planilla));
             });
 
-            return { rows, period, win, summary };
+            return { rows, win, summary, isAllWeeks, checkedWeeks };
         }
 
         function render() {
@@ -2754,7 +3177,7 @@
                 return;
             }
 
-            const { rows, period, win, summary } = getFilteredWeekRows();
+            const { rows, win, summary, isAllWeeks, checkedWeeks } = getFilteredWeekRows();
             const buckets = Object.fromEntries(STATE_GROUPS.map(g => [g.id, []]));
             rows.forEach(r => {
                 buckets[classifyGroup(r.estadoPDT || r.planilla.estadoPDT)].push(r);
@@ -2779,20 +3202,14 @@
             }
 
             let totalSubLabel = 'Ver por semana';
-            if (period === 'both') {
-                const currCount = rows.filter(r => r.isCurrent).reduce((acc, r) => acc + r.members.length, 0);
-                const prevCount = rows.filter(r => r.isPrev).reduce((acc, r) => acc + r.members.length, 0);
-                totalSubLabel = `Esta: ${currCount} · Pas.: ${prevCount}`;
-            } else if (period === 'current') {
-                totalSubLabel = `Esta sem. (${formatShortAR(win.currStart)}-${formatShortAR(win.currEnd)})`;
-            } else if (period === 'previous') {
-                totalSubLabel = `Sem. pas. (${formatShortAR(win.prevStart)}-${formatShortAR(win.prevEnd)})`;
-            } else if (period === 'all') {
-                const weekSet = new Set(rows.map(r => r.weekInfo.key));
-                totalSubLabel = `${weekSet.size} semana${weekSet.size === 1 ? '' : 's'}`;
+            if (isAllWeeks) {
+                totalSubLabel = `${summary.list.length} semana${summary.list.length === 1 ? '' : 's'}`;
+            } else if (checkedWeeks.length === 0) {
+                totalSubLabel = 'Ninguna tildada';
+            } else if (checkedWeeks.length === 1) {
+                totalSubLabel = `Sem. ${checkedWeeks[0].num} (${checkedWeeks[0].range})`;
             } else {
-                const wInfo = summary.byWeek.get(period);
-                totalSubLabel = wInfo ? `Sem. ${wInfo.num} (${wInfo.range})` : period;
+                totalSubLabel = `${checkedWeeks.length} semanas`;
             }
             if (brocheCountInView > 0) {
                 totalSubLabel += ` · 📎${brocheCountInView}`;
@@ -2836,13 +3253,15 @@
 
             if (groupsToRender.length === 0) {
                 const untickedCount = availableGroups.reduce((acc, g) => acc + (!selectedGroups.has(g.id) ? buckets[g.id].length : 0), 0);
-                let emptyMsg = 'No hay planillas para la semana o filtros seleccionados.';
-                if (availableGroups.length > 0 && visibleSelectedGroups.length === 0) {
+                let emptyMsg = 'No hay planillas para las semanas o filtros seleccionados.';
+                if (!isAllWeeks && checkedWeeks.length === 0 && summary.list.length > 0) {
+                    emptyMsg = 'Ninguna semana tildada. Tildá una o más semanas en el filtro o elegí «Todas las semanas».';
+                } else if (availableGroups.length > 0 && visibleSelectedGroups.length === 0) {
                     emptyMsg = untickedCount > 0
-                        ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en esta semana). Tildá los estados arriba o tocá «✓ Todos».`
+                        ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en las semanas tildadas). Tildá los estados arriba o tocá «✓ Todos».`
                         : 'Ningún estado tildado. Tildá los estados arriba o tocá «✓ Todos».';
                 } else if (untickedCount > 0) {
-                    emptyMsg = `No hay planillas en los estados tildados para esta semana (hay ${untickedCount} en otros estados sin tildar — tildalos arriba o tocá «✓ Todos»).`;
+                    emptyMsg = `No hay planillas en los estados tildados para las semanas seleccionadas (hay ${untickedCount} en otros estados sin tildar — tildalos arriba o tocá «✓ Todos»).`;
                 }
                 container.innerHTML = `<div class="pa-card"><div class="pa-empty">${emptyMsg}</div></div>`;
                 return;
@@ -2852,17 +3271,14 @@
                 const list = buckets[g.id];
                 let lastWeekKey = null;
                 const bodyHtml = list.map((rowItem) => {
-                    const { planilla: p, dateObj, weekInfo, isCurrent, isPrev } = rowItem;
+                    const { planilla: p, dateObj, weekInfo, isCurrent } = rowItem;
                     let weekHeaderHtml = '';
                     if (weekInfo.key !== lastWeekKey) {
                         lastWeekKey = weekInfo.key;
-                        const wPrefix = isCurrent ? 'Esta semana' : (isPrev ? 'Semana pasada' : `Semana ${weekInfo.num}`);
-                        weekHeaderHtml = `<div class="pa-week-divider">${wPrefix} · ${weekInfo.range}</div>`;
+                        weekHeaderHtml = `<div class="pa-week-divider">Semana ${weekInfo.num} · ${weekInfo.range}</div>`;
                     }
 
-                    const weekBadge = isCurrent
-                        ? '<span class="pa-week-tag pa-week-current" style="flex-shrink:0;">Esta sem.</span>'
-                        : (isPrev ? '<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. pasada</span>' : `<span class="pa-week-tag pa-week-prev" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`);
+                    const weekBadge = `<span class="pa-week-tag ${isCurrent ? 'pa-week-current' : 'pa-week-prev'}" style="flex-shrink:0;">Sem. ${weekInfo.num}</span>`;
 
                     // TARJETA AGRUPADA DE BROCHE (1 tarjeta por paquete, estado unificado, MO y Materiales por PDT)
                     if (rowItem.type === 'broche') {
@@ -2939,7 +3355,7 @@
                                                     <span>· ${escapeHtml(mDateStr)}</span>
                                                     ${mTec ? `<span title="${escapeHtml(mTec.fullLabel)}">${mTec.icon}</span>` : ''}
                                                 </div>
-                                                <button type="button" class="pa-broche-mini-print" data-id="${mId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir solo esta PDT">🖨️</button>
+                                                <button type="button" class="pa-broche-mini-print" data-id="${mId}" onclick="printPlanillaInPanel(this.dataset.id)" title="Imprimir solo esta PDT">🖨️</button>
                                             </div>
                                             <div class="pa-item-extra">
                                                 <input type="text" class="pa-mini-input pa-mo-input" data-id="${mId}" data-broche="${safeBid}" value="${escapeHtml(mMoVal)}" placeholder="Mano de obra (${escapeHtml(mLabel)})" title="Mano de obra de ${escapeHtml(mLabel)}" oninput="onBrocheMemberFieldChange(this.dataset.broche, this.dataset.id, 'manoObra', this.value)">
@@ -2986,8 +3402,8 @@
                                         <button type="button" class="pa-icon-btn pa-save-btn pa-broche-save-btn ${isDirty ? 'dirty' : ''}" data-broche="${safeBid}" onclick="saveBrocheChanges(this.dataset.broche)" title="${isDirty ? 'Guardar estado del broche e importes por PDT' : 'Guardar cambios del broche'}">💾</button>
                                         <button type="button" class="pa-icon-btn pa-broche-btn" data-broche="${safeBid}" onclick="openBrocheModalById(this.dataset.broche)" title="Gestionar broche (sumar/quitar/desabrochar)">📎</button>
                                         <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="generateInformeForBroche(this.dataset.broche)" title="Generar Informe técnico de este broche">📊</button>
-                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="sendBrocheToPlanillas('PRINT_BROCHE_BY_ID', this.dataset.broche)" title="Imprimir broche completo (carátula + ${members.length} PDT)">🖨️</button>
-                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="sendBrocheToPlanillas('EXPORT_BROCHE_PDF_BY_ID', this.dataset.broche)" title="Descargar PDF del broche (carátula + ${members.length} PDT)">📄</button>
+                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="printBrocheInPanel(this.dataset.broche)" title="Imprimir broche completo (carátula + ${members.length} PDT)">🖨️</button>
+                                        <button type="button" class="pa-icon-btn" data-broche="${safeBid}" onclick="exportBrochePdfInPanel(this.dataset.broche)" title="Descargar PDF del broche (carátula + ${members.length} PDT)">📄</button>
                                     </div>
                                 </div>
                                 <button type="button" class="pa-broche-toggle" data-broche="${safeBid}" onclick="toggleBrocheMembers(this.dataset.broche)">
@@ -3051,7 +3467,7 @@
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openBrocheModalForPlanilla(this.dataset.id)" title="Abrochar con otras planillas">📎</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="generateInformeForPlanilla(this.dataset.id)" title="Generar Informe técnico de esta planilla">📊</button>
                                     <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="openHistoryModal(this.dataset.id)" title="Historial de estado">🕒</button>
-                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="sendToPlanillas('PRINT_PLANILLA_BY_ID', this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
+                                    <button type="button" class="pa-icon-btn" data-id="${safeId}" onclick="printPlanillaInPanel(this.dataset.id)" title="Imprimir / Ver PDF">🖨️</button>
                                 </div>
                             </div>
                             <div class="pa-item-extra">
@@ -3099,7 +3515,6 @@
             render();
         };
 
-        document.getElementById('filterPeriod')?.addEventListener('change', render);
         document.getElementById('filterArea')?.addEventListener('change', render);
         document.getElementById('filterTechState')?.addEventListener('change', render);
         document.getElementById('filterBroche')?.addEventListener('change', render);
@@ -3116,7 +3531,9 @@
         });
         document.getElementById('searchInput')?.addEventListener('input', render);
         document.getElementById('btnClearFilters')?.addEventListener('click', () => {
-            document.getElementById('filterPeriod').value = 'both';
+            allWeeksSelected = true;
+            selectedWeeks.clear();
+            closeWeekDropdown();
             const areaSel = document.getElementById('filterArea');
             if (areaSel) areaSel.value = '';
             const techSel = document.getElementById('filterTechState');
@@ -3127,6 +3544,14 @@
             DEFAULT_SELECTED_GROUPS.forEach(id => selectedGroups.add(id));
             document.getElementById('searchInput').value = '';
             render();
+        });
+
+        document.addEventListener('click', e => {
+            const dd = document.getElementById('weekFilterDropdown');
+            if (!dd) return;
+            const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+            if (path.includes(dd) || dd.contains(e.target)) return;
+            closeWeekDropdown();
         });
 
         window.addEventListener('storage', e => {
@@ -3172,6 +3597,7 @@
 
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
+                closeWeekDropdown();
                 closeHistoryModal();
                 closeWeeksModal();
                 closeBrocheModal();
