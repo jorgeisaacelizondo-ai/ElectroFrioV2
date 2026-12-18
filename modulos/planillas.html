@@ -50,7 +50,7 @@
 
         body {
             margin: 0;
-            padding: 24px 30px;
+            padding: 14px 16px;
             background-color: var(--bg-main, #0b1320);
             color: var(--text-primary, #ffffff);
             font-family: 'Inter', sans-serif;
@@ -70,14 +70,14 @@
             background-color: var(--bg-card, #16243d);
             border: 1px solid var(--border-color, #1e3656);
             border-radius: 14px;
-            padding: 16px 20px;
-            margin-bottom: 20px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 15px;
+            gap: 12px;
         }
 
         .pdt-header-title {
@@ -115,9 +115,9 @@
             background-color: var(--bg-card, #16243d);
             border: 1px solid var(--border-color, #1e3656);
             border-radius: 14px;
-            padding: 20px;
+            padding: 14px 12px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
 
         .filters-bar {
@@ -270,16 +270,19 @@
         .broche-badge {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            margin-top: 4px;
-            padding: 2px 7px;
+            gap: 3px;
+            margin-top: 3px;
+            padding: 2px 5px;
             border-radius: 5px;
-            font-size: 10.5px;
+            font-size: 11px;
             font-weight: 700;
             color: #c4b5fd;
             background: rgba(124, 58, 237, 0.18);
             border: 1px solid rgba(139, 92, 246, 0.48);
             cursor: pointer;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
             transition: background 0.15s, border-color 0.15s, transform 0.12s;
         }
@@ -298,9 +301,9 @@
         }
         .broche-badge-name {
             display: block;
-            font-size: 10px;
+            font-size: 9.5px;
             color: var(--text-muted);
-            max-width: 155px;
+            max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -686,6 +689,330 @@
             background-color: rgba(255, 255, 255, 0.02);
         }
 
+        /* ==============================================================
+           TABLA PRINCIPAL DE PLANILLAS: VISTA COMPLETA SIN CORTE HORIZONTAL
+           ============================================================== */
+        #worksheetsCustomTable {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 11.5px;
+        }
+        body.role-administrador #worksheetsCustomTable {
+            min-width: 990px;
+        }
+        body.role-colaborador #worksheetsCustomTable {
+            min-width: 760px;
+        }
+        @media (min-width: 1040px) {
+            #worksheetsTableScroll {
+                overflow-x: clip;
+            }
+            #worksheetsTopScroll {
+                display: none !important;
+            }
+            #worksheetsCustomTable thead th {
+                position: sticky;
+                top: 0;
+                z-index: 15;
+                background-color: var(--bg-card, #16243d);
+                box-shadow: inset 0 -2px 0 var(--border-color, #1e3656);
+            }
+            body.light-mode #worksheetsCustomTable thead th {
+                background-color: var(--bg-card, #ffffff);
+            }
+        }
+        #worksheetsCustomTable th {
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: 0;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: normal;
+            vertical-align: bottom;
+            overflow: hidden;
+            border-right: 1px solid rgba(30, 54, 86, 0.25);
+        }
+        #worksheetsCustomTable td {
+            padding: 7px 4px;
+            font-size: 11.5px;
+            line-height: 1.3;
+            vertical-align: middle;
+            word-break: normal;
+            overflow-wrap: break-word;
+            overflow: hidden;
+            border-right: 1px solid rgba(30, 54, 86, 0.22);
+        }
+        #worksheetsCustomTable th:last-child,
+        #worksheetsCustomTable td:last-child,
+        #worksheetsCustomTable tr.day-group-header-row td {
+            border-right: none;
+        }
+        body.light-mode #worksheetsCustomTable th,
+        body.light-mode #worksheetsCustomTable td {
+            border-right-color: rgba(15, 23, 42, 0.08);
+        }
+        #worksheetsCustomTable tbody tr:not(.day-group-header-row):hover td {
+            background-color: rgba(0, 191, 255, 0.055);
+        }
+        body.light-mode #worksheetsCustomTable tbody tr:not(.day-group-header-row):hover td {
+            background-color: rgba(2, 132, 199, 0.05);
+        }
+
+        /* Distribución proporcional exacta de columnas (Admin: 15 columnas = 100.0%) */
+        body.role-administrador #worksheetsCustomTable .col-check     { width: 2.4%; text-align: center; padding-left: 2px; padding-right: 2px; }
+        body.role-administrador #worksheetsCustomTable .col-fecha     { width: 7.4%; }
+        body.role-administrador #worksheetsCustomTable .col-autor     { width: 6.7%; }
+        body.role-administrador #worksheetsCustomTable .col-codigo    { width: 7.8%; }
+        body.role-administrador #worksheetsCustomTable .col-cliente   { width: 7.8%; }
+        body.role-administrador #worksheetsCustomTable .col-domicilio { width: 7.6%; }
+        body.role-administrador #worksheetsCustomTable .col-area      { width: 8.6%; }
+        body.role-administrador #worksheetsCustomTable .col-horario   { width: 5.4%; }
+        body.role-administrador #worksheetsCustomTable .col-colabs    { width: 6.4%; }
+        body.role-administrador #worksheetsCustomTable .col-est-tec   { width: 6.9%; }
+        body.role-administrador #worksheetsCustomTable .col-mo        { width: 6.1%; padding-left: 3px; padding-right: 3px; }
+        body.role-administrador #worksheetsCustomTable .col-mat       { width: 6.9%; padding-left: 3px; padding-right: 3px; }
+        body.role-administrador #worksheetsCustomTable .col-estado    { width: 8.5%; padding-left: 3px; padding-right: 3px; }
+        body.role-administrador #worksheetsCustomTable .col-impreso   { width: 3.8%; text-align: center; padding-left: 2px; padding-right: 2px; }
+        body.role-administrador #worksheetsCustomTable .col-acciones  { width: 7.7%; text-align: center; padding-left: 1px; padding-right: 1px; }
+
+        /* Distribución exacta de columnas (Colaborador: 10 columnas = 100.0%) */
+        body.role-colaborador #worksheetsCustomTable .col-fecha     { width: 8.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-autor     { width: 7.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-codigo    { width: 10.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-cliente   { width: 13.0%; }
+        body.role-colaborador #worksheetsCustomTable .col-domicilio { width: 14.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-area      { width: 10.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-horario   { width: 7.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-colabs    { width: 10.0%; }
+        body.role-colaborador #worksheetsCustomTable .col-est-tec   { width: 9.5%; }
+        body.role-colaborador #worksheetsCustomTable .col-acciones  { width: 8.5%; text-align: center; }
+
+        /* Celdas compactas y legibles */
+        .pdt-date-wrap,
+        .pdt-code-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1px;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        .pdt-code-wrap > div {
+            max-width: 100%;
+            overflow: hidden;
+        }
+        .pdt-date-main {
+            font-size: 11px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .pdt-date-day {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+            line-height: 1.2;
+        }
+        .pdt-code-val {
+            color: var(--color-blue);
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            display: inline-block;
+        }
+        .pdt-code-draft {
+            background: rgba(247, 208, 2, 0.18);
+            color: #f7d002;
+            border: 1px solid rgba(247, 208, 2, 0.4);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            display: inline-block;
+        }
+        .pdt-author-badge {
+            font-weight: 700;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            line-height: 1.2;
+            display: inline-block;
+            max-width: 100%;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-align: center;
+        }
+        .pdt-horario-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .pdt-horario-end {
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        /* Inputs y selects compactos de la tabla (chevron compacto para no cortar texto) */
+        #worksheetsCustomTable .pdt-cell-input {
+            width: 100%;
+            min-width: 0;
+            padding: 4px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-transform: uppercase;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 4px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        #worksheetsCustomTable .pdt-cell-input:focus,
+        #worksheetsCustomTable .pdt-cell-select:focus,
+        #worksheetsCustomTable .pdt-cell-impreso:focus {
+            border-color: var(--color-blue, #00bfff);
+            box-shadow: 0 0 0 2px rgba(0, 191, 255, 0.2);
+        }
+        #worksheetsCustomTable .pdt-cell-select,
+        #worksheetsCustomTable .pdt-cell-impreso {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23cbd5e1' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 4px center;
+            background-size: 8px 5px;
+        }
+        body.light-mode #worksheetsCustomTable .pdt-cell-select,
+        body.light-mode #worksheetsCustomTable .pdt-cell-impreso {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23475569' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
+        #worksheetsCustomTable .pdt-cell-select {
+            width: 100%;
+            min-width: 0;
+            padding: 4px 14px 4px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 5px;
+            box-sizing: border-box;
+            text-overflow: ellipsis;
+        }
+        #worksheetsCustomTable .pdt-cell-impreso {
+            width: 100%;
+            max-width: 38px;
+            min-width: 0;
+            padding: 4px 11px 4px 3px;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        /* Acciones en cuadrícula ordenada 3x2 para ahorrar ancho sin perder comodidad */
+        #worksheetsCustomTable .action-btns-group {
+            display: inline-grid;
+            grid-template-columns: repeat(3, 24px);
+            gap: 2px;
+            justify-content: center;
+            align-items: center;
+            white-space: normal !important;
+        }
+        body.role-colaborador #worksheetsCustomTable .action-btns-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        #worksheetsCustomTable .pdt-action-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        #worksheetsCustomTable .pdt-action-btn:hover {
+            transform: scale(1.08);
+            filter: brightness(1.12);
+        }
+
+        /* Mayor aire y tipografía en pantallas grandes (>= 1380px dentro del iframe) */
+        @media (min-width: 1380px) {
+            body.role-administrador #worksheetsCustomTable .col-check     { width: 1.8%; }
+            body.role-administrador #worksheetsCustomTable .col-fecha     { width: 5.6%; }
+            body.role-administrador #worksheetsCustomTable .col-autor     { width: 5.6%; }
+            body.role-administrador #worksheetsCustomTable .col-codigo    { width: 7.8%; }
+            body.role-administrador #worksheetsCustomTable .col-cliente   { width: 9.4%; }
+            body.role-administrador #worksheetsCustomTable .col-domicilio { width: 9.6%; }
+            body.role-administrador #worksheetsCustomTable .col-area      { width: 8.4%; }
+            body.role-administrador #worksheetsCustomTable .col-horario   { width: 4.4%; }
+            body.role-administrador #worksheetsCustomTable .col-colabs    { width: 6.8%; }
+            body.role-administrador #worksheetsCustomTable .col-est-tec   { width: 7.8%; }
+            body.role-administrador #worksheetsCustomTable .col-mo        { width: 7.2%; }
+            body.role-administrador #worksheetsCustomTable .col-mat       { width: 7.2%; }
+            body.role-administrador #worksheetsCustomTable .col-estado    { width: 8.8%; }
+            body.role-administrador #worksheetsCustomTable .col-impreso   { width: 3.2%; }
+            body.role-administrador #worksheetsCustomTable .col-acciones  { width: 6.4%; }
+
+            #worksheetsCustomTable th {
+                padding: 9px 6px;
+                font-size: 11px;
+            }
+            #worksheetsCustomTable td {
+                padding: 8px 6px;
+                font-size: 12px;
+            }
+            .pdt-date-main,
+            .pdt-code-val {
+                font-size: 12px;
+            }
+            .pdt-horario-stack {
+                font-size: 11.5px;
+            }
+            #worksheetsCustomTable .pdt-cell-input {
+                font-size: 11.5px;
+                padding: 5px 6px;
+            }
+            #worksheetsCustomTable .pdt-cell-select {
+                font-size: 11.5px;
+                padding: 5px 16px 5px 6px;
+            }
+            #worksheetsCustomTable .pdt-cell-impreso {
+                max-width: 44px;
+                font-size: 11.5px;
+                padding: 5px 12px 5px 4px;
+            }
+            #worksheetsCustomTable .action-btns-group {
+                grid-template-columns: repeat(3, 28px);
+                gap: 4px;
+            }
+            #worksheetsCustomTable .pdt-action-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 13px;
+            }
+        }
+
         /* Badges de Estado */
         @keyframes spin {
             from { transform: rotate(0deg); }
@@ -721,22 +1048,25 @@
         .area-badges-wrap {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
+            gap: 3px;
             align-items: center;
-            min-width: 120px;
-            max-width: 230px;
+            min-width: 0;
+            max-width: 100%;
         }
         .area-badge {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 2px 7px;
+            gap: 3px;
+            padding: 2px 5px;
             border-radius: 5px;
-            font-size: 10.5px;
+            font-size: 11px;
             font-weight: 700;
-            line-height: 1.25;
-            white-space: nowrap;
-            letter-spacing: 0.15px;
+            line-height: 1.2;
+            max-width: 100%;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+            letter-spacing: 0;
         }
         .area-badge.area-electricidad      { color: #fbbf24; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.38); }
         .area-badge.area-refrigeracion     { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.38); }
@@ -760,13 +1090,17 @@
         .tech-state-badge {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 3px 8px;
-            border-radius: 6px;
+            gap: 3px;
+            padding: 2px 6px;
+            border-radius: 5px;
             font-size: 11px;
             font-weight: 700;
-            line-height: 1.25;
-            white-space: nowrap;
+            line-height: 1.2;
+            max-width: 100%;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-align: left;
         }
         .tech-state-badge.est-tec-listo        { color: #10b981; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); }
         .tech-state-badge.est-tec-pendiente    { color: #f59e0b; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); }
@@ -1209,10 +1543,34 @@
             }
 
             /* Convertir tabla en tarjetas verticales táctiles seguras contra desbordes */
+            #worksheetsCustomTable,
             .custom-table {
                 width: 100% !important;
+                min-width: 0 !important;
                 max-width: 100% !important;
+                table-layout: auto !important;
                 box-sizing: border-box !important;
+            }
+            #worksheetsCustomTable td {
+                border-right: none !important;
+                font-size: 13px !important;
+            }
+            .pdt-date-wrap,
+            .pdt-code-wrap {
+                align-items: flex-end !important;
+                text-align: right !important;
+            }
+            .pdt-horario-stack {
+                flex-direction: row !important;
+                gap: 4px !important;
+                justify-content: flex-end !important;
+                font-size: 12px !important;
+            }
+            .pdt-horario-end {
+                font-size: 12px !important;
+            }
+            #worksheetsCustomTable .pdt-cell-impreso {
+                max-width: 55% !important;
             }
             .custom-table thead {
                 display: none !important;
@@ -1496,23 +1854,23 @@
             <table class="custom-table" id="worksheetsCustomTable">
                 <thead>
                     <tr>
-                        <th class="role-admin-only" style="width: 40px; text-align: center;">
-                            <input type="checkbox" id="selectAllWorksheets" onchange="toggleAllWorksheets(this.checked)" style="cursor: pointer; width: 16px; height: 16px;">
+                        <th class="role-admin-only col-check">
+                            <input type="checkbox" id="selectAllWorksheets" onchange="toggleAllWorksheets(this.checked)" style="cursor: pointer; width: 15px; height: 15px;">
                         </th>
-                        <th>FECHA</th>
-                        <th>AUTOR</th>
-                        <th>ID / CÓDIGO PDT</th>
-                        <th>CLIENTE</th>
-                        <th>DOMICILIO</th>
-                        <th>ÁREA</th>
-                        <th>HORARIO</th>
-                        <th>COLABORADORES</th>
-                        <th>ESTADO TÉCNICO</th>
-                        <th class="role-admin-only">MANO DE OBRA</th>
-                        <th class="role-admin-only">MATERIALES</th>
-                        <th class="role-admin-only">ESTADO</th>
-                        <th class="role-admin-only" style="text-align: center; font-size: 14px;" title="¿Impreso?">🖨️</th>
-                        <th style="text-align: center; min-width: 195px; white-space: nowrap;">ACCIONES</th>
+                        <th class="col-fecha">FECHA</th>
+                        <th class="col-autor">AUTOR</th>
+                        <th class="col-codigo">CÓDIGO PDT</th>
+                        <th class="col-cliente">CLIENTE</th>
+                        <th class="col-domicilio">DOMICILIO</th>
+                        <th class="col-area">ÁREA</th>
+                        <th class="col-horario">HORARIO</th>
+                        <th class="col-colabs">COLAB.</th>
+                        <th class="col-est-tec">ESTADO TÉCNICO</th>
+                        <th class="role-admin-only col-mo">MANO DE OBRA</th>
+                        <th class="role-admin-only col-mat">MATERIALES</th>
+                        <th class="role-admin-only col-estado">ESTADO</th>
+                        <th class="role-admin-only col-impreso" style="font-size: 13px;" title="¿Impreso?">🖨️</th>
+                        <th class="col-acciones">ACCIONES</th>
                     </tr>
                 </thead>
                 <tbody id="worksheetsTableBody">
@@ -2326,10 +2684,10 @@
                 }
             }
             const dateDisplay = formatDateToAR(dStr);
-            if (!dateObj || isNaN(dateObj.getTime())) return `<div>${dateDisplay}</div>`;
+            if (!dateObj || isNaN(dateObj.getTime())) return `<div class="pdt-date-wrap"><div class="pdt-date-main">${dateDisplay}</div></div>`;
             const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
             const dayName = days[dateObj.getDay()] || '';
-            return `<div>${dateDisplay}</div><div style="font-size: 11px; color: var(--text-muted); font-weight: normal;">${dayName}</div>`;
+            return `<div class="pdt-date-wrap"><div class="pdt-date-main">${dateDisplay}</div><div class="pdt-date-day">${dayName}</div></div>`;
         }
 
         const PLANILLA_ESTADOS_OPTIONS = [
@@ -2593,9 +2951,9 @@
         function renderDomicilioCell(address) {
             const addr = (address || '').trim();
             if (!addr || addr === 'Sin especificar') {
-                return '<span style="color: var(--text-muted); font-size: 12px;">Sin especificar</span>';
+                return '<span style="color: var(--text-muted); font-size: 11px;">Sin especificar</span>';
             }
-            return `<span style="font-size: 12px; color: var(--color-blue); text-align: left; word-break: break-word; line-height: 1.3;">${addr}</span>`;
+            return `<span style="font-size: 11.5px; color: var(--color-blue); text-align: left; overflow-wrap: break-word; line-height: 1.3; display: inline-block;" title="${escapePlanillaEstadoHtml(addr)}">${escapePlanillaEstadoHtml(addr)}</span>`;
         }
 
         // Helper para Badge de Autor
@@ -2612,7 +2970,7 @@
             let hash = 0;
             for (let i = 0; i < author.length; i++) hash = author.charCodeAt(i) + ((hash << 5) - hash);
             const p = palettes[Math.abs(hash) % palettes.length];
-            return `<span style="color: ${p.text}; font-weight: 700; background: ${p.bg}; border: 1px solid ${p.border}; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-block; white-space: nowrap;">${author}</span>`;
+            return `<span class="pdt-author-badge" style="color: ${p.text}; background: ${p.bg}; border: 1px solid ${p.border};" title="${escapePlanillaEstadoHtml(author)}">${escapePlanillaEstadoHtml(author)}</span>`;
         }
 
         // 6. RENDERIZADO DE TABLA DE PLANILLAS
@@ -2891,14 +3249,27 @@
                     tr.style.borderLeft = '3px solid var(--color-blue, #00bfff)';
                 }
 
-                // Horario limpio
+                // Horario compacto en 2 líneas para lectura rápida sin ocupar ancho extra
                 let horarioStr = "08:00HS-17:00HS";
+                let horarioHtml = "";
                 if (p.horaEntrada && p.horaSalida) {
                     horarioStr = `${p.horaEntrada}HS-${p.horaSalida}HS`;
+                    horarioHtml = `<div class="pdt-horario-stack" title="${escapePlanillaEstadoHtml(horarioStr)}"><span>${escapePlanillaEstadoHtml(p.horaEntrada)}</span><span class="pdt-horario-end">a ${escapePlanillaEstadoHtml(p.horaSalida)}</span></div>`;
                 } else if (p.horaEntrada) {
                     horarioStr = `${p.horaEntrada}HS`;
+                    horarioHtml = `<div class="pdt-horario-stack"><span>${escapePlanillaEstadoHtml(p.horaEntrada)}HS</span></div>`;
                 } else if (p.timeRange) {
-                    horarioStr = p.timeRange;
+                    horarioStr = String(p.timeRange);
+                    const trParts = horarioStr.split(/\s*(?:-|–|a)\s*/i).map(s => s.trim()).filter(Boolean);
+                    if (trParts.length >= 2) {
+                        const t1 = trParts[0].replace(/hs$/i, '');
+                        const t2 = trParts[1].replace(/hs$/i, '');
+                        horarioHtml = `<div class="pdt-horario-stack" title="${escapePlanillaEstadoHtml(horarioStr)}"><span>${escapePlanillaEstadoHtml(t1)}</span><span class="pdt-horario-end">a ${escapePlanillaEstadoHtml(t2)}</span></div>`;
+                    } else {
+                        horarioHtml = `<div class="pdt-horario-stack"><span>${escapePlanillaEstadoHtml(horarioStr)}</span></div>`;
+                    }
+                } else {
+                    horarioHtml = `<div class="pdt-horario-stack" title="${horarioStr}"><span>08:00</span><span class="pdt-horario-end">a 17:00</span></div>`;
                 }
 
                 // Colaboradores (resaltando el nombre del técnico logueado en vista colaborador)
@@ -2940,59 +3311,59 @@
                     </div>`
                     : '';
 
-                const pdtCodeDisplay = (p.status === 'Borrador'
-                    ? `<span style="background: rgba(247, 208, 2, 0.18); color: #f7d002; border: 1px solid rgba(247, 208, 2, 0.4); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${pdtCode}</span>`
-                    : `<span style="color: var(--color-blue); font-weight: 700; font-family: 'Outfit', sans-serif;">${pdtCode}</span>${!isAdmin ? '<span style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 6px; vertical-align: middle;">Enviada</span>' : ''}`) + brocheBadgeHtml;
+                const pdtCodeDisplay = `<div class="pdt-code-wrap">${p.status === 'Borrador'
+                    ? `<span class="pdt-code-draft">${pdtCode}</span>`
+                    : `<span class="pdt-code-val">${pdtCode}</span>${!isAdmin ? '<span style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 1px 5px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; margin-top: 2px;">Enviada</span>' : ''}`}${brocheBadgeHtml}</div>`;
 
                 const actionsHtml = isAdmin
                     ? `
-                        <button type="button" id="btn-save-${p.id}" class="action-icon-btn" onclick="savePlanillaManual('${p.id}')" title="Guardar Cambios" style="background-color: #2e7d32; border: 1px solid #1b5e20; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">💾</button>
-                        <button type="button" class="action-icon-btn" onclick="openBrocheModalForPlanilla('${p.id}')" title="${isBroched ? 'Gestionar broche ' + escapePlanillaEstadoHtml(p.brocheId) : 'Abrochar con otras planillas'}" style="background-color: ${isBroched ? '#6d28d9' : '#24364e'}; border: 1px solid ${isBroched ? '#8b5cf6' : 'var(--border-color)'}; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">📎</button>
-                        <button type="button" class="action-icon-btn" onclick="printPlanilla('${p.id}')" title="Imprimir o Exportar PDF" style="background-color: var(--color-blue); border: none; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: #000;">🖨️</button>
-                        <button type="button" class="action-icon-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar Planilla" style="background-color: #24364e; border: 1px solid var(--border-color); border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;">✏️</button>
-                        <button type="button" class="action-icon-btn" onclick="revertToDraft('${p.id}')" title="Devolver a Borrador" style="background-color: #f57c00; border: 1px solid #e65100; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🔙</button>
-                        <button type="button" class="action-icon-btn btn-delete" onclick="openDeletePdtModal('${p.id}', '${pdtCode}')" title="Eliminar PDT" style="background-color: #d32f2f; border: 1px solid #b71c1c; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: white;">🗑️</button>
+                        <button type="button" id="btn-save-${p.id}" class="action-icon-btn pdt-action-btn" onclick="savePlanillaManual('${p.id}')" title="Guardar Cambios" style="background-color: #2e7d32; border: 1px solid #1b5e20; color: white;">💾</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn" onclick="openBrocheModalForPlanilla('${p.id}')" title="${isBroched ? 'Gestionar broche ' + escapePlanillaEstadoHtml(p.brocheId) : 'Abrochar con otras planillas'}" style="background-color: ${isBroched ? '#6d28d9' : '#24364e'}; border: 1px solid ${isBroched ? '#8b5cf6' : 'var(--border-color)'}; color: white;">📎</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn" onclick="printPlanilla('${p.id}')" title="Imprimir o Exportar PDF" style="background-color: var(--color-blue); border: none; color: #000;">🖨️</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar Planilla" style="background-color: #24364e; border: 1px solid var(--border-color);">✏️</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn" onclick="revertToDraft('${p.id}')" title="Devolver a Borrador" style="background-color: #f57c00; border: 1px solid #e65100; color: white;">🔙</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn btn-delete" onclick="openDeletePdtModal('${p.id}', '${pdtCode}')" title="Eliminar PDT" style="background-color: #d32f2f; border: 1px solid #b71c1c; color: white;">🗑️</button>
                     `
                     : `
-                        <button type="button" class="action-icon-btn" onclick="printPlanilla('${p.id}')" title="Ver / Imprimir PDF" style="background-color: var(--color-blue); border: none; border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: #000;">🖨️</button>
+                        <button type="button" class="action-icon-btn pdt-action-btn" onclick="printPlanilla('${p.id}')" title="Ver / Imprimir PDF" style="background-color: var(--color-blue); border: none; color: #000;">🖨️</button>
                         ${canEdit
-                            ? `<button type="button" class="action-icon-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar y Enviar Planilla" style="background-color: #24364e; border: 1px solid var(--color-blue, #00bfff); border-radius: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;">✏️</button>`
-                            : `<span title="Solo editable por los colaboradores asignados" style="display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 6px; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); color: var(--text-muted); font-size: 11px; font-weight: 600; white-space: nowrap;">🔒 Solo lectura</span>`
+                            ? `<button type="button" class="action-icon-btn pdt-action-btn" onclick="openPlanillaDigitalForEdit('${p.id}')" title="Editar y Enviar Planilla" style="background-color: #24364e; border: 1px solid var(--color-blue, #00bfff);">✏️</button>`
+                            : `<span title="Solo editable por los colaboradores asignados" style="display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 5px; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); color: var(--text-muted); font-size: 10px; font-weight: 600; white-space: nowrap;">🔒 Lectura</span>`
                         }
                     `;
 
                 tr.innerHTML = `
-                    <td data-label="SELECCIÓN" class="role-admin-only" style="text-align: center;">
-                        <input type="checkbox" class="worksheet-checkbox" value="${p.id}" ${isSelected ? 'checked' : ''} onchange="toggleWorksheetSelection('${p.id}', this.checked)" style="cursor: pointer; width: 16px; height: 16px;">
+                    <td data-label="SELECCIÓN" class="role-admin-only col-check">
+                        <input type="checkbox" class="worksheet-checkbox" value="${p.id}" ${isSelected ? 'checked' : ''} onchange="toggleWorksheetSelection('${p.id}', this.checked)" style="cursor: pointer; width: 15px; height: 15px;">
                     </td>
-                    <td data-label="FECHA">${formatDateWithDayToAR(p.date)}</td>
-                    <td data-label="AUTOR">${getAuthorBadge(p.cargado_por || p.completedBy || '-')}</td>
-                    <td data-label="ID / CÓDIGO PDT">${pdtCodeDisplay}</td>
-                    <td data-label="CLIENTE" style="font-weight: 700; color: var(--text-primary);">${p.client || 'Cliente Particular'}</td>
-                    <td data-label="DOMICILIO">${renderDomicilioCell(p.address || p.domicilio)}</td>
-                    <td data-label="ÁREA">${renderAreasCell(p)}</td>
-                    <td data-label="HORARIO" style="font-size: 12px; white-space: nowrap;">${horarioStr}</td>
-                    <td data-label="COLABORADORES" style="font-size: 12px;">${collabsHtml}</td>
-                    <td data-label="ESTADO TÉCNICO">${renderEstadoTecnicoCell(p)}</td>
-                    <td data-label="MANO DE OBRA" class="role-admin-only">
-                        <input type="text" id="mo-${p.id}" class="inline-input" value="${moValue}" oninput="window.updatePlanillaMemory('${p.id}', 'manoObra', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'manoObra', this.value)" placeholder="MANO DE OBRA" style="width: 100%; min-width: 130px; padding: 5px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; box-sizing: border-box;">
+                    <td data-label="FECHA" class="col-fecha">${formatDateWithDayToAR(p.date)}</td>
+                    <td data-label="AUTOR" class="col-autor">${getAuthorBadge(p.cargado_por || p.completedBy || '-')}</td>
+                    <td data-label="ID / CÓDIGO PDT" class="col-codigo">${pdtCodeDisplay}</td>
+                    <td data-label="CLIENTE" class="col-cliente" style="font-weight: 700; color: var(--text-primary);">${escapePlanillaEstadoHtml(p.client || 'Cliente Particular')}</td>
+                    <td data-label="DOMICILIO" class="col-domicilio">${renderDomicilioCell(p.address || p.domicilio)}</td>
+                    <td data-label="ÁREA" class="col-area">${renderAreasCell(p)}</td>
+                    <td data-label="HORARIO" class="col-horario">${horarioHtml}</td>
+                    <td data-label="COLABORADORES" class="col-colabs">${collabsHtml}</td>
+                    <td data-label="ESTADO TÉCNICO" class="col-est-tec">${renderEstadoTecnicoCell(p)}</td>
+                    <td data-label="MANO DE OBRA" class="role-admin-only col-mo">
+                        <input type="text" id="mo-${p.id}" class="inline-input pdt-cell-input" value="${escapePlanillaEstadoHtml(moValue)}" title="${escapePlanillaEstadoHtml(moValue)}" oninput="this.title=this.value; window.updatePlanillaMemory('${p.id}', 'manoObra', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'manoObra', this.value)" placeholder="M. OBRA">
                     </td>
-                    <td data-label="MATERIALES" class="role-admin-only">
-                        <input type="text" id="mat-${p.id}" class="inline-input" value="${matValue}" oninput="window.updatePlanillaMemory('${p.id}', 'materiales', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'materiales', this.value)" placeholder="MATERIALES" style="width: 100%; min-width: 130px; padding: 5px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; box-sizing: border-box;">
+                    <td data-label="MATERIALES" class="role-admin-only col-mat">
+                        <input type="text" id="mat-${p.id}" class="inline-input pdt-cell-input" value="${escapePlanillaEstadoHtml(matValue)}" title="${escapePlanillaEstadoHtml(matValue)}" oninput="this.title=this.value; window.updatePlanillaMemory('${p.id}', 'materiales', this.value)" onchange="window.updatePlanillaInline('${p.id}', 'materiales', this.value)" placeholder="MATERIALES">
                     </td>
-                    <td data-label="ESTADO" class="role-admin-only">
-                        <select class="inline-select" onchange="window.handleEstadoChange(this, '${p.id}')" style="width: 100%; min-width: 135px; ${estColorStyle}">
+                    <td data-label="ESTADO" class="role-admin-only col-estado">
+                        <select class="inline-select pdt-cell-select" title="${escapePlanillaEstadoHtml(estValue)}" onchange="this.title=this.value; window.handleEstadoChange(this, '${p.id}')" style="${estColorStyle}">
                             ${estadoOptionsHtml}
                         </select>
                     </td>
-                    <td data-label="🖨️" class="role-admin-only" style="text-align: center;">
-                        <select class="inline-select" onchange="window.handleImpresoChange(this, '${p.id}')" style="width: 100%; min-width: 65px; ${getImpresoColorStyle(impresoVal)}">
+                    <td data-label="🖨️" class="role-admin-only col-impreso">
+                        <select class="inline-select pdt-cell-impreso" title="¿Impreso?: ${impresoVal}" onchange="this.title='¿Impreso?: '+this.value; window.handleImpresoChange(this, '${p.id}')" style="${getImpresoColorStyle(impresoVal)}">
                             <option value="NO" ${impresoVal !== 'SI' ? 'selected' : ''} style="color: var(--text-primary); background: #16243d;">NO</option>
                             <option value="SI" ${impresoVal === 'SI' ? 'selected' : ''} style="color: #4caf50; background: #16243d;">SI</option>
                         </select>
                     </td>
-                    <td data-label="ACCIONES" style="text-align: center; white-space: nowrap; min-width: 195px;">
-                        <div class="action-btns-group" style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: nowrap; white-space: nowrap;">
+                    <td data-label="ACCIONES" class="col-acciones">
+                        <div class="action-btns-group">
                             ${actionsHtml}
                         </div>
                     </td>
