@@ -397,7 +397,7 @@
                             lineHtml = `<strong style="color: #0b192c; font-size: 13px; display: block; margin-bottom: 2px;">Trabajos:</strong>${trabajosText}`;
                         } else {
                             lineHtml = lineHtml
-                                .split(/\s*;\s*(?=Eq #\d+:)/i)
+                                .split(/\s*;\s*(?=Eq[^;:]*:)/i)
                                 .map(s => s.trim())
                                 .join('\n');
                             lineHtml = lineHtml.replace(/([(\[](?:Zona|Ubicación|Ubicacion|Sector):\s*[^)\]]+[)\]])\s*[,;.]?\s*(?=[^\s])/gi, '$1\n');

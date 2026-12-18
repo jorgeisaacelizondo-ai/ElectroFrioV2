@@ -92,3 +92,12 @@ Este documento establece las directrices operativas del negocio, las reglas func
   - Fichaje de ingreso y egreso con GPS desde el celular.
   - Llenado, edición y firma de planillas de trabajo asignadas.
   - Visualización de domicilios de clientes con acceso directo a Google Maps para navegación.
+
+---
+
+## 7. Cómo Correr el Proyecto
+
+- Cuando el usuario diga **"corré el proyecto"** (o *"corre el proyecto"*, *"levantá el proyecto"*, *"iniciá el servidor"*):
+  - Verificar primero si el puerto `3000` ya está escuchando para no duplicar servidores.
+  - Si está libre, ejecutar `$env:npm_config_yes = 'true'; npm start` (`npx serve -l 3000 .`) en segundo plano (`IsDaemon: true`) desde la raíz del proyecto.
+  - Seguir el procedimiento del skill `.agents/skills/correr-proyecto/SKILL.md` y confirmar la URL `http://localhost:3000`.
