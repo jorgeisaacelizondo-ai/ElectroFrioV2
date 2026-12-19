@@ -799,17 +799,72 @@
 
     <!-- JAVASCRIPT DEL MÓDULO -->
     <script>
+        // 0. CONFIGURACIÓN FIREBASE (Sincronización en tiempo real con Firestore)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
+            authDomain: "electrofriov2.firebaseapp.com",
+            projectId: "electrofriov2",
+            storageBucket: "electrofriov2.firebasestorage.app",
+            messagingSenderId: "905702352769",
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
+        };
+
+        let auth = null;
+        let db = null;
+        if (typeof firebase !== 'undefined') {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            auth = firebase.auth();
+            db = firebase.firestore();
+            window.db = db;
+            db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+        }
+
         // Estado del módulo
         let colaboradores = [];
         let fichajesPeriodo = [];
         let calculatedJornales = [];
         let currentWeekRange = { start: null, end: null };
+        let unsubscribeUsuarios = null;
+
+        function getCollabHourlyRate(collab) {
+            if (!collab) return 0;
+            const parsed = Number(collab.hourlyRate);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        }
+
+        function escapeAttr(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function findCollaboratorMatch(target) {
+            if (!target || !Array.isArray(colaboradores)) return null;
+            const targetId = target.id ? String(target.id) : '';
+            const targetUser = (target.username || '').trim().toLowerCase();
+            const targetName = (target.name || '').trim().toLowerCase();
+
+            return colaboradores.find(c => {
+                if (!c) return false;
+                if (targetId && (String(c.uid || '') === targetId || String(c.id || '') === targetId)) return true;
+                if (targetUser && (c.username || '').trim().toLowerCase() === targetUser) return true;
+                if (targetName && (c.name || '').trim().toLowerCase() === targetName) return true;
+                return false;
+            }) || null;
+        }
 
         // 1. INICIALIZACIÓN
         function initModule() {
             checkUserRole();
             initWeekPicker();
             loadColaboradores();
+            bindRealtimeSyncEvents();
         }
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initModule);
@@ -938,40 +993,133 @@
             }
         }
 
-        // 5. CARGA DE COLABORADORES
-        function loadColaboradores() {
-            // Intentar leer de localStorage primero
-            const cached = localStorage.getItem('electrofrio_collaborators');
-            if (cached) {
-                try {
-                    colaboradores = JSON.parse(cached);
-                    renderCollabCheckboxes();
-                } catch (e) {
-                    console.error("Error al parsear electrofrio_collaborators", e);
+        // 5. CARGA Y SINCRONIZACIÓN DE COLABORADORES
+        function syncCalculatedJornalesRates() {
+            if (!Array.isArray(calculatedJornales) || calculatedJornales.length === 0) return;
+
+            let updated = false;
+            calculatedJornales = calculatedJornales.map(item => {
+                const matched = findCollaboratorMatch(item);
+                if (!matched) return item;
+
+                const newRate = getCollabHourlyRate(matched);
+                const newName = matched.name || item.name;
+                const newSubtotal = (item.hours || 0) * newRate;
+                const bonus = item.bonus || 0;
+                const newTotal = newSubtotal + bonus;
+
+                if (item.rate !== newRate || item.name !== newName || item.subtotal !== newSubtotal || item.total !== newTotal) {
+                    updated = true;
+                }
+
+                return {
+                    ...item,
+                    id: matched.uid || matched.id || item.id,
+                    username: matched.username || item.username || '',
+                    name: newName,
+                    rate: newRate,
+                    subtotal: newSubtotal,
+                    total: newTotal
+                };
+            });
+
+            if (updated) {
+                renderResultsTable();
+                updateKPISummaries();
+
+                const modal = document.getElementById('modalDetalleFichadas');
+                if (modal && modal.classList.contains('active') && currentModalCollabIndex !== null) {
+                    openModalFichadas(currentModalCollabIndex);
                 }
             }
+        }
 
-            // Si Firestore está inicializado, sincronizar en vivo
-            if (window.db && typeof db.collection === 'function') {
-                db.collection('usuarios').onSnapshot((snapshot) => {
-                    const list = [];
-                    snapshot.forEach(doc => {
-                        list.push(doc.data());
-                    });
-                    if (list.length > 0) {
-                        colaboradores = list;
-                        localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
-                        renderCollabCheckboxes();
-                    }
-                }, err => {
-                    console.warn("Aviso Firestore usuarios:", err.message);
+        function applyColaboradoresList(list, { persist = false } = {}) {
+            if (!Array.isArray(list)) return;
+            colaboradores = list;
+            if (persist) {
+                try {
+                    localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
+                } catch (e) {}
+            }
+            renderCollabCheckboxes();
+            syncCalculatedJornalesRates();
+        }
+
+        function reloadColaboradoresFromStorage() {
+            const cached = localStorage.getItem('electrofrio_collaborators');
+            if (!cached) return;
+            try {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
+                    applyColaboradoresList(parsed, { persist: false });
+                }
+            } catch (e) {
+                console.error("Error al parsear electrofrio_collaborators", e);
+            }
+        }
+
+        function attachUsuariosListener() {
+            if (!window.db || typeof db.collection !== 'function' || unsubscribeUsuarios) return;
+            unsubscribeUsuarios = db.collection('usuarios').onSnapshot((snapshot) => {
+                const list = [];
+                snapshot.forEach(doc => {
+                    list.push({ id: doc.id, ...doc.data() });
                 });
+                if (list.length > 0) {
+                    applyColaboradoresList(list, { persist: true });
+                }
+            }, err => {
+                console.warn("Aviso Firestore usuarios:", err.message);
+                unsubscribeUsuarios = null;
+            });
+        }
+
+        function bindRealtimeSyncEvents() {
+            window.addEventListener('message', (event) => {
+                if (!event.data) return;
+                if (event.data.type === 'COLLABORATOR_UPDATED') {
+                    reloadColaboradoresFromStorage();
+                }
+            });
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'electrofrio_collaborators') {
+                    reloadColaboradoresFromStorage();
+                }
+            });
+        }
+
+        function loadColaboradores() {
+            // Intentar leer de localStorage primero (offline-first)
+            reloadColaboradoresFromStorage();
+
+            // Si Firestore está inicializado, sincronizar en vivo (esperando Auth si corresponde)
+            if (window.db && typeof db.collection === 'function') {
+                if (auth && typeof auth.onAuthStateChanged === 'function') {
+                    auth.onAuthStateChanged((user) => {
+                        if (user) {
+                            attachUsuariosListener();
+                        }
+                    });
+                } else {
+                    attachUsuariosListener();
+                }
             }
         }
 
         function renderCollabCheckboxes() {
             const container = document.getElementById('collabCheckboxList');
             if (!container) return;
+
+            // Preservar selección manual del usuario si ya existían chips renderizados
+            const existingChecks = document.querySelectorAll('.collab-check-item');
+            const uncheckedNames = new Set();
+            existingChecks.forEach(cb => {
+                if (!cb.checked) {
+                    uncheckedNames.add((cb.value || '').trim().toLowerCase());
+                }
+            });
 
             // Filtrar solo los que tienen rol Colaborador
             const collabs = colaboradores.filter(c => c.role === 'Colaborador');
@@ -984,10 +1132,12 @@
             let html = '';
             collabs.forEach((c, idx) => {
                 const name = c.name || 'Sin Nombre';
-                const rate = c.hourlyRate ? `$${c.hourlyRate.toLocaleString('es-AR')}/h` : '$2.000/h';
+                const rateVal = getCollabHourlyRate(c);
+                const rate = `$${rateVal.toLocaleString('es-AR')}/h`;
+                const isChecked = !uncheckedNames.has(name.trim().toLowerCase());
                 html += `
-                    <label class="collab-chip active" id="chip-collab-${idx}">
-                        <input type="checkbox" class="collab-check-item" value="${name}" checked onchange="updateChipActive(this, 'chip-collab-${idx}')">
+                    <label class="collab-chip ${isChecked ? 'active' : ''}" id="chip-collab-${idx}">
+                        <input type="checkbox" class="collab-check-item" value="${escapeAttr(name)}" ${isChecked ? 'checked' : ''} onchange="updateChipActive(this, 'chip-collab-${idx}')">
                         <span>${name}</span>
                         <span style="font-size: 10px; opacity: 0.75;">(${rate})</span>
                     </label>
@@ -1048,6 +1198,18 @@
             }
 
             try {
+                // Sincronizar tarifas más recientes desde localStorage antes de calcular
+                const cachedCollabs = localStorage.getItem('electrofrio_collaborators');
+                if (cachedCollabs) {
+                    try {
+                        const parsedCollabs = JSON.parse(cachedCollabs);
+                        if (Array.isArray(parsedCollabs) && parsedCollabs.length > 0) {
+                            colaboradores = parsedCollabs;
+                            renderCollabCheckboxes();
+                        }
+                    } catch (e) {}
+                }
+
                 // Obtener fichajes del período (vía Firestore si está disponible, o localStorage)
                 fichajesPeriodo = await fetchFichajesForWeek(range.start, range.end);
 
@@ -1055,20 +1217,26 @@
                 const collabsToCalculate = colaboradores.filter(c => c.role === 'Colaborador' && selectedNames.includes(c.name));
 
                 // Preservar bonos existentes si ya se habían ingresado para esta semana
-                const previousBonuses = {};
+                const previousBonusesById = {};
+                const previousBonusesByName = {};
                 calculatedJornales.forEach(item => {
-                    previousBonuses[item.name] = item.bonus || 0;
+                    if (item.id) previousBonusesById[String(item.id)] = item.bonus || 0;
+                    if (item.name) previousBonusesByName[item.name] = item.bonus || 0;
                 });
 
                 calculatedJornales = collabsToCalculate.map(c => {
                     const totalHours = calculateHoursForPeriod(c.name, range.start, range.end, fichajesPeriodo);
-                    const rate = c.hourlyRate || 2000;
+                    const rate = getCollabHourlyRate(c);
                     const subtotal = totalHours * rate;
-                    const bonus = previousBonuses[c.name] !== undefined ? previousBonuses[c.name] : 0;
+                    const collabKey = String(c.uid || c.id || c.username || c.name);
+                    const bonus = previousBonusesById[collabKey] !== undefined
+                        ? previousBonusesById[collabKey]
+                        : (previousBonusesByName[c.name] !== undefined ? previousBonusesByName[c.name] : 0);
                     const total = subtotal + bonus;
 
                     return {
                         id: c.uid || c.id || c.username || c.name,
+                        username: c.username || '',
                         name: c.name,
                         rate: rate,
                         hours: totalHours,
@@ -1311,6 +1479,16 @@
             const tbody = document.getElementById('jornalesTableBody');
             if (!tbody) return;
 
+            const existingRowChecks = document.querySelectorAll('.jornales-row-check');
+            const uncheckedRowIds = new Set();
+            existingRowChecks.forEach(cb => {
+                if (!cb.checked) {
+                    const idx = parseInt(cb.getAttribute('data-index'), 10);
+                    const rowItem = calculatedJornales[idx];
+                    if (rowItem) uncheckedRowIds.add(String(rowItem.id || rowItem.name));
+                }
+            });
+
             if (calculatedJornales.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">No se encontraron registros de fichajes para la semana y colaboradores seleccionados.</td></tr>`;
                 return;
@@ -1318,10 +1496,11 @@
 
             tbody.innerHTML = '';
             calculatedJornales.forEach((item, index) => {
+                const rowChecked = !uncheckedRowIds.has(String(item.id || item.name));
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="text-align: center;">
-                        <input type="checkbox" class="jornales-row-check" data-index="${index}" checked style="cursor: pointer; width: 16px; height: 16px;">
+                        <input type="checkbox" class="jornales-row-check" data-index="${index}" ${rowChecked ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;">
                     </td>
                     <td data-label="COLABORADOR">
                         <div style="font-weight: 700; color: #ffffff;">${item.name}</div>

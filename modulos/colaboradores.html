@@ -418,7 +418,7 @@
                     </div>
                     <div class="input-group">
                         <label for="collab-hourlyrate">Valor hora ($)</label>
-                        <input type="number" id="collab-hourlyrate" value="0" min="0" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
+                        <input type="number" id="collab-hourlyrate" value="0" min="0" step="any" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
                     </div>
                     <div class="input-group">
                         <label for="collab-role">Rol</label>
@@ -661,9 +661,10 @@
         window.deleteCollaborator = async function(username) {
             if (confirm(`¿Estás seguro de que deseas eliminar al colaborador con usuario "${username}"?`)) {
                 const collab = colaboradores.find(c => c.username === username);
+                const docId = collab && (collab.id || collab.uid);
                 try {
-                    if (collab && collab.uid) {
-                        await db.collection('usuarios').doc(collab.uid).delete();
+                    if (docId) {
+                        await db.collection('usuarios').doc(docId).delete();
                     }
                     colaboradores = colaboradores.filter(c => c.username !== username);
                     localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
@@ -717,29 +718,35 @@
                 // Modo Edición
                 if (editUsernameMode) {
                     const collab = colaboradores.find(c => c.username === editUsernameMode);
-                    if (collab && collab.uid) {
-                        try {
-                            const updatedData = {
-                                name: fullname,
-                                password: password,
-                                hourlyRate: hourlyRate,
-                                role: role,
-                                premium: premium,
-                                gps: { lat: lat, lng: lng, radius: radius }
-                            };
-                            await db.collection('usuarios').doc(collab.uid).update(updatedData);
+                    const docId = collab && (collab.id || collab.uid);
+                    if (!collab) {
+                        showToast("No se encontró el colaborador a editar.", "error");
+                        return;
+                    }
+                    try {
+                        const updatedData = {
+                            name: fullname,
+                            password: password,
+                            hourlyRate: hourlyRate,
+                            role: role,
+                            premium: premium,
+                            gps: { lat: lat, lng: lng, radius: radius }
+                        };
 
-                            // Optimistic update
-                            Object.assign(collab, updatedData);
-                            localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
-                            renderCollaboratorsGrid();
-                            closeCollabModal();
-                            showToast("¡Colaborador modificado exitosamente!", "success");
-                            window.parent.postMessage({ type: 'COLLABORATOR_UPDATED' }, '*');
-                        } catch(error) {
-                            console.error("Error al actualizar colaborador:", error);
-                            showToast("Error al modificar: " + error.message, "error");
+                        // Offline-first: actualizar memoria local y sincronizar módulos al instante
+                        Object.assign(collab, updatedData);
+                        localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
+                        renderCollaboratorsGrid();
+                        closeCollabModal();
+                        window.parent.postMessage({ type: 'COLLABORATOR_UPDATED' }, '*');
+
+                        if (docId) {
+                            await db.collection('usuarios').doc(docId).set(updatedData, { merge: true });
                         }
+                        showToast("¡Colaborador modificado exitosamente!", "success");
+                    } catch(error) {
+                        console.error("Error al actualizar colaborador:", error);
+                        showToast("Error al modificar: " + error.message, "error");
                     }
                     return;
                 }
@@ -768,6 +775,7 @@
                     await secondaryAuth.signOut();
 
                     const nuevoColab = {
+                        id: user.uid,
                         uid: user.uid,
                         name: fullname,
                         username: username,
@@ -828,29 +836,52 @@
                 try { fichajes = JSON.parse(cachedFichajes) || []; } catch(e) {}
             }
 
-            // Listener usuarios en tiempo real
-            db.collection('usuarios').onSnapshot(snap => {
-                const list = [];
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    data.id = doc.id;
-                    list.push(data);
-                });
-                colaboradores = list;
-                localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
-                renderCollaboratorsGrid();
-            });
-
-            // Listener fichajes para estado en turno
-            const hoyStr = new Date().toISOString().split('T')[0];
-            db.collection('fichajes').where('date', '>=', hoyStr).onSnapshot(snap => {
-                const fList = [];
-                snap.forEach(doc => fList.push(doc.data()));
-                if (fList.length > 0) {
-                    fichajes = fList;
-                    renderCollaboratorsGrid();
+            // Listeners Firestore en tiempo real (asegurando sesión Auth activa)
+            let unsubscribeUsuarios = null;
+            let unsubscribeFichajes = null;
+            function attachFirestoreListeners() {
+                if (!unsubscribeUsuarios) {
+                    unsubscribeUsuarios = db.collection('usuarios').onSnapshot(snap => {
+                        const list = [];
+                        snap.forEach(doc => {
+                            const data = doc.data();
+                            data.id = doc.id;
+                            list.push(data);
+                        });
+                        if (list.length > 0) {
+                            colaboradores = list;
+                            localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
+                            renderCollaboratorsGrid();
+                        }
+                    }, err => {
+                        console.warn("Aviso Firestore usuarios:", err.message);
+                        unsubscribeUsuarios = null;
+                    });
                 }
-            });
+
+                if (!unsubscribeFichajes) {
+                    const hoyStr = new Date().toISOString().split('T')[0];
+                    unsubscribeFichajes = db.collection('fichajes').where('date', '>=', hoyStr).onSnapshot(snap => {
+                        const fList = [];
+                        snap.forEach(doc => fList.push(doc.data()));
+                        if (fList.length > 0) {
+                            fichajes = fList;
+                            renderCollaboratorsGrid();
+                        }
+                    }, err => {
+                        console.warn("Aviso Firestore fichajes:", err.message);
+                        unsubscribeFichajes = null;
+                    });
+                }
+            }
+
+            if (auth && typeof auth.onAuthStateChanged === 'function') {
+                auth.onAuthStateChanged(user => {
+                    if (user) attachFirestoreListeners();
+                });
+            } else {
+                attachFirestoreListeners();
+            }
         });
     </script>
 </body>
