@@ -796,6 +796,66 @@
             return { class: 'status-pendiente', text: '🔴 Pendiente visita' };
         }
 
+        function parseOrderDateTs(dateStr) {
+            if (!dateStr) return 0;
+            const clean = String(dateStr).trim();
+            if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(clean)) {
+                const [y, m, d] = clean.split('-').map(Number);
+                return new Date(y, m - 1, d).getTime();
+            }
+            const slash = clean.split('/');
+            if (slash.length === 3 && slash[2].length === 4) {
+                return new Date(Number(slash[2]), Number(slash[1]) - 1, Number(slash[0])).getTime();
+            }
+            return 0;
+        }
+
+        function parseOrderTimeMinutes(timeStr) {
+            if (!timeStr) return 9999;
+            const m = String(timeStr).match(/(\d{1,2}):(\d{2})/);
+            return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 9999;
+        }
+
+        function compareOrdersByDatePriority(a, b) {
+            const tsA = parseOrderDateTs(a && a.date);
+            const tsB = parseOrderDateTs(b && b.date);
+            const hasDateA = tsA > 0 && a.status !== 'Sin Coordinar';
+            const hasDateB = tsB > 0 && b.status !== 'Sin Coordinar';
+
+            if (hasDateA && !hasDateB) return -1;
+            if (!hasDateA && hasDateB) return 1;
+            if (hasDateA && hasDateB) {
+                if (tsA !== tsB) return tsA - tsB;
+                const timeDiff = parseOrderTimeMinutes(a.time) - parseOrderTimeMinutes(b.time);
+                if (timeDiff !== 0) return timeDiff;
+                const endDiff = parseOrderTimeMinutes(a.timeEnd) - parseOrderTimeMinutes(b.timeEnd);
+                if (endDiff !== 0) return endDiff;
+            }
+            const createdA = new Date((a && (a.createdAt || a.timestamp)) || 0).getTime() || 0;
+            const createdB = new Date((b && (b.createdAt || b.timestamp)) || 0).getTime() || 0;
+            return hasDateA ? (createdA - createdB) : (createdB - createdA);
+        }
+
+        function formatOrderDateBadgeHtml(dateStr, status) {
+            const formattedDate = formatOrderDate(dateStr);
+            const ts = parseOrderDateTs(dateStr);
+            if (!ts || status === 'Sin Coordinar') return formattedDate;
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            const todayTs = todayStart.getTime();
+            const tomorrowTs = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() + 1).getTime();
+            if (ts < todayTs) {
+                return formattedDate + ' <span style="background:rgba(239,68,68,0.18); color:#f87171; font-weight:700; font-size:10px; padding:2px 6px; border-radius:8px;">Atrasada</span>';
+            }
+            if (ts === todayTs) {
+                return formattedDate + ' <span style="background:rgba(16,185,129,0.18); color:#10b981; font-weight:700; font-size:10px; padding:2px 6px; border-radius:8px;">Hoy</span>';
+            }
+            if (ts === tomorrowTs) {
+                return formattedDate + ' <span style="background:rgba(0,180,216,0.18); color:#00b4d8; font-weight:700; font-size:10px; padding:2px 6px; border-radius:8px;">Mañana</span>';
+            }
+            return formattedDate;
+        }
+
         function formatOrderDate(dateStr) {
             if (!dateStr) return '<span style="color:var(--text-muted); font-style:italic;">Sin fecha</span>';
             const parts = dateStr.split('-');
@@ -1036,21 +1096,13 @@
                 return;
             }
 
-            // Ordenar: hoy primero
-            activeList.sort((a, b) => {
-                const isTodayA = a.date === todayISO || a.date === todayAR;
-                const isTodayB = b.date === todayISO || b.date === todayAR;
-                if (isTodayA && !isTodayB) return -1;
-                if (!isTodayA && isTodayB) return 1;
-                return (b.id || '').localeCompare(a.id || '');
-            });
+            // Ordenar por prioridad de fecha y horario (Atrasadas → Hoy → Mañana → Próximos días → Sin Coordinar)
+            activeList.sort(compareOrdersByDatePriority);
 
             tbody.innerHTML = '';
             activeList.slice(0, 15).forEach(o => {
                 const badge = getBadgeInfo(o.status);
-                const isToday = o.date === todayISO || o.date === todayAR;
-                const formattedDate = formatOrderDate(o.date);
-                const dateDisplay = formattedDate + (isToday ? ' <span style="background:rgba(16,185,129,0.18); color:#10b981; font-weight:700; font-size:10px; padding:2px 6px; border-radius:8px;">Hoy</span>' : '');
+                const dateDisplay = formatOrderDateBadgeHtml(o.date, o.status);
                 const timeDisplay = formatOrderTime(o);
                 const collabsDisplay = formatOrderCollabs(o);
 
@@ -1128,21 +1180,13 @@
                 return;
             }
 
-            // Ordenar: hoy primero, luego resto por id/fecha
-            myOrders.sort((a, b) => {
-                const isTodayA = a.date === todayISO || a.date === todayAR;
-                const isTodayB = b.date === todayISO || b.date === todayAR;
-                if (isTodayA && !isTodayB) return -1;
-                if (!isTodayA && isTodayB) return 1;
-                return (b.id || '').localeCompare(a.id || '');
-            });
+            // Ordenar por prioridad de fecha y horario (Atrasadas → Hoy → Mañana → Próximos días → Sin Coordinar)
+            myOrders.sort(compareOrdersByDatePriority);
 
             tbody.innerHTML = '';
             myOrders.slice(0, 10).forEach(o => {
                 const badge = getBadgeInfo(o.status);
-                const isToday = o.date === todayISO || o.date === todayAR;
-                const formattedDate = formatOrderDate(o.date);
-                const dateDisplay = formattedDate + (isToday ? ' <span style="background:rgba(16,185,129,0.18); color:#10b981; font-weight:700; font-size:10px; padding:2px 6px; border-radius:8px;">Hoy</span>' : '');
+                const dateDisplay = formatOrderDateBadgeHtml(o.date, o.status);
                 const timeDisplay = formatOrderTime(o);
                 const collabsDisplay = formatOrderCollabs(o);
 
