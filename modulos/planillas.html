@@ -2501,8 +2501,112 @@
             return result;
         }
 
+        let _historicalPlanillasIndex = null;
+        let _firestoreConfirmedPlanillaIds = new Set();
+        const _repairedHistoricalDocIds = new Set();
+
+        function getHistoricalPlanillasIndex() {
+            if (_historicalPlanillasIndex) return _historicalPlanillasIndex;
+            _historicalPlanillasIndex = new Map();
+            if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
+                window.localHistoricalPlanillas.forEach(h => {
+                    if (!h) return;
+                    const keys = [h.id, h.pdtCode, h.originalPdtCode]
+                        .map(k => String(k || '').trim().toUpperCase())
+                        .filter(k => k && k !== 'BORRADOR');
+                    keys.forEach(k => {
+                        if (!_historicalPlanillasIndex.has(k)) _historicalPlanillasIndex.set(k, h);
+                    });
+                });
+            }
+            return _historicalPlanillasIndex;
+        }
+
+        function findHistoricalRecordForPlanilla(p) {
+            if (!p) return null;
+            const idx = getHistoricalPlanillasIndex();
+            if (idx.size === 0) return null;
+            const keys = [p.id, p.pdtCode, p.originalPdtCode]
+                .map(k => String(k || '').trim().toUpperCase())
+                .filter(k => k && k !== 'BORRADOR');
+            for (const k of keys) {
+                if (idx.has(k)) return idx.get(k);
+            }
+            return null;
+        }
+
+        function isPlanillaCoreComplete(p) {
+            return Boolean(p && String(p.date || '').trim() && String(p.client || '').trim());
+        }
+
+        function cleanFirestorePayload(obj) {
+            const out = {};
+            if (!obj || typeof obj !== 'object') return out;
+            Object.entries(obj).forEach(([k, v]) => {
+                if (v !== undefined) out[k] = v;
+            });
+            return out;
+        }
+
+        function healPlanillaWithHistoricalBase(docObj) {
+            if (!docObj || typeof docObj !== 'object') return docObj;
+            const hist = findHistoricalRecordForPlanilla(docObj);
+            if (!hist) return docObj;
+
+            const merged = { ...hist };
+            const criticalStringKeys = new Set(['id', 'pdtCode', 'orderId', 'date', 'client', 'timestamp']);
+            Object.entries(docObj).forEach(([k, v]) => {
+                if (v === undefined || v === null) return;
+                if (criticalStringKeys.has(k) && typeof v === 'string' && !v.trim() && hist[k]) return;
+                merged[k] = v;
+            });
+            if (!merged.id) merged.id = docObj.id || hist.id;
+            return merged;
+        }
+
+        function buildFirestorePlanillaWritePayload(planillaObj, patchObj) {
+            const patch = cleanFirestorePayload(patchObj);
+            if (!planillaObj || typeof planillaObj !== 'object') return patch;
+            const pid = String(planillaObj.id || '').trim();
+            const histBase = findHistoricalRecordForPlanilla(planillaObj);
+            const isHistorical = Boolean(histBase || planillaObj.orderId === '#IMP-HIST');
+            const confirmedInFs = Boolean(pid && _firestoreConfirmedPlanillaIds.has(pid));
+
+            // Si la planilla aún no existe completa en Firestore (ej. planillas históricas locales),
+            // persistir el documento completo fusionado para no crear stubs sin fecha/cliente.
+            if (!confirmedInFs || (isHistorical && !isPlanillaCoreComplete(planillaObj))) {
+                const fullBase = healPlanillaWithHistoricalBase(planillaObj);
+                return cleanFirestorePayload({ ...fullBase, ...patch });
+            }
+            return patch;
+        }
+
+        async function repairIncompleteHistoricalDocsInFirestore(docsToRepair) {
+            if (typeof db === 'undefined' || !Array.isArray(docsToRepair) || docsToRepair.length === 0) return;
+            const pending = docsToRepair.filter(d => d && d.id && !_repairedHistoricalDocIds.has(d.id));
+            if (pending.length === 0) return;
+            pending.forEach(d => _repairedHistoricalDocIds.add(d.id));
+
+            try {
+                const chunkSize = 400;
+                for (let i = 0; i < pending.length; i += chunkSize) {
+                    const chunk = pending.slice(i, i + chunkSize);
+                    const batch = db.batch();
+                    chunk.forEach(item => {
+                        const docRef = db.collection('planillas').doc(item.id);
+                        batch.set(docRef, cleanFirestorePayload(item), { merge: true });
+                    });
+                    await batch.commit();
+                    chunk.forEach(item => _firestoreConfirmedPlanillaIds.add(item.id));
+                }
+            } catch (err) {
+                console.warn('Aviso al auto-reparar planillas históricas incompletas en Firestore:', err);
+                pending.forEach(d => _repairedHistoricalDocIds.delete(d.id));
+            }
+        }
+
         function mergeWithLocalHistoryAndDedupe(baseList) {
-            const cleanedBase = dedupePlanillasById(baseList);
+            const cleanedBase = dedupePlanillasById(baseList).map(s => healPlanillaWithHistoricalBase(s));
             if (!window.localHistoricalPlanillas || !Array.isArray(window.localHistoricalPlanillas)) {
                 return cleanedBase;
             }
@@ -2568,20 +2672,35 @@
             _planillasUnsubscribe = db.collection('planillas').onSnapshot((snap) => {
                 _planillasFirstSnapshotReceived = true;
                 const list = [];
+                const confirmedIds = new Set();
+                const docsToRepair = [];
                 snap.forEach(doc => {
                     const data = doc.data() || {};
                     data.id = doc.id;
                     if (!data.pdtCode && typeof doc.id === 'string' && doc.id.startsWith('PDT-')) {
                         data.pdtCode = doc.id;
                     }
+                    if (isPlanillaCoreComplete(data)) {
+                        confirmedIds.add(doc.id);
+                    } else if (findHistoricalRecordForPlanilla(data)) {
+                        const healed = healPlanillaWithHistoricalBase(data);
+                        if (isPlanillaCoreComplete(healed)) {
+                            docsToRepair.push(healed);
+                        }
+                    }
                     list.push(data);
                 });
+                _firestoreConfirmedPlanillaIds = confirmedIds;
 
                 // Mergear documentos de Firestore con el historial compilado sin duplicar borradores devueltos
                 if (window.localHistoricalPlanillas && Array.isArray(window.localHistoricalPlanillas)) {
                     planillas = mergeWithLocalHistoryAndDedupe(list);
                 } else {
                     planillas = dedupePlanillasById(list);
+                }
+
+                if (docsToRepair.length > 0 && (!snap.metadata || !snap.metadata.fromCache)) {
+                    repairIncompleteHistoricalDocsInFirestore(docsToRepair);
                 }
 
                 if (planillas.length > 0) {
@@ -3765,7 +3884,10 @@
                         try {
                             const updateObj = {};
                             updateObj[field] = value;
-                            await db.collection('planillas').doc(planillaId).set(updateObj, { merge: true });
+                            const curTarget = planillas.find(p => p && p.id === planillaId);
+                            const payload = buildFirestorePlanillaWritePayload(curTarget, updateObj);
+                            await db.collection('planillas').doc(planillaId).set(payload, { merge: true });
+                            if (isPlanillaCoreComplete(payload)) _firestoreConfirmedPlanillaIds.add(planillaId);
                             if (window._pendingPlanillaUpdates[planillaId]) {
                                 delete window._pendingPlanillaUpdates[planillaId][field];
                             }
@@ -3808,7 +3930,10 @@
                 const updateObj = {};
                 updateObj[field] = value;
                 if (nextHist) updateObj.estadoHistorial = nextHist;
-                db.collection('planillas').doc(planillaId).set(updateObj, { merge: true }).then(() => {
+                const curTarget = planillas.find(p => p && p.id === planillaId);
+                const payload = buildFirestorePlanillaWritePayload(curTarget, updateObj);
+                db.collection('planillas').doc(planillaId).set(payload, { merge: true }).then(() => {
+                    if (isPlanillaCoreComplete(payload)) _firestoreConfirmedPlanillaIds.add(planillaId);
                     if (window._pendingPlanillaUpdates[planillaId]) {
                         delete window._pendingPlanillaUpdates[planillaId][field];
                         if (nextHist) delete window._pendingPlanillaUpdates[planillaId].estadoHistorial;
@@ -3832,11 +3957,14 @@
                     const matInput = document.getElementById('mat-' + planillaId);
                     if (moInput) planillas[pIndex].manoObra = moInput.value.trim();
                     if (matInput) planillas[pIndex].materiales = matInput.value.trim();
+                    planillas[pIndex] = healPlanillaWithHistoricalBase(planillas[pIndex]);
 
                     safeSavePlanillasLocalStorage(planillas);
 
                     if (typeof db !== 'undefined') {
-                        await db.collection('planillas').doc(planillaId).set(planillas[pIndex], { merge: true });
+                        const cleanDoc = cleanFirestorePayload(planillas[pIndex]);
+                        await db.collection('planillas').doc(planillaId).set(cleanDoc, { merge: true });
+                        if (isPlanillaCoreComplete(cleanDoc)) _firestoreConfirmedPlanillaIds.add(planillaId);
                     }
                     if (window.parent && window.parent !== window) {
                         const updates = {
@@ -3889,7 +4017,10 @@
                     if (typeof db !== 'undefined') {
                         const updObj = { status: 'Borrador' };
                         if (origCode) updObj.originalPdtCode = origCode;
-                        await db.collection('planillas').doc(planillaId).update(updObj);
+                        const targetObj = idx > -1 ? planillas[idx] : null;
+                        const payload = buildFirestorePlanillaWritePayload(targetObj, updObj);
+                        await db.collection('planillas').doc(planillaId).set(payload, { merge: true });
+                        if (isPlanillaCoreComplete(payload)) _firestoreConfirmedPlanillaIds.add(planillaId);
                     }
                     if (targetOrderId) {
                         try {
@@ -3973,7 +4104,9 @@
                             estadoPDT: 'DESABROCHADO'
                         });
                         try {
-                            await db.collection('planillas').doc(survivor.id).set(clearPatch, { merge: true });
+                            const survPayload = buildFirestorePlanillaWritePayload(survivor, clearPatch);
+                            await db.collection('planillas').doc(survivor.id).set(survPayload, { merge: true });
+                            if (isPlanillaCoreComplete(survPayload)) _firestoreConfirmedPlanillaIds.add(survivor.id);
                         } catch (e) {}
                         if (window.parent && window.parent !== window) {
                             window.parent.postMessage({ type: 'PLANILLA_BROCHE_UPDATED', batchUpdates: { [survivor.id]: clearPatch } }, '*');
@@ -4117,13 +4250,14 @@
                         const pObj = planillas.find(p => p && p.id === pid);
                         const patch = batchUpdates[pid];
                         const docRef = db.collection('planillas').doc(pid);
-                        if (pObj && pObj.orderId === '#IMP-HIST') {
-                            batch.set(docRef, { ...pObj, ...patch }, { merge: true });
-                        } else {
-                            batch.set(docRef, patch, { merge: true });
-                        }
+                        const payload = buildFirestorePlanillaWritePayload(pObj, patch);
+                        batch.set(docRef, payload, { merge: true });
                     });
                     await batch.commit();
+                    ids.forEach(pid => {
+                        const pObj = planillas.find(p => p && p.id === pid);
+                        if (isPlanillaCoreComplete(pObj)) _firestoreConfirmedPlanillaIds.add(pid);
+                    });
                     ids.forEach(pid => {
                         const pending = window._pendingPlanillaUpdates[pid];
                         if (pending) {

@@ -1460,6 +1460,30 @@
         let cachedPrintMetaLoaded = false;
         let snapshotAttached = false;
         let unsubscribePlanillas = null;
+        let firestoreConfirmedIds = new Set();
+
+        function isPlanillaCoreComplete(p) {
+            return Boolean(p && String(p.date || '').trim() && String(p.client || '').trim());
+        }
+
+        function cleanFirestorePayload(obj) {
+            const out = {};
+            if (!obj || typeof obj !== 'object') return out;
+            Object.entries(obj).forEach(([k, v]) => {
+                if (v !== undefined) out[k] = v;
+            });
+            return out;
+        }
+
+        function buildFirestoreWritePayload(pObj, patch) {
+            const cleanPatch = cleanFirestorePayload(patch);
+            if (!pObj || typeof pObj !== 'object') return cleanPatch;
+            const pid = String(pObj.id || '').trim();
+            if (!pid || !firestoreConfirmedIds.has(pid) || pObj.orderId === '#IMP-HIST') {
+                return cleanFirestorePayload({ ...pObj, ...cleanPatch });
+            }
+            return cleanPatch;
+        }
 
         function compareChronoAsc(a, b) {
             const dA = parseLocalDate(a?.date)?.getTime() || (a?.timestamp ? new Date(a.timestamp).getTime() : 0) || 0;
@@ -1581,14 +1605,15 @@
                     const pObj = planillas.find(p => p && p.id === pid);
                     const patch = batchUpdates[pid];
                     const docRef = db.collection('planillas').doc(pid);
-                    if (pObj && pObj.orderId === '#IMP-HIST') {
-                        batch.set(docRef, { ...pObj, ...patch }, { merge: true });
-                    } else {
-                        batch.set(docRef, patch, { merge: true });
-                    }
+                    const payload = buildFirestoreWritePayload(pObj, patch);
+                    batch.set(docRef, payload, { merge: true });
                 });
                 await batch.commit();
-                ids.forEach(pid => delete pendingUpdates[pid]);
+                ids.forEach(pid => {
+                    const pObj = planillas.find(p => p && p.id === pid);
+                    if (isPlanillaCoreComplete(pObj)) firestoreConfirmedIds.add(pid);
+                    delete pendingUpdates[pid];
+                });
                 savedOk = true;
             } catch (e) {
                 console.warn('Error Firestore broche:', e);
@@ -1762,17 +1787,20 @@
             }
             unsubscribePlanillas = db.collection('planillas').onSnapshot(snap => {
                 const fsList = [];
+                const confirmedIds = new Set();
                 snap.forEach(doc => {
                     const d = doc.data() || {};
                     d.id = doc.id;
                     if (!d.pdtCode && doc.id.startsWith('PDT-')) d.pdtCode = doc.id;
+                    if (isPlanillaCoreComplete(d)) confirmedIds.add(doc.id);
                     fsList.push(d);
                 });
+                firestoreConfirmedIds = confirmedIds;
                 // Conservar únicamente registros locales con ediciones pendientes aún no reflejadas en Firestore
                 // (evita resucitar borradores migrados a PDT-xxx o planillas eliminadas)
                 const fsIds = new Set(fsList.map(x => x.id));
                 const localPendingOnly = planillas.filter(x =>
-                    x && x.id && !fsIds.has(x.id) && x.orderId !== '#IMP-HIST' && Boolean(pendingUpdates[x.id])
+                    x && x.id && !fsIds.has(x.id) && Boolean(pendingUpdates[x.id])
                 );
                 planillas = mergePending(dedupeById([...fsList, ...localPendingOnly]));
                 render();
@@ -1913,7 +1941,9 @@
 
             let savedOk = false;
             try {
-                await db.collection('planillas').doc(id).set(patch, { merge: true });
+                const payload = buildFirestoreWritePayload(curPlanilla, patch);
+                await db.collection('planillas').doc(id).set(payload, { merge: true });
+                if (isPlanillaCoreComplete(payload)) firestoreConfirmedIds.add(id);
                 delete pendingUpdates[id];
                 savedOk = true;
                 showToast(`Guardado en Planilla de Trabajo (${nextVal})`, 'success');
