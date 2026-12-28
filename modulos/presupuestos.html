@@ -26,6 +26,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         :root {
@@ -490,6 +491,7 @@
         .status-enviado { background: rgba(0, 191, 255, 0.15); color: var(--color-blue); border: 1px solid rgba(0, 191, 255, 0.35); }
         .status-aprobado { background: rgba(16, 185, 129, 0.15); color: var(--color-green); border: 1px solid rgba(16, 185, 129, 0.35); }
         .status-rechazado { background: rgba(239, 68, 68, 0.15); color: var(--color-red); border: 1px solid rgba(239, 68, 68, 0.35); }
+        .status-anulado { background: rgba(249, 115, 22, 0.16); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.45); }
         .status-facturado { background: rgba(139, 92, 246, 0.15); color: var(--color-purple); border: 1px solid rgba(139, 92, 246, 0.35); }
 
         .price-tag {
@@ -1966,6 +1968,7 @@
             <option value="Enviado">Enviado</option>
             <option value="Aprobado">Aprobado</option>
             <option value="Rechazado">Rechazado</option>
+            <option value="Anulado">Anulado</option>
             <option value="Facturado">Facturado</option>
         </select>
 
@@ -2275,6 +2278,7 @@
                             <option value="Aprobado">🟢 Aprobado por el Cliente</option>
                             <option value="Facturado">🟣 Facturado / Concretado</option>
                             <option value="Rechazado">🔴 Rechazado / Cancelado</option>
+                            <option value="Anulado">🚫 Anulado</option>
                             <option value="Borrador">⚪ Borrador</option>
                         </select>
                     </div>
@@ -3157,6 +3161,7 @@
                         </td>
                         <td class="col-status" style="text-align: center;">
                             <span class="status-badge ${statusClass}">${status}</span>
+                            ${p.motivoAnulacion ? `<div style="font-size:10.5px;color:#fb923c;margin-top:3px;max-width:170px;line-height:1.25;">Motivo: ${p.motivoAnulacion}</div>` : ''}
                         </td>
                         <td class="col-actions" style="text-align: center;">
                             <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
@@ -3697,10 +3702,30 @@
 
             try {
                 if (currentEditingBudgetId) {
-                    await db.collection('presupuestos').doc(currentEditingBudgetId).set(budgetData, { merge: true });
                     const idx = presupuestosData.findIndex(p => p.id === currentEditingBudgetId);
+                    const prevBudSnap = idx !== -1 ? JSON.parse(JSON.stringify(presupuestosData[idx])) : null;
+                    await db.collection('presupuestos').doc(currentEditingBudgetId).set(budgetData, { merge: true });
                     if (idx !== -1) {
                         presupuestosData[idx] = { ...presupuestosData[idx], ...budgetData };
+                    }
+                    if (window.ElectroFrioAudit) {
+                        const cambiosB = prevBudSnap ? window.ElectroFrioAudit.calcularCambios(prevBudSnap, budgetData, {
+                            clientName: 'Cliente', status: 'Estado', total: 'Total', date: 'Fecha', expireDate: 'Vencimiento', observations: 'Observaciones'
+                        }) : [];
+                        const esAnul = (budgetData.status === 'Anulado' || budgetData.status === 'Rechazado') && prevBudSnap?.status !== budgetData.status;
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'presupuestos',
+                            accion: esAnul ? 'ANULACION' : 'EDICION',
+                            entidadTipo: 'Presupuesto',
+                            entidadId: currentEditingBudgetId,
+                            entidadCodigo: `PRES-${budgetData.number || currentEditingBudgetId}`,
+                            entidadTitulo: `${clientName || 'Cliente'} · $${Math.round(totals.grandTotal || 0).toLocaleString('es-AR')}`,
+                            coleccion: 'presupuestos',
+                            cambios: cambiosB,
+                            resumen: `${esAnul ? 'Marcó como ' + budgetData.status : 'Editó'} Presupuesto Nº ${budgetData.number || ''}`,
+                            snapshot: esAnul ? prevBudSnap : budgetData,
+                            restaurable: esAnul
+                        });
                     }
                     showToast("Presupuesto actualizado exitosamente", "success");
                 } else {
@@ -3710,6 +3735,20 @@
                     const existingIdx = presupuestosData.findIndex(p => p.id === newDoc.id);
                     if (existingIdx === -1) {
                         presupuestosData.unshift({ id: newDoc.id, ...budgetData });
+                    }
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'presupuestos',
+                            accion: 'CREACION',
+                            entidadTipo: 'Presupuesto',
+                            entidadId: newDoc.id,
+                            entidadCodigo: `PRES-${budgetData.number || ''}`,
+                            entidadTitulo: `${clientName || 'Cliente'} · $${Math.round(totals.grandTotal || 0).toLocaleString('es-AR')}`,
+                            coleccion: 'presupuestos',
+                            resumen: `Creó Presupuesto Nº ${budgetData.number || ''} para ${clientName || ''}`,
+                            snapshot: { id: newDoc.id, ...budgetData },
+                            restaurable: false
+                        });
                     }
                     showToast("Presupuesto creado y guardado con éxito", "success");
                 }
@@ -3749,17 +3788,92 @@
         async function deleteBudget(id) {
             const b = presupuestosData.find(x => x.id === id);
             const num = b?.number || id;
-            if (!confirm(`¿Estás seguro de eliminar permanentemente el Presupuesto Nº ${num}?`)) {
-                return;
-            }
+            const alreadyAnulado = b && b.status === 'Anulado';
+
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'presupuestos',
+                    accion: alreadyAnulado ? 'ELIMINACION' : 'ANULACION',
+                    permitirElegirModo: !alreadyAnulado,
+                    requierePin: true,
+                    entidadCodigo: `PRES-${num}`,
+                    entidadTitulo: `${b?.clientName || b?.client?.name || 'Cliente'} · $${Math.round(b?.total || 0).toLocaleString('es-AR')}`,
+                    subtitulo: b ? `Fecha: ${b.date || '-'} · Estado actual: ${b.status || '-'}` : ''
+                })
+                : (confirm(`¿Estás seguro de eliminar permanentemente el Presupuesto Nº ${num}?`) ? { confirmado: true, accion: 'ELIMINACION', motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+
+            if (!res || !res.confirmado) return;
 
             try {
-                await db.collection('presupuestos').doc(id).delete();
-                showToast(`Presupuesto Nº ${num} eliminado`, "info");
+                const nowIso = new Date().toISOString();
+                const user = window.ElectroFrioAudit ? window.ElectroFrioAudit.getCurrentUser() : { nombre: 'Admin' };
+
+                if (res.accion === 'ANULACION' && b) {
+                    const prevSnap = JSON.parse(JSON.stringify(b));
+                    const patch = {
+                        status: 'Anulado',
+                        anulado: true,
+                        motivoAnulacion: res.motivoCompleto,
+                        anuladoPor: user.nombre,
+                        anuladoFecha: nowIso
+                    };
+                    await db.collection('presupuestos').doc(id).set(patch, { merge: true });
+                    Object.assign(b, patch);
+                    localStorage.setItem('electrofrio_presupuestos', JSON.stringify(presupuestosData));
+                    applyFilters();
+                    updateKPIs();
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'presupuestos',
+                            accion: 'ANULACION',
+                            entidadTipo: 'Presupuesto',
+                            entidadId: id,
+                            entidadCodigo: `PRES-${num}`,
+                            entidadTitulo: `${b.clientName || b.client?.name || 'Cliente'} · $${Math.round(b.total || 0).toLocaleString('es-AR')}`,
+                            coleccion: 'presupuestos',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            cambios: [{ campo: 'Estado', antes: prevSnap.status || '-', despues: 'Anulado' }],
+                            resumen: `Anuló Presupuesto Nº ${num}`,
+                            snapshot: prevSnap,
+                            restaurable: true
+                        });
+                    }
+                    showToast(`Presupuesto Nº ${num} anulado y registrado`, "success");
+                } else {
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'presupuestos',
+                            accion: 'ELIMINACION',
+                            entidadTipo: 'Presupuesto',
+                            entidadId: id,
+                            entidadCodigo: `PRES-${num}`,
+                            entidadTitulo: `${b?.clientName || b?.client?.name || 'Cliente'} · $${Math.round(b?.total || 0).toLocaleString('es-AR')}`,
+                            coleccion: 'presupuestos',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            resumen: `Eliminó Presupuesto Nº ${num}`,
+                            snapshot: b || { id, number: num },
+                            restaurable: !!b
+                        });
+                    }
+                    await db.collection('presupuestos').doc(id).delete();
+                    presupuestosData = presupuestosData.filter(x => x.id !== id);
+                    localStorage.setItem('electrofrio_presupuestos', JSON.stringify(presupuestosData));
+                    applyFilters();
+                    updateKPIs();
+                    showToast(`Presupuesto Nº ${num} eliminado y respaldado en auditoría`, "info");
+                }
             } catch (err) {
-                console.error("Error eliminando presupuesto:", err);
-                showToast("Error al eliminar presupuesto", "error");
+                console.error("Error procesando presupuesto:", err);
+                showToast("Error al procesar presupuesto", "error");
             }
+        }
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('presupuestos', '.header-actions', { prepend: true, label: 'Registro' });
         }
 
         // --- 11. MOTOR DE RENDERIZADO Y GENERACIÓN DE PDF EXACTO ---

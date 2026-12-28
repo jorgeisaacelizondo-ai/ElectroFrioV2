@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Registro y Auditoría - ElectroFrío</title>
+    <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
+        body {
+            padding: 20px 24px 40px;
+            background-color: var(--bg-main, #0b1320);
+            color: var(--text-primary, #ffffff);
+            font-family: 'Inter', sans-serif;
+            display: block !important;
+        }
+        .reg-header-card {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .reg-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .reg-title {
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+            font-size: 21px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .reg-subtitle {
+            margin: 3px 0 0;
+            font-size: 12.5px;
+            color: var(--text-secondary, #94a3b8);
+        }
+        .reg-top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .reg-btn {
+            height: 36px;
+            padding: 0 13px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+        .reg-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        .reg-btn.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+        .reg-btn.primary:hover { background: #0369a1; color: #fff; }
+
+        .reg-kpis {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .reg-kpi {
+            background: var(--bg-input, #0a111c);
+            border: 1px solid var(--border-color, #1e3656);
+            border-left: 4px solid var(--rk-c, #38bdf8);
+            border-radius: 11px;
+            padding: 10px 13px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .reg-kpi:hover { transform: translateY(-2px); border-color: var(--rk-c, #38bdf8); }
+        .reg-kpi.active {
+            border-color: var(--rk-c, #38bdf8);
+            box-shadow: 0 0 0 1px var(--rk-c, #38bdf8);
+            background: color-mix(in srgb, var(--rk-c, #38bdf8) 12%, var(--bg-input, #0a111c));
+        }
+        .reg-kpi-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--text-muted, #627d98); letter-spacing: 0.3px; }
+        .reg-kpi-val { font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 800; color: var(--rk-c, #38bdf8); line-height: 1.15; margin-top: 3px; }
+        .reg-kpi-sub { font-size: 10.5px; color: var(--text-muted, #627d98); margin-top: 2px; }
+
+        .reg-main-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            padding-bottom: 12px;
+        }
+        .reg-main-tab {
+            padding: 9px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-secondary, #94a3b8);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.16s ease;
+        }
+        .reg-main-tab.active-bajas {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: #ef4444;
+            color: #fca5a5;
+        }
+        body.light-mode .reg-main-tab.active-bajas {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #fff;
+        }
+        .reg-main-tab.active {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+        body.light-mode .reg-main-tab.active {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #fff;
+        }
+        .reg-tab-count {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .reg-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .reg-input, .reg-select {
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .reg-input:focus, .reg-select:focus { border-color: #38bdf8; }
+        .reg-input.search { flex: 2.2; min-width: 220px; }
+        .reg-select { flex: 1; min-width: 170px; cursor: pointer; }
+
+        .reg-module-chips {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 2px 0 4px;
+            scrollbar-width: thin;
+        }
+        .reg-mod-chip {
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-secondary, #94a3b8);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+        .reg-mod-chip:hover { border-color: #38bdf8; color: #38bdf8; }
+        .reg-mod-chip.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+        body.light-mode .reg-mod-chip.active {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #fff;
+        }
+
+        .reg-table-card {
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 16px;
+            padding: 16px 18px;
+        }
+        .reg-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .reg-list-meta { font-size: 12.5px; color: var(--text-secondary, #94a3b8); }
+
+        .reg-table-wrap { overflow-x: auto; }
+        .reg-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .reg-table th {
+            text-align: left;
+            padding: 10px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: var(--text-muted, #627d98);
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            white-space: nowrap;
+        }
+        .reg-table td {
+            padding: 11px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+            vertical-align: top;
+        }
+        .reg-table tr:hover td { background: rgba(56, 189, 248, 0.04); }
+        .reg-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .reg-motivo-pill {
+            display: inline-block;
+            background: rgba(239, 68, 68, 0.11);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+            line-height: 1.38;
+            max-width: 380px;
+        }
+        body.light-mode .reg-motivo-pill {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #7f1d1d;
+        }
+        .reg-diff-mini {
+            font-size: 11.5px;
+            color: var(--text-secondary, #94a3b8);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-width: 360px;
+        }
+        .reg-actions-cell {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            white-space: nowrap;
+        }
+        .reg-act-btn {
+            padding: 5px 10px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color, #1e3656);
+            background: var(--bg-input, #0a111c);
+            color: var(--text-primary, #ffffff);
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .reg-act-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        .reg-act-btn.restore {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #38bdf8;
+        }
+        .reg-act-btn.restore:hover { background: #0284c7; color: #fff; }
+        body.light-mode .reg-act-btn.restore { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+        body.light-mode .reg-act-btn.restore:hover { background: #0284c7; color: #fff; }
+
+        .reg-empty {
+            text-align: center;
+            padding: 46px 16px;
+            color: var(--text-muted, #627d98);
+        }
+        .reg-empty h3 { margin: 0 0 6px; font-size: 16px; color: var(--text-primary); }
+
+        .reg-restricted {
+            max-width: 520px;
+            margin: 60px auto;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 16px;
+            padding: 32px 24px;
+            text-align: center;
+        }
+        .reg-load-more {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Tarjetas en móvil */
+        .reg-mobile-cards { display: none; flex-direction: column; gap: 10px; }
+        .reg-m-card {
+            background: var(--bg-input, #0a111c);
+            border: 1px solid var(--border-color, #1e3656);
+            border-left: 4px solid var(--rm-c, #38bdf8);
+            border-radius: 12px;
+            padding: 12px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        @media (max-width: 1100px) {
+            .reg-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 768px) {
+            body { padding: 12px 12px 84px; }
+            .reg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .reg-table-wrap { display: none; }
+            .reg-mobile-cards { display: flex; }
+            .reg-input.search, .reg-select { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div id="restrictedBox" class="reg-restricted" style="display:none;">
+        <div style="font-size:40px;margin-bottom:10px;">🔒</div>
+        <h2 style="margin:0 0 8px;">Acceso Exclusivo para Administradores</h2>
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">El módulo de Registro y Auditoría está reservado para el control administrativo.</p>
+    </div>
+
+    <div id="mainContent" style="display:none;">
+        <div class="reg-header-card">
+            <div class="reg-top-row">
+                <div>
+                    <h1 class="reg-title">🛡️ Registro y Auditoría del Sistema</h1>
+                    <p class="reg-subtitle">Control total de eliminaciones, anulaciones con motivo, ediciones, creaciones y restauración de registros de todos los módulos.</p>
+                </div>
+                <div class="reg-top-actions">
+                    <button type="button" class="reg-btn" id="btnRecargarRegistros">🔄 Actualizar</button>
+                    <button type="button" class="reg-btn primary" id="btnExportarRegistros">📥 Exportar CSV / Excel</button>
+                </div>
+            </div>
+
+            <div class="reg-kpis" id="regKpis"></div>
+
+            <div class="reg-main-tabs" id="regMainTabs">
+                <button type="button" class="reg-main-tab active-bajas" data-view="BAJAS">
+                    <span>🗑️ Eliminados y Anulados</span>
+                    <span class="reg-tab-count" id="cntBajas">0</span>
+                </button>
+                <button type="button" class="reg-main-tab" data-view="ALL">
+                    <span>📋 Todos los Movimientos</span>
+                    <span class="reg-tab-count" id="cntAll">0</span>
+                </button>
+                <button type="button" class="reg-main-tab" data-view="EDICION">
+                    <span>✏️ Ediciones y Cambios</span>
+                    <span class="reg-tab-count" id="cntEdic">0</span>
+                </button>
+                <button type="button" class="reg-main-tab" data-view="CREACION">
+                    <span>➕ Creaciones</span>
+                    <span class="reg-tab-count" id="cntCrea">0</span>
+                </button>
+                <button type="button" class="reg-main-tab" data-view="RESTAURACION">
+                    <span>♻️ Restaurados</span>
+                    <span class="reg-tab-count" id="cntRest">0</span>
+                </button>
+            </div>
+
+            <div class="reg-module-chips" id="regModuleChips"></div>
+
+            <div class="reg-filters">
+                <input type="text" id="regSearch" class="reg-input search" placeholder="🔍 Buscar por código (OT-, PDT-, CLI-), cliente, motivo o usuario...">
+                <select id="regFilterUser" class="reg-select">
+                    <option value="ALL">👤 Todos los usuarios</option>
+                </select>
+                <input type="date" id="regDesde" class="reg-input" title="Desde fecha">
+                <input type="date" id="regHasta" class="reg-input" title="Hasta fecha">
+                <button type="button" class="reg-btn" id="btnLimpiarFiltros">✖ Limpiar</button>
+            </div>
+        </div>
+
+        <div class="reg-table-card">
+            <div class="reg-list-header">
+                <div class="reg-list-meta" id="regListMeta">Cargando registros...</div>
+            </div>
+
+            <div class="reg-table-wrap">
+                <table class="reg-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Módulo</th>
+                            <th>Acción</th>
+                            <th>Registro Afectado</th>
+                            <th>Motivo / Detalle</th>
+                            <th>Usuario</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="regTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="reg-mobile-cards" id="regMobileCards"></div>
+            <div id="regEmptyState" class="reg-empty" style="display:none;">
+                <div style="font-size:38px;margin-bottom:8px;">📂</div>
+                <h3>Sin registros para mostrar</h3>
+                <p style="margin:0;font-size:13px;">Cuando se cree, edite, anule o elimine cualquier elemento en el sistema, aparecerá automáticamente aquí con su motivo y respaldo completo.</p>
+            </div>
+
+            <div class="reg-load-more" id="regLoadMoreWrap" style="display:none;">
+                <button type="button" class="reg-btn" id="btnCargarMas">⬇️ Cargar registros más antiguos desde la nube</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sincronizar tema Claro / Oscuro
+        function applyTheme() {
+            const isLight = localStorage.getItem('electrofrio_theme') === 'light';
+            document.body.classList.toggle('light-mode', isLight);
+        }
+        applyTheme();
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'electrofrio_theme') applyTheme();
+        });
+
+        // Inicializar Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHtMvkoHg2-OQaLOZ1Jvlsp6Bi3_-LP-s",
+            authDomain: "electrofriov2.firebaseapp.com",
+            projectId: "electrofriov2",
+            storageBucket: "electrofriov2.firebasestorage.app",
+            messagingSenderId: "905702352769",
+            appId: "1:905702352769:web:189206a202fc6c8393aa80",
+            measurementId: "G-HDEMWY8T7C"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        window.db = db;
+
+        const Audit = window.ElectroFrioAudit;
+        let allEntries = [];
+        let activeView = 'BAJAS'; // Por defecto muestra lo eliminado y anulado
+        let activeModule = 'ALL';
+        let currentLimit = 300;
+
+        function showToast(msg, type = 'info') {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'SHOW_TOAST', message: msg, toastType: type }, '*');
+                }
+            } catch (e) {}
+        }
+        window.showToast = showToast;
+
+        function getFilteredEntries() {
+            const q = (document.getElementById('regSearch').value || '').trim().toLowerCase();
+            const userFilter = document.getElementById('regFilterUser').value || 'ALL';
+            const desdeVal = document.getElementById('regDesde').value;
+            const hastaVal = document.getElementById('regHasta').value;
+            const tsDesde = desdeVal ? new Date(desdeVal + 'T00:00:00').getTime() : 0;
+            const tsHasta = hastaVal ? new Date(hastaVal + 'T23:59:59').getTime() : Infinity;
+
+            return allEntries.filter(e => {
+                if (!e) return false;
+                if (activeModule !== 'ALL' && e.modulo !== activeModule) return false;
+                if (activeView === 'BAJAS' && !['ELIMINACION', 'ELIMINACION_MASIVA', 'ANULACION'].includes(e.accion)) return false;
+                if (activeView === 'ELIMINACION' && !['ELIMINACION', 'ELIMINACION_MASIVA'].includes(e.accion)) return false;
+                if (activeView === 'ANULACION' && e.accion !== 'ANULACION') return false;
+                if (activeView === 'EDICION' && !['EDICION', 'CAMBIO_ESTADO'].includes(e.accion)) return false;
+                if (activeView === 'CREACION' && e.accion !== 'CREACION') return false;
+                if (activeView === 'RESTAURACION' && e.accion !== 'RESTAURACION' && !e.restaurado) return false;
+
+                if (userFilter !== 'ALL') {
+                    const uName = (e.usuario?.nombre || e.usuario?.username || '').toLowerCase();
+                    if (uName !== userFilter.toLowerCase()) return false;
+                }
+
+                const ts = e.timestamp || new Date(e.fechaIso || 0).getTime();
+                if (ts < tsDesde || ts > tsHasta) return false;
+
+                if (q) {
+                    const hay = [
+                        e.id, e.entidadCodigo, e.entidadId, e.entidadTitulo,
+                        e.motivoCompleto, e.motivoCategoria, e.motivoDetalle,
+                        e.resumen, e.moduloLabel, e.usuario?.nombre, e.usuario?.username
+                    ].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderKpisAndTabs() {
+            const scoped = activeModule === 'ALL' ? allEntries : allEntries.filter(e => e.modulo === activeModule);
+            const total = scoped.length;
+            const elim = scoped.filter(e => e.accion === 'ELIMINACION' || e.accion === 'ELIMINACION_MASIVA').length;
+            const anul = scoped.filter(e => e.accion === 'ANULACION').length;
+            const bajas = elim + anul;
+            const edic = scoped.filter(e => e.accion === 'EDICION' || e.accion === 'CAMBIO_ESTADO').length;
+            const crea = scoped.filter(e => e.accion === 'CREACION').length;
+            const rest = scoped.filter(e => e.accion === 'RESTAURACION' || e.restaurado).length;
+
+            document.getElementById('cntBajas').textContent = bajas;
+            document.getElementById('cntAll').textContent = total;
+            document.getElementById('cntEdic').textContent = edic;
+            document.getElementById('cntCrea').textContent = crea;
+            document.getElementById('cntRest').textContent = rest;
+
+            const kpis = [
+                { id: 'ELIMINACION', label: 'Eliminados', val: elim, sub: 'Con copia de respaldo', color: '#ef4444' },
+                { id: 'ANULACION', label: 'Anulados', val: anul, sub: 'Con motivo registrado', color: '#f97316' },
+                { id: 'EDICION', label: 'Ediciones', val: edic, sub: 'Cambios y estados', color: '#eab308' },
+                { id: 'CREACION', label: 'Creaciones', val: crea, sub: 'Altas registradas', color: '#10b981' },
+                { id: 'RESTAURACION', label: 'Restaurados', val: rest, sub: 'Recuperados', color: '#38bdf8' },
+                { id: 'ALL', label: 'Total Eventos', val: total, sub: activeModule === 'ALL' ? 'Todo el sistema' : Audit.getModuleMeta(activeModule).shortLabel, color: '#a855f7' }
+            ];
+
+            const container = document.getElementById('regKpis');
+            container.innerHTML = kpis.map(k => `
+                <div class="reg-kpi ${activeView === k.id ? 'active' : ''}" style="--rk-c:${k.color};" data-kpi-view="${k.id}">
+                    <div class="reg-kpi-lbl">${k.label}</div>
+                    <div class="reg-kpi-val">${k.val}</div>
+                    <div class="reg-kpi-sub">${Audit.escapeHtml(k.sub)}</div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.reg-kpi').forEach(el => {
+                el.onclick = () => {
+                    activeView = el.getAttribute('data-kpi-view');
+                    renderAll();
+                };
+            });
+
+            document.querySelectorAll('.reg-main-tab').forEach(t => {
+                const v = t.getAttribute('data-view');
+                t.classList.remove('active', 'active-bajas');
+                if (v === activeView || (v === 'BAJAS' && (activeView === 'ELIMINACION' || activeView === 'ANULACION'))) {
+                    t.classList.add(v === 'BAJAS' ? 'active-bajas' : 'active');
+                }
+            });
+        }
+
+        function renderModuleChips() {
+            const counts = {};
+            allEntries.forEach(e => {
+                if (!e || !e.modulo) return;
+                counts[e.modulo] = (counts[e.modulo] || 0) + 1;
+            });
+
+            const chipList = [
+                { key: 'ALL', icon: '🌐', label: 'Todos los módulos', count: allEntries.length },
+                ...Object.values(Audit.MODULES).map(m => ({
+                    key: m.key,
+                    icon: m.icon,
+                    label: m.shortLabel,
+                    count: counts[m.key] || 0
+                }))
+            ];
+
+            const el = document.getElementById('regModuleChips');
+            el.innerHTML = chipList.map(c => `
+                <button type="button" class="reg-mod-chip ${activeModule === c.key ? 'active' : ''}" data-mod="${c.key}">
+                    <span>${c.icon}</span>
+                    <span>${Audit.escapeHtml(c.label)}</span>
+                    <span style="opacity:0.75;font-size:11px;">(${c.count})</span>
+                </button>
+            `).join('');
+
+            el.querySelectorAll('.reg-mod-chip').forEach(btn => {
+                btn.onclick = () => {
+                    activeModule = btn.getAttribute('data-mod');
+                    renderAll();
+                };
+            });
+        }
+
+        function populateUserFilter() {
+            const sel = document.getElementById('regFilterUser');
+            const prev = sel.value;
+            const users = Array.from(new Set(allEntries.map(e => e.usuario?.nombre || e.usuario?.username).filter(Boolean))).sort();
+            sel.innerHTML = `<option value="ALL">👤 Todos los usuarios</option>` +
+                users.map(u => `<option value="${Audit.escapeHtml(u)}">${Audit.escapeHtml(u)}</option>`).join('');
+            if (users.includes(prev)) sel.value = prev;
+        }
+
+        function renderReasonOrDetailHtml(e) {
+            const parts = [];
+            if (e.motivoCompleto) {
+                parts.push(`<div class="reg-motivo-pill"><strong>Motivo:</strong> ${Audit.escapeHtml(e.motivoCompleto)}</div>`);
+            } else if (e.resumen) {
+                parts.push(`<div style="font-size:12.5px;">${Audit.escapeHtml(e.resumen)}</div>`);
+            }
+            if (Array.isArray(e.cambios) && e.cambios.length > 0) {
+                parts.push(`<div class="reg-diff-mini">${e.cambios.slice(0, 3).map(c =>
+                    `<span>• <strong>${Audit.escapeHtml(c.campo)}:</strong> <span style="color:#f87171;">${Audit.escapeHtml(c.antes)}</span> → <span style="color:#4ade80;">${Audit.escapeHtml(c.despues)}</span></span>`
+                ).join('')}${e.cambios.length > 3 ? `<span style="opacity:0.7;">+${e.cambios.length - 3} cambio(s) más...</span>` : ''}</div>`);
+            }
+            if (e.restaurado) {
+                parts.push(`<div style="font-size:11.5px;color:#38bdf8;margin-top:4px;">♻️ Restaurado por <strong>${Audit.escapeHtml(e.restauradoPor || 'Admin')}</strong> (${Audit.escapeHtml(Audit.formatDateTime(e.restauradoAt))})</div>`);
+            }
+            return parts.join('') || '<span style="opacity:0.5;">—</span>';
+        }
+
+        function renderList() {
+            const filtered = getFilteredEntries();
+            const tbody = document.getElementById('regTableBody');
+            const mobileWrap = document.getElementById('regMobileCards');
+            const emptyEl = document.getElementById('regEmptyState');
+            const metaEl = document.getElementById('regListMeta');
+
+            metaEl.textContent = `Mostrando ${filtered.length} registro${filtered.length !== 1 ? 's' : ''} de ${allEntries.length} cargados.`;
+
+            if (!filtered.length) {
+                tbody.innerHTML = '';
+                mobileWrap.innerHTML = '';
+                emptyEl.style.display = 'block';
+                return;
+            }
+            emptyEl.style.display = 'none';
+
+            tbody.innerHTML = filtered.map(e => {
+                const act = Audit.getActionMeta(e.accion);
+                const mod = Audit.getModuleMeta(e.modulo);
+                return `
+                    <tr>
+                        <td style="white-space:nowrap;font-size:12px;color:var(--text-secondary);">${Audit.escapeHtml(Audit.formatDateTime(e.fechaIso || e.timestamp))}</td>
+                        <td style="white-space:nowrap;">${mod.icon} <strong>${Audit.escapeHtml(mod.shortLabel)}</strong></td>
+                        <td>
+                            <span class="reg-badge" style="background:${act.bg};color:${act.color};border-color:${act.border};">${act.icon} ${Audit.escapeHtml(act.label)}</span>
+                        </td>
+                        <td>
+                            <div style="font-weight:700;">${Audit.escapeHtml(e.entidadCodigo || e.entidadId || '-')}</div>
+                            ${e.entidadTitulo ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${Audit.escapeHtml(e.entidadTitulo)}</div>` : ''}
+                        </td>
+                        <td>${renderReasonOrDetailHtml(e)}</td>
+                        <td style="white-space:nowrap;">
+                            <div style="font-weight:600;font-size:12.5px;">${Audit.escapeHtml(e.usuario?.nombre || 'Sistema')}</div>
+                            <div style="font-size:11px;color:var(--text-muted);">${Audit.escapeHtml(e.usuario?.rol || '-')}</div>
+                        </td>
+                        <td>
+                            <div class="reg-actions-cell">
+                                <button type="button" class="reg-act-btn" data-detail="${Audit.escapeHtml(e.id)}">👁️ Ver</button>
+                                ${e.restaurable && !e.restaurado ? `<button type="button" class="reg-act-btn restore" data-restore="${Audit.escapeHtml(e.id)}">♻️ Restaurar</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            mobileWrap.innerHTML = filtered.map(e => {
+                const act = Audit.getActionMeta(e.accion);
+                const mod = Audit.getModuleMeta(e.modulo);
+                return `
+                    <div class="reg-m-card" style="--rm-c:${act.color};">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span class="reg-badge" style="background:${act.bg};color:${act.color};border-color:${act.border};">${act.icon} ${Audit.escapeHtml(act.label)}</span>
+                            <span style="font-size:11.5px;color:var(--text-secondary);">${mod.icon} ${Audit.escapeHtml(mod.shortLabel)}</span>
+                        </div>
+                        <div style="font-weight:700;font-size:14px;">${Audit.escapeHtml(e.entidadCodigo || e.entidadId || '-')} ${e.entidadTitulo ? '· ' + Audit.escapeHtml(e.entidadTitulo) : ''}</div>
+                        <div>${renderReasonOrDetailHtml(e)}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
+                            <span style="font-size:11.5px;color:var(--text-muted);">${Audit.escapeHtml(Audit.formatDateTime(e.fechaIso || e.timestamp))} · ${Audit.escapeHtml(e.usuario?.nombre || 'Sistema')}</span>
+                            <div class="reg-actions-cell">
+                                <button type="button" class="reg-act-btn" data-detail="${Audit.escapeHtml(e.id)}">👁️ Ver</button>
+                                ${e.restaurable && !e.restaurado ? `<button type="button" class="reg-act-btn restore" data-restore="${Audit.escapeHtml(e.id)}">♻️ Restaurar</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('[data-detail]').forEach(btn => {
+                btn.onclick = () => Audit.abrirDetalle(btn.getAttribute('data-detail'), loadData);
+            });
+            document.querySelectorAll('[data-restore]').forEach(btn => {
+                btn.onclick = () => Audit.restaurarRegistro(btn.getAttribute('data-restore'), loadData);
+            });
+
+            document.getElementById('regLoadMoreWrap').style.display = allEntries.length >= currentLimit ? 'flex' : 'none';
+        }
+
+        function renderAll() {
+            renderKpisAndTabs();
+            renderModuleChips();
+            renderList();
+        }
+
+        async function loadData() {
+            const btn = document.getElementById('btnRecargarRegistros');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Cargando...'; }
+            allEntries = await Audit.cargarRegistros({ modulo: 'ALL', limit: currentLimit, forceRemote: true });
+            populateUserFilter();
+            renderAll();
+            if (btn) { btn.disabled = false; btn.textContent = '🔄 Actualizar'; }
+        }
+
+        // Eventos UI
+        document.querySelectorAll('.reg-main-tab').forEach(tab => {
+            tab.onclick = () => {
+                activeView = tab.getAttribute('data-view');
+                renderAll();
+            };
+        });
+        document.getElementById('regSearch').addEventListener('input', renderList);
+        document.getElementById('regFilterUser').addEventListener('change', renderList);
+        document.getElementById('regDesde').addEventListener('change', renderList);
+        document.getElementById('regHasta').addEventListener('change', renderList);
+        document.getElementById('btnLimpiarFiltros').onclick = () => {
+            document.getElementById('regSearch').value = '';
+            document.getElementById('regFilterUser').value = 'ALL';
+            document.getElementById('regDesde').value = '';
+            document.getElementById('regHasta').value = '';
+            activeModule = 'ALL';
+            renderAll();
+        };
+        document.getElementById('btnRecargarRegistros').onclick = loadData;
+        document.getElementById('btnExportarRegistros').onclick = () => {
+            Audit.exportarCSV(getFilteredEntries(), `electrofrio_registros_${activeModule}`);
+        };
+        document.getElementById('btnCargarMas').onclick = () => {
+            currentLimit += 300;
+            loadData();
+        };
+
+        // Escuchar actualizaciones en tiempo real y pre-filtros desde otros módulos
+        window.addEventListener('message', (event) => {
+            if (!event.data) return;
+            if (event.data.type === 'AUDIT_LOG_UPDATED' && event.data.entry) {
+                const idx = allEntries.findIndex(x => x && x.id === event.data.entry.id);
+                if (idx >= 0) allEntries[idx] = { ...allEntries[idx], ...event.data.entry };
+                else allEntries.unshift(event.data.entry);
+                populateUserFilter();
+                renderAll();
+            }
+            if (event.data.type === 'SET_REGISTROS_FILTER') {
+                if (event.data.modulo) activeModule = event.data.modulo;
+                if (event.data.view) activeView = event.data.view;
+                renderAll();
+            }
+        });
+
+        // Arranque
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Audit.isAdmin()) {
+                document.getElementById('restrictedBox').style.display = 'block';
+                return;
+            }
+            document.getElementById('mainContent').style.display = 'block';
+
+            const params = new URLSearchParams(window.location.search);
+            const pendingMod = localStorage.getItem('electrofrio_pending_reg_module');
+            if (pendingMod) {
+                activeModule = pendingMod;
+                localStorage.removeItem('electrofrio_pending_reg_module');
+            } else if (params.get('modulo')) {
+                activeModule = params.get('modulo');
+            }
+            if (params.get('view')) {
+                activeView = params.get('view');
+            }
+
+            loadData();
+        });
+    </script>
+</body>
+</html>

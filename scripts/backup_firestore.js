@@ -31,7 +31,8 @@ const COLLECTIONS = [
     'tareas',
     'fichajes',
     'usuarios',
-    'configuracion'
+    'configuracion',
+    'registro_auditoria'
 ];
 
 function formatEmail(input) {

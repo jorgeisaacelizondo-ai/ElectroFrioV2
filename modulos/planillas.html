@@ -30,6 +30,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -2816,7 +2817,8 @@
             'ENVIAR',
             'ENVIADO',
             'COBRADO',
-            'GARANTIA'
+            'GARANTIA',
+            'ANULADA'
         ];
 
         const PLANILLA_LEGACY_ESTADO_COLOR = {
@@ -2835,7 +2837,8 @@
             'ENVIAR / ENVIADO':  { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'ENVIAR/ENVIADO':    { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
-            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
+            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' },
+            'ANULADA':           { fg: '#fb923c', bg: 'rgba(249, 115, 22, 0.18)',  bd: 'rgba(249, 115, 22, 0.50)' }
         };
 
         function normalizePlanillaEstadoKey(est) {
@@ -3918,6 +3921,21 @@
                     if (pCur) pCur.estadoHistorial = nextHist;
                     if (!window._pendingPlanillaUpdates[planillaId]) window._pendingPlanillaUpdates[planillaId] = {};
                     window._pendingPlanillaUpdates[planillaId].estadoHistorial = nextHist;
+                    if (window.ElectroFrioAudit && pCur) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'planillas',
+                            accion: next === 'ANULADA' ? 'ANULACION' : 'CAMBIO_ESTADO',
+                            entidadTipo: 'Planilla PDT',
+                            entidadId: planillaId,
+                            entidadCodigo: pCur.pdtCode || planillaId,
+                            entidadTitulo: `${pCur.client || 'Cliente'} · ${pCur.date || ''}`,
+                            coleccion: 'planillas',
+                            cambios: [{ campo: 'Estado PDT', antes: prevRaw, despues: next }],
+                            resumen: `Cambió estado PDT ${pCur.pdtCode || planillaId}: ${prevRaw} → ${next}`,
+                            snapshot: pCur,
+                            restaurable: next === 'ANULADA'
+                        });
+                    }
                 }
             }
             window.updatePlanillaMemory(planillaId, field, value);
@@ -4043,6 +4061,21 @@
                     if (window.parent && window.parent !== window) {
                         window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: planillaId }, '*');
                     }
+                    if (window.ElectroFrioAudit && idx > -1) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'planillas',
+                            accion: 'CAMBIO_ESTADO',
+                            entidadTipo: 'Planilla PDT',
+                            entidadId: planillaId,
+                            entidadCodigo: origCode || planillas[idx].pdtCode || planillaId,
+                            entidadTitulo: planillas[idx].client || 'Cliente',
+                            coleccion: 'planillas',
+                            cambios: [{ campo: 'Estado Documento', antes: 'Enviada', despues: 'Borrador' }],
+                            resumen: `Devolvió a Borrador para revisión del técnico`,
+                            snapshot: planillas[idx],
+                            restaurable: false
+                        });
+                    }
                     renderWorksheetsTable();
                     showToast('Planilla devuelta a Borrador para revisión del técnico.', 'success');
                 } catch (e) {
@@ -4052,18 +4085,144 @@
             }
         };
 
-        // 10. ELIMINACIÓN CON CLAVE (PIN: 123)
-        window.openDeletePdtModal = function(id, code) {
+        // 10. ANULACIÓN O ELIMINACIÓN CON MOTIVO OBLIGATORIO Y CLAVE ADMINISTRATIVA (PIN: 123)
+        window.openDeletePdtModal = async function(id, code) {
             if ((localStorage.getItem('electrofrio_role') || 'Colaborador') !== 'Administrador') {
-                showToast('Solo el administrador puede eliminar planillas.', 'error');
+                showToast('Solo el administrador puede anular o eliminar planillas.', 'error');
                 return;
             }
-            document.getElementById('deletePdtTargetId').value = id;
-            document.getElementById('deletePdtCodeDisplay').textContent = code;
-            document.getElementById('deletePdtPasswordInput').value = '';
-            document.getElementById('modalPasswordDeletePDT').classList.add('show');
-            document.getElementById('deletePdtPasswordInput').focus();
+            const target = planillas.find(p => p.id === id);
+            const alreadyAnulada = target && canonicalizePlanillaEstado(target.estadoPDT) === 'ANULADA';
+
+            if (!window.ElectroFrioAudit) {
+                document.getElementById('deletePdtTargetId').value = id;
+                document.getElementById('deletePdtCodeDisplay').textContent = code;
+                document.getElementById('deletePdtPasswordInput').value = '';
+                document.getElementById('modalPasswordDeletePDT').classList.add('show');
+                document.getElementById('deletePdtPasswordInput').focus();
+                return;
+            }
+
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'planillas',
+                accion: alreadyAnulada ? 'ELIMINACION' : 'ANULACION',
+                permitirElegirModo: !alreadyAnulada,
+                requierePin: true,
+                entidadCodigo: code || target?.pdtCode || id,
+                entidadTitulo: target ? `${target.client || 'Cliente Particular'} · ${target.date || ''}` : id,
+                subtitulo: target ? `Estado actual: ${canonicalizePlanillaEstado(target.estadoPDT)} · Técnicos: ${target.technicians || target.colaboradores || '-'}` : ''
+            });
+            if (!res || !res.confirmado) return;
+
+            try {
+                const nowIso = new Date().toISOString();
+                const who = localStorage.getItem('electrofrio_name') || localStorage.getItem('electrofrio_user') || 'Administrador';
+
+                if (res.accion === 'ANULACION' && target) {
+                    const snapshotPrevio = JSON.parse(JSON.stringify(target));
+                    const prevEst = canonicalizePlanillaEstado(target.estadoPDT);
+                    const prevHist = Array.isArray(target.estadoHistorial) ? target.estadoHistorial : [];
+                    const nextHist = [{ estado: 'ANULADA', anterior: prevEst, fecha: nowIso, usuario: `${who} (Motivo: ${res.motivoCompleto})` }, ...prevHist];
+                    const anuladaPatch = {
+                        estadoPDT: 'ANULADA',
+                        anulada: true,
+                        motivoAnulacion: res.motivoCompleto,
+                        anuladaPor: who,
+                        anuladaFecha: nowIso,
+                        estadoHistorial: nextHist
+                    };
+                    Object.assign(target, anuladaPatch);
+                    safeSavePlanillasLocalStorage(planillas);
+
+                    const payload = buildFirestorePlanillaWritePayload(target, anuladaPatch);
+                    await db.collection('planillas').doc(id).set(payload, { merge: true });
+                    if (isPlanillaCoreComplete(payload)) _firestoreConfirmedPlanillaIds.add(id);
+
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'planillas',
+                        accion: 'ANULACION',
+                        entidadTipo: 'Planilla PDT',
+                        entidadId: id,
+                        entidadCodigo: code || target.pdtCode || id,
+                        entidadTitulo: `${target.client || 'Cliente'} · ${target.date || ''}`,
+                        coleccion: 'planillas',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        cambios: [{ campo: 'Estado PDT', antes: prevEst, despues: 'ANULADA' }],
+                        resumen: `Anuló ${code || id} (${target.client || ''})`,
+                        snapshot: snapshotPrevio,
+                        restaurable: true
+                    });
+
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_UPDATED', planillaId: id, updates: anuladaPatch }, '*');
+                    }
+                    renderWorksheetsTable();
+                    showToast(`Planilla ${code || id} anulada y registrada`, 'success');
+                } else {
+                    const deletedTarget = target;
+                    const oldBrocheId = deletedTarget && deletedTarget.brocheId ? String(deletedTarget.brocheId).trim() : '';
+
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'planillas',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Planilla PDT',
+                        entidadId: id,
+                        entidadCodigo: code || deletedTarget?.pdtCode || id,
+                        entidadTitulo: deletedTarget ? `${deletedTarget.client || 'Cliente'} · ${deletedTarget.date || ''}` : id,
+                        coleccion: 'planillas',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó ${code || id} (${deletedTarget?.client || ''})`,
+                        snapshot: deletedTarget || { id },
+                        restaurable: !!deletedTarget
+                    });
+
+                    await db.collection('planillas').doc(id).delete();
+                    planillas = planillas.filter(p => p.id !== id);
+
+                    // Si el broche quedó con 1 sola planilla, desarmarlo automáticamente
+                    if (oldBrocheId) {
+                        const remaining = planillas.filter(p => p && String(p.brocheId || '').trim() === oldBrocheId);
+                        if (remaining.length === 1) {
+                            const survivor = remaining[0];
+                            const clearPatch = { brocheId: '', brocheNombre: '', brocheFecha: '', brochePor: '' };
+                            Object.assign(survivor, clearPatch);
+                            recordBrocheRegistryEntry(oldBrocheId, {
+                                activo: false,
+                                members: [deletedTarget, survivor].filter(Boolean),
+                                brocheNombre: deletedTarget?.brocheNombre || survivor.brocheNombre || '',
+                                estadoPDT: 'DESABROCHADO'
+                            });
+                            try {
+                                const survPayload = buildFirestorePlanillaWritePayload(survivor, clearPatch);
+                                await db.collection('planillas').doc(survivor.id).set(survPayload, { merge: true });
+                                if (isPlanillaCoreComplete(survPayload)) _firestoreConfirmedPlanillaIds.add(survivor.id);
+                            } catch (e) {}
+                            if (window.parent && window.parent !== window) {
+                                window.parent.postMessage({ type: 'PLANILLA_BROCHE_UPDATED', batchUpdates: { [survivor.id]: clearPatch } }, '*');
+                            }
+                        }
+                    }
+
+                    safeSavePlanillasLocalStorage(planillas);
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'PLANILLA_DELETED', planillaId: id }, '*');
+                    }
+                    renderWorksheetsTable();
+                    populateWorksheetBrocheDropdown();
+                    showToast("Planilla eliminada y respaldada en Registro y Auditoría", "success");
+                }
+            } catch (err) {
+                showToast("Error al procesar planilla: " + err.message, "error");
+            }
         };
+
+        if (window.ElectroFrioAudit && (localStorage.getItem('electrofrio_role') || 'Colaborador') === 'Administrador') {
+            window.ElectroFrioAudit.crearBotonRegistro('planillas', '.filters-bar', { prepend: true, label: 'Registro' });
+        }
 
         window.closeDeletePdtModal = function() {
             document.getElementById('modalPasswordDeletePDT').classList.remove('show');
@@ -7531,6 +7690,7 @@
             if (targetIdx === -1 && planillaId) {
                 targetIdx = planillas.findIndex(p => p.id === planillaId);
             }
+            const prevPlanillaSnapshot = targetIdx > -1 ? JSON.parse(JSON.stringify(planillas[targetIdx])) : null;
             if (targetIdx > -1) {
                 planillas[targetIdx] = { ...planillas[targetIdx], ...dataToSave };
             } else {
@@ -7579,6 +7739,27 @@
                 }
             } catch (err) {
                 console.warn("Aviso al guardar en Firestore:", err);
+            }
+
+            if (window.ElectroFrioAudit) {
+                const isEditPdt = !!prevPlanillaSnapshot;
+                const cambiosPdt = isEditPdt ? window.ElectroFrioAudit.calcularCambios(prevPlanillaSnapshot, dataToSave, {
+                    client: 'Cliente', address: 'Domicilio', date: 'Fecha', status: 'Estado Doc.',
+                    estadoPDT: 'Estado PDT', estadoTecnico: 'Estado Técnico', manoObra: 'Mano de Obra', materiales: 'Materiales'
+                }) : [];
+                window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'planillas',
+                    accion: isEditPdt ? 'EDICION' : 'CREACION',
+                    entidadTipo: 'Planilla PDT',
+                    entidadId: docId,
+                    entidadCodigo: dataToSave.pdtCode || docId,
+                    entidadTitulo: `${dataToSave.client || 'Cliente'} · ${dataToSave.date || ''}`,
+                    coleccion: 'planillas',
+                    cambios: cambiosPdt,
+                    resumen: `${isEditPdt ? 'Editó' : 'Creó'} ${dataToSave.pdtCode || docId} (${statusVal})`,
+                    snapshot: dataToSave,
+                    restaurable: false
+                });
             }
 
             if (orderIdToComplete && statusVal !== "Borrador") {

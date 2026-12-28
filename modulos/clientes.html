@@ -20,6 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -298,10 +299,12 @@
             </div>
         </div>
 
-        <button type="button" class="btn-action-primary" onclick="openNewClientModal()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            + Crear Nuevo Cliente
-        </button>
+        <div id="clientsHeaderActions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn-action-primary" onclick="openNewClientModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                + Crear Nuevo Cliente
+            </button>
+        </div>
     </div>
 
     <!-- BUSCADOR -->
@@ -1003,6 +1006,10 @@
                 }
 
                 // 2. Guardar inmediatamente en memoria y localStorage para que la UI responda instantáneamente
+                const prevClientSnap = editId ? (() => {
+                    const prev = clientes.find(c => c.id === editId);
+                    return prev ? JSON.parse(JSON.stringify(prev)) : null;
+                })() : null;
                 if (editId) {
                     const idx = clientes.findIndex(c => c.id === editId);
                     if (idx !== -1) {
@@ -1033,6 +1040,26 @@
                 } else {
                     showToast(`Cliente guardado correctamente (${code})`, "success");
                 }
+
+                if (window.ElectroFrioAudit) {
+                    const isEditCli = !!prevClientSnap;
+                    const cambiosCli = isEditCli ? window.ElectroFrioAudit.calcularCambios(prevClientSnap, clientData, {
+                        name: 'Nombre / Razón Social', cuit: 'CUIT / DNI', phone: 'Teléfono', email: 'Email', address: 'Domicilio principal'
+                    }) : [];
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'clientes',
+                        accion: isEditCli ? 'EDICION' : 'CREACION',
+                        entidadTipo: 'Cliente',
+                        entidadId: editId || finalId,
+                        entidadCodigo: code,
+                        entidadTitulo: clientData.name || '',
+                        coleccion: 'clientes',
+                        cambios: cambiosCli,
+                        resumen: `${isEditCli ? 'Editó' : 'Creó'} cliente ${code} (${clientData.name || ''})`,
+                        snapshot: clientData,
+                        restaurable: false
+                    });
+                }
             } catch(err) {
                 console.error("Error al procesar cliente:", err);
                 showToast("Error: " + err.message, "error");
@@ -1047,18 +1074,44 @@
             }
         };
 
-        // 8. ELIMINAR CLIENTE
+        // 8. ELIMINAR CLIENTE (CON MOTIVO OBLIGATORIO, CLAVE 123 Y RESPALDO RESTAURABLE)
         window.deleteClient = async function(id) {
             if (!id) return;
             const target = clientes.find(c => c.id === id || c.clientCode === id);
             const clientName = target ? target.name : 'este cliente';
             const displayCode = target ? (target.clientCode || target.id) : id;
 
-            if (!confirm(`¿Estás seguro de que deseas eliminar al cliente "${clientName}" (${displayCode})?\nEsta acción lo eliminará en todos los dispositivos conectados.`)) {
-                return;
-            }
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'clientes',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: displayCode,
+                    entidadTitulo: clientName,
+                    subtitulo: target ? `CUIT/DNI: ${target.cuit || '-'} · Tel: ${target.phone || '-'}` : ''
+                })
+                : (confirm(`¿Estás seguro de que deseas eliminar al cliente "${clientName}" (${displayCode})?\nEsta acción lo eliminará en todos los dispositivos conectados.`) ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+
+            if (!res || !res.confirmado) return;
 
             try {
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'clientes',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Cliente',
+                        entidadId: target?.id || id,
+                        entidadCodigo: displayCode,
+                        entidadTitulo: clientName,
+                        coleccion: 'clientes',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó cliente ${displayCode} (${clientName})`,
+                        snapshot: target || { id, clientCode: displayCode, name: clientName },
+                        restaurable: !!target
+                    });
+                }
                 // 1. Guardar en lista de eliminados (tombstones) para evitar que viejas copias locales lo revivan
                 const delList = getDeletedClientIds();
                 if (id && !delList.includes(id)) delList.push(id);
@@ -1112,7 +1165,7 @@
                     await Promise.all(deletePromises);
                 }
 
-                showToast(`Cliente "${clientName}" eliminado exitosamente`, "success");
+                showToast(`Cliente "${clientName}" eliminado y registrado en auditoría`, "success");
                 window.parent.postMessage({ type: 'CLIENT_UPDATED', deletedId: id }, '*');
                 window.parent.postMessage({ type: 'CLIENT_DELETED', deletedId: id }, '*');
             } catch (error) {
@@ -1120,6 +1173,10 @@
                 showToast("Error al eliminar cliente: " + error.message, "error");
             }
         };
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('clientes', '#clientsHeaderActions', { prepend: true, label: 'Registro' });
+        }
 
         // 9. VER HISTORIAL DE CLIENTE
         window.viewClientHistory = function(id) {

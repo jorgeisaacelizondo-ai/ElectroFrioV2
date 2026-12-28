@@ -17,6 +17,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
     <script src="../js/planilla-print.js?v=1"></script>
 
     <style>
@@ -1114,6 +1115,7 @@
                 </div>
                 <div class="pa-kpis" id="paKpis"></div>
                 <div class="pa-kpi-tools" id="paKpiTools"></div>
+                <div id="paAuditActions" style="display:flex;gap:6px;align-items:center;flex-shrink:0;"></div>
             </div>
 
             <div class="pa-filters">
@@ -1133,6 +1135,7 @@
                     <option value="enviado">Enviado</option>
                     <option value="cobrado">Cobrado</option>
                     <option value="garantia">Garantía</option>
+                    <option value="anulada">🚫 Anulada</option>
                 </select>
                 <select id="filterArea" class="pa-select" title="Filtrar por área de trabajo">
                     <option value="">Todas las áreas</option>
@@ -1281,7 +1284,8 @@
             'ENVIAR',
             'ENVIADO',
             'COBRADO',
-            'GARANTIA'
+            'GARANTIA',
+            'ANULADA'
         ];
 
         const LEGACY_ESTADO_STYLE = {
@@ -1300,7 +1304,8 @@
             'ENVIAR / ENVIADO':  { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'ENVIAR/ENVIADO':    { fg: '#00bfff', bg: 'rgba(0, 191, 255, 0.16)',   bd: 'rgba(0, 191, 255, 0.45)' },
             'COBRADO':           { fg: '#00c853', bg: 'rgba(21, 128, 61, 0.28)',   bd: 'rgba(0, 200, 83, 0.55)' },
-            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' }
+            'GARANTIA':          { fg: '#e040fb', bg: 'rgba(224, 64, 251, 0.15)',  bd: 'rgba(224, 64, 251, 0.40)' },
+            'ANULADA':           { fg: '#fb923c', bg: 'rgba(249, 115, 22, 0.18)',  bd: 'rgba(249, 115, 22, 0.50)' }
         };
 
         const STATE_GROUPS = [
@@ -1311,6 +1316,7 @@
             { id: 'enviado',          label: 'Enviado',            color: '#00bfff', states: ['ENVIADO', 'ENVIAR / ENVIADO', 'ENVIAR/ENVIADO'] },
             { id: 'cobrado',          label: 'Cobrado',            color: '#00c853', states: ['COBRADO'] },
             { id: 'garantia',         label: 'Garantía',           color: '#e040fb', states: ['GARANTIA'] },
+            { id: 'anulada',          label: 'Anulada',            color: '#f97316', states: ['ANULADA'] },
             { id: 'otros_anteriores', label: 'Otros (anteriores)', color: '#94a3b8', states: [], isLegacy: true }
         ];
 
@@ -1946,6 +1952,25 @@
                 if (isPlanillaCoreComplete(payload)) firestoreConfirmedIds.add(id);
                 delete pendingUpdates[id];
                 savedOk = true;
+                if (window.ElectroFrioAudit) {
+                    const cambiosPa = [];
+                    if (estadoChanged) cambiosPa.push({ campo: 'Estado PDT', antes: prevRaw, despues: nextVal });
+                    if ((curPlanilla.manoObra || '') !== (nextMo || '')) cambiosPa.push({ campo: 'Mano de Obra', antes: curPlanilla.manoObra || '-', despues: nextMo || '-' });
+                    if ((curPlanilla.materiales || '') !== (nextMat || '')) cambiosPa.push({ campo: 'Materiales', antes: curPlanilla.materiales || '-', despues: nextMat || '-' });
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'paneladministrativo',
+                        accion: estadoChanged ? (nextVal === 'ANULADA' ? 'ANULACION' : 'CAMBIO_ESTADO') : 'EDICION',
+                        entidadTipo: 'Planilla PDT',
+                        entidadId: id,
+                        entidadCodigo: getPdtDisplay(curPlanilla),
+                        entidadTitulo: `${curPlanilla.client || 'Cliente'} · ${curPlanilla.date || ''}`,
+                        coleccion: 'planillas',
+                        cambios: cambiosPa.length ? cambiosPa : [{ campo: 'Estado PDT', antes: prevRaw, despues: nextVal }],
+                        resumen: `Actualizó ${getPdtDisplay(curPlanilla)} desde Panel Admin (${nextVal})`,
+                        snapshot: curPlanilla,
+                        restaurable: false
+                    });
+                }
                 showToast(`Guardado en Planilla de Trabajo (${nextVal})`, 'success');
             } catch (e) {
                 console.warn('Error Firestore estadoPDT:', e);
@@ -1999,6 +2024,10 @@
         window.closeHistoryModal = function() {
             document.getElementById('historyModal')?.classList.remove('open');
         };
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('paneladministrativo', '#paAuditActions', { label: 'Registro' });
+        }
 
         function preloadPrintMetaIfNeeded() {
             if (cachedPrintMetaLoaded) return;

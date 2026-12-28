@@ -19,6 +19,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         html, body {
@@ -386,13 +387,15 @@
     <!-- ENCABEZADO DE TAREAS -->
     <div class="tareas-header-row">
         <h2 style="margin: 0; font-size: 24px; font-family: 'Outfit', sans-serif;">Gestión de Tareas</h2>
-        <button class="btn-nueva-tarea role-admin-only" onclick="openModalNuevaTarea()">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            Nueva Tarea
-        </button>
+        <div id="tareasHeaderActions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn-nueva-tarea role-admin-only" onclick="openModalNuevaTarea()">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Nueva Tarea
+            </button>
+        </div>
     </div>
     
     <!-- CONTENEDOR TAREAS ADMIN -->
@@ -663,8 +666,27 @@
                 btn.disabled = true;
 
                 if (editId) {
+                    const prevT = tareas.find(x => x.id === editId);
                     const updatedData = { title, date, assignees, items };
                     await db.collection('tareas').doc(editId).update(updatedData);
+                    if (window.ElectroFrioAudit) {
+                        const cambiosT = prevT ? window.ElectroFrioAudit.calcularCambios(prevT, updatedData, {
+                            title: 'Título', date: 'Fecha', assignees: 'Asignados', items: 'Checklist'
+                        }) : [];
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'tareas',
+                            accion: 'EDICION',
+                            entidadTipo: 'Tarea',
+                            entidadId: editId,
+                            entidadCodigo: editId,
+                            entidadTitulo: title,
+                            coleccion: 'tareas',
+                            cambios: cambiosT,
+                            resumen: `Editó tarea "${title}"`,
+                            snapshot: { ...(prevT || {}), ...updatedData },
+                            restaurable: false
+                        });
+                    }
                 } else {
                     const tareaObj = {
                         id: `tarea-${Date.now()}`,
@@ -677,6 +699,20 @@
                         createdBy: userName
                     };
                     await db.collection('tareas').doc(tareaObj.id).set(tareaObj);
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'tareas',
+                            accion: 'CREACION',
+                            entidadTipo: 'Tarea',
+                            entidadId: tareaObj.id,
+                            entidadCodigo: tareaObj.id,
+                            entidadTitulo: `${title} (${date || 'Sin fecha'})`,
+                            coleccion: 'tareas',
+                            resumen: `Creó tarea "${title}" asignada a ${assignees.join(', ')}`,
+                            snapshot: tareaObj,
+                            restaurable: false
+                        });
+                    }
                 }
                 closeModalNuevaTarea();
             } catch (err) {
@@ -747,14 +783,49 @@
         };
 
         window.deleteTarea = async function(id) {
-            if (!confirm("¿Estás seguro de eliminar esta tarea?")) return;
+            const target = tareas.find(x => x.id === id);
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'tareas',
+                    accion: 'ELIMINACION',
+                    requierePin: false,
+                    entidadCodigo: target?.title || id,
+                    entidadTitulo: target ? `Asignada a: ${(target.assignees || []).join(', ') || '-'}` : '',
+                    subtitulo: target ? `Fecha: ${target.date || '-'} · ${(target.items || []).length} ítems` : ''
+                })
+                : (confirm("¿Estás seguro de eliminar esta tarea?") ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+            if (!res || !res.confirmado) return;
             try {
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'tareas',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Tarea',
+                        entidadId: id,
+                        entidadCodigo: target?.id || id,
+                        entidadTitulo: target?.title || id,
+                        coleccion: 'tareas',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó tarea "${target?.title || id}"`,
+                        snapshot: target || { id },
+                        restaurable: !!target
+                    });
+                }
                 await db.collection('tareas').doc(id).delete();
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'SHOW_TOAST', message: 'Tarea eliminada y registrada en auditoría', toastType: 'success' }, '*');
+                }
             } catch (e) {
                 console.error(e);
                 alert("Error al eliminar");
             }
         };
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('tareas', '#tareasHeaderActions', { prepend: true, label: 'Registro' });
+        }
 
         window.toggleTareaItemCollab = function(tareaId, itemIndex, isChecked) {
             const t = tareas.find(x => x.id === tareaId);

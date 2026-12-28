@@ -6,6 +6,7 @@
     <title>Marketing Simple - ElectroFrío</title>
     <!-- Favicon -->
     <link rel="shortcut icon" href="../assets/icon.png?v=3" type="image/png">
+    <script src="../js/registro-auditoria.js"></script>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -864,15 +865,30 @@
             if (id) {
                 const i = tasks.findIndex(x => x.id === id);
                 if (i !== -1) {
+                    const prev = JSON.parse(JSON.stringify(tasks[i]));
                     tasks[i].shooting = shooting;
                     tasks[i].copy = document.getElementById('inCopy').value;
                     tasks[i].rubro = document.getElementById('inRubro').value;
                     tasks[i].status = document.getElementById('inStatus').value;
                     tasks[i].date = document.getElementById('inDate').value;
                     tasks[i].source = document.getElementById('inSource').value;
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'marketing',
+                            accion: 'EDICION',
+                            entidadTipo: 'Idea / Contenido',
+                            entidadId: id,
+                            entidadCodigo: id,
+                            entidadTitulo: shooting,
+                            cambios: window.ElectroFrioAudit.calcularCambios(prev, tasks[i], { shooting: 'Título', rubro: 'Rubro', status: 'Estado', date: 'Fecha' }),
+                            resumen: `Editó contenido "${shooting}"`,
+                            snapshot: tasks[i],
+                            restaurable: false
+                        });
+                    }
                 }
             } else {
-                tasks.unshift({
+                const newTask = {
                     id: 't-' + Date.now(),
                     shooting: shooting,
                     copy: document.getElementById('inCopy').value,
@@ -880,7 +896,21 @@
                     status: document.getElementById('inStatus').value,
                     date: document.getElementById('inDate').value,
                     source: document.getElementById('inSource').value || 'Propia'
-                });
+                };
+                tasks.unshift(newTask);
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'marketing',
+                        accion: 'CREACION',
+                        entidadTipo: 'Idea / Contenido',
+                        entidadId: newTask.id,
+                        entidadCodigo: newTask.id,
+                        entidadTitulo: shooting,
+                        resumen: `Creó contenido "${shooting}" (${newTask.rubro})`,
+                        snapshot: newTask,
+                        restaurable: false
+                    });
+                }
             }
 
             saveAndRender(tasks);
@@ -888,21 +918,76 @@
             showToast('Guardado ✅');
         }
 
-        function del(id) {
-            if (confirm('¿Eliminar esta tarea?')) {
-                let tasks = loadTasks().filter(x => x.id !== id);
-                saveAndRender(tasks);
+        async function del(id) {
+            const all = loadTasks();
+            const target = all.find(x => x.id === id);
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'marketing',
+                    accion: 'ELIMINACION',
+                    requierePin: false,
+                    entidadCodigo: target?.id || id,
+                    entidadTitulo: target?.shooting || 'Tarea de Marketing',
+                    subtitulo: target ? `Rubro: ${target.rubro || '-'} · Estado: ${target.status || '-'}` : ''
+                })
+                : (confirm('¿Eliminar esta tarea?') ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+            if (!res || !res.confirmado) return;
+            if (window.ElectroFrioAudit) {
+                await window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'marketing',
+                    accion: 'ELIMINACION',
+                    entidadTipo: 'Idea / Contenido',
+                    entidadId: id,
+                    entidadCodigo: target?.id || id,
+                    entidadTitulo: target?.shooting || 'Tarea de Marketing',
+                    motivoCategoria: res.motivoCategoria,
+                    motivoDetalle: res.motivoDetalle,
+                    motivoCompleto: res.motivoCompleto,
+                    resumen: `Eliminó contenido "${target?.shooting || id}"`,
+                    snapshot: target || { id },
+                    restaurable: !!target
+                });
             }
+            let tasks = all.filter(x => x.id !== id);
+            saveAndRender(tasks);
         }
 
-        function resetDefault() {
-            if (confirm('¿Reiniciar con las tareas de ejemplo?')) {
-                localStorage.setItem(STORE_KEY, JSON.stringify(DEFAULT_TASKS));
-                render();
+        async function resetDefault() {
+            const prevTasks = loadTasks();
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'marketing',
+                    accion: 'ELIMINACION_MASIVA',
+                    requierePin: false,
+                    entidadCodigo: `REINICIAR TABLERO (${prevTasks.length} tareas)`,
+                    entidadTitulo: 'Reemplazar tablero actual con tareas de ejemplo'
+                })
+                : (confirm('¿Reiniciar con las tareas de ejemplo?') ? { confirmado: true, motivoCategoria: 'Reinicio de tablero', motivoDetalle: '', motivoCompleto: 'Reinicio de tablero' } : null);
+            if (!res || !res.confirmado) return;
+            if (window.ElectroFrioAudit) {
+                await window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'marketing',
+                    accion: 'ELIMINACION_MASIVA',
+                    entidadTipo: 'Tablero Marketing',
+                    entidadId: `MKT-RESET-${Date.now()}`,
+                    entidadCodigo: 'RESET-TABLERO',
+                    entidadTitulo: `Reinicio de tablero (${prevTasks.length} tareas guardadas)`,
+                    motivoCategoria: res.motivoCategoria,
+                    motivoDetalle: res.motivoDetalle,
+                    motivoCompleto: res.motivoCompleto,
+                    resumen: `Reinició tablero de Marketing (${prevTasks.length} ítems previos)`,
+                    snapshot: { cantidad: prevTasks.length, __allTasks: prevTasks },
+                    restaurable: prevTasks.length > 0
+                });
             }
+            localStorage.setItem(STORE_KEY, JSON.stringify(DEFAULT_TASKS));
+            render();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            if (window.ElectroFrioAudit) {
+                window.ElectroFrioAudit.crearBotonRegistro('marketing', '.btn-group', { prepend: true, label: 'Registro' });
+            }
             fetchWeather();
             render();
         });

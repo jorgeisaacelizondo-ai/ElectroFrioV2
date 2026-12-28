@@ -381,6 +381,18 @@
                             </svg>
                             <span>Jornales</span>
                         </button>
+                        <button class="nav-item role-admin-only" data-module="registros">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <path d="M9 13h6"></path>
+                                <path d="M9 17h6"></path>
+                                <path d="M9 9h1"></path>
+                            </svg>
+                            <span>Registro y Auditoría</span>
+                            <span style="font-size: 9px; background: rgba(0, 191, 255, 0.2); color: #00bfff; border: 1px solid rgba(0, 191, 255, 0.4); padding: 1px 5px; border-radius: 4px; margin-left: 4px;">Nuevo</span>
+                        </button>
                         <button class="nav-item" data-module="reportes">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -694,6 +706,11 @@
                 <!-- 6. JORNALES (MÓDULO INDEPENDIENTE) -->
                 <div id="mod-jornales" class="page-content hidden">
                     <iframe data-src="modulos/jornales.html?v=2" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
+                </div>
+
+                <!-- 6B. REGISTRO Y AUDITORÍA GLOBAL (MÓDULO INDEPENDIENTE) -->
+                <div id="mod-registros" class="page-content hidden">
+                    <iframe data-src="modulos/registros.html?v=1" style="width: 100%; height: calc(100vh - 72px); border: none;"></iframe>
                 </div>
 
                 <!-- 7. PLANILLAS DE TRABAJO (MÓDULO INDEPENDIENTE) -->
@@ -1105,7 +1122,7 @@
 
             let allowedModules = [];
             if (role === 'Administrador') {
-                allowedModules = ['dashboard', 'ordenes', 'tareas', 'calendario', 'mapa', 'fichajes', 'jornales', 'database', 'colaboradores', 'clientes', 'equipos', 'materiales', 'manodeobra', 'importaciones', 'presupuesto', 'proveedores', 'crm', 'cobros', 'marketing', 'configuracion', 'auditoria', 'simulador', 'vehiculos', 'herramientas', 'reportes', 'informes', 'diagnostico', 'analizador-precios', 'biblioteca', 'constancia'];
+                allowedModules = ['dashboard', 'ordenes', 'tareas', 'calendario', 'mapa', 'fichajes', 'jornales', 'registros', 'database', 'colaboradores', 'clientes', 'equipos', 'materiales', 'manodeobra', 'importaciones', 'presupuesto', 'proveedores', 'crm', 'cobros', 'marketing', 'configuracion', 'auditoria', 'simulador', 'vehiculos', 'herramientas', 'reportes', 'informes', 'diagnostico', 'analizador-precios', 'biblioteca', 'constancia'];
             } else if (isPremium) {
                 // Colaborador Premium: Operaciones Diarias + Presupuestos
                 allowedModules = ['dashboard', 'ordenes', 'tareas', 'database', 'fichajes', 'presupuesto', 'marketing'];
@@ -1194,7 +1211,7 @@
 
             const submenuFin = document.getElementById('submenuAdminFinanzas');
             const parentGroupFin = document.getElementById('btnGroupAdminFinanzas')?.closest('.nav-group');
-            if (['jornales', 'reportes'].includes(moduleName)) {
+            if (['jornales', 'registros', 'reportes'].includes(moduleName)) {
                 if (submenuFin) submenuFin.classList.add('open');
                 if (parentGroupFin) parentGroupFin.classList.add('open');
             } else {
@@ -1387,6 +1404,35 @@
                 }
             }
 
+            // Abrir Módulo de Registro y Auditoría (pre-filtrado al módulo solicitante)
+            if (event.data.type === 'OPEN_REGISTROS_MODULE') {
+                const modFilter = event.data.modulo || 'ALL';
+                const viewFilter = event.data.view || '';
+                const iframe = document.querySelector('#mod-registros iframe');
+                const alreadyLoaded = Boolean(
+                    iframe && iframe.getAttribute('src') && iframe.contentWindow &&
+                    iframe.contentDocument && iframe.contentDocument.readyState === 'complete'
+                );
+                if (!alreadyLoaded && modFilter) {
+                    localStorage.setItem('electrofrio_pending_reg_module', modFilter);
+                }
+                switchTab('registros');
+                if (iframe) {
+                    const send = () => iframe.contentWindow && iframe.contentWindow.postMessage({
+                        type: 'SET_REGISTROS_FILTER',
+                        modulo: modFilter,
+                        view: viewFilter
+                    }, '*');
+                    if (alreadyLoaded) send();
+                    else iframe.addEventListener('load', send, { once: true });
+                }
+            }
+
+            // Sincronizar a Firestore eventos de auditoría originados en módulos locales (sin SDK Firebase)
+            if (event.data.type === 'AUDIT_LOG_UPDATED' && event.data.needsCloudSync && event.data.entry && event.data.entry.id) {
+                db.collection('registro_auditoria').doc(event.data.entry.id).set(event.data.entry, { merge: true }).catch(() => {});
+            }
+
             // Retransmisión / Broadcast a todos los iframes activos para mantener sincronía
             const broadcastEvents = [
                 'FICHAJE_UPDATED',
@@ -1400,7 +1446,13 @@
                 'PLANILLA_DELETED',
                 'INFORME_UPDATED',
                 'EQUIPO_UPDATED',
-                'EQUIPO_DELETED'
+                'EQUIPO_DELETED',
+                'COBROS_UPDATED',
+                'PRESUPUESTO_UPDATED',
+                'TAREA_UPDATED',
+                'MATERIAL_UPDATED',
+                'MANO_OBRA_UPDATED',
+                'AUDIT_LOG_UPDATED'
             ];
             if (broadcastEvents.includes(event.data.type)) {
                 document.querySelectorAll('.page-content iframe').forEach(ifr => {

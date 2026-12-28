@@ -23,6 +23,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         :root {
@@ -2282,6 +2283,20 @@
 
                 const docId = getValidDocId(code);
                 await db.collection('materiales').doc(docId).set(docData);
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'materiales',
+                        accion: 'CREACION',
+                        entidadTipo: 'Material',
+                        entidadId: docId,
+                        entidadCodigo: code,
+                        entidadTitulo: `${prod} · $${costo}`,
+                        coleccion: 'materiales',
+                        resumen: `Creó material ${code} (${prod}, costo $${costo})`,
+                        snapshot: { id: docId, codigo: code, producto: prod, marca, rubro, proveedor: prov, costo, stock: stockVal },
+                        restaurable: false
+                    });
+                }
 
                 showToast(`Material "${code}" guardado con éxito`, "success");
                 closeModal('modal-new');
@@ -2358,8 +2373,10 @@
                 btn.disabled = true;
                 btn.textContent = "Guardando cambios...";
 
+                const prevMat = materialesData.find(x => x.id === docId);
+                const prevMatSnap = prevMat ? JSON.parse(JSON.stringify(prevMat)) : null;
                 const nowFormatted = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                await db.collection('materiales').doc(docId).update({
+                const matPatch = {
                     cod_barra: codbarra,
                     codigo_externo: codext,
                     producto: prod,
@@ -2379,7 +2396,26 @@
                     descripcion: desc,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     fecha_actualizacion: nowFormatted
-                });
+                };
+                await db.collection('materiales').doc(docId).update(matPatch);
+                if (window.ElectroFrioAudit) {
+                    const cambiosM = prevMatSnap ? window.ElectroFrioAudit.calcularCambios(prevMatSnap, { ...prevMatSnap, ...matPatch }, {
+                        producto: 'Producto', marca: 'Marca', rubro: 'Rubro', proveedor: 'Proveedor', costo: 'Costo/Precio', stock: 'Stock', iva: 'IVA'
+                    }) : [];
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'materiales',
+                        accion: 'EDICION',
+                        entidadTipo: 'Material',
+                        entidadId: docId,
+                        entidadCodigo: sanitizeCode(prevMat?.codigo || docId),
+                        entidadTitulo: `${prod} · $${costo}`,
+                        coleccion: 'materiales',
+                        cambios: cambiosM,
+                        resumen: `Editó material ${sanitizeCode(prevMat?.codigo || docId)} (${prod})`,
+                        snapshot: { ...(prevMatSnap || {}), ...matPatch, id: docId },
+                        restaurable: false
+                    });
+                }
 
                 showToast("Material actualizado correctamente", "success");
                 closeModal('modal-edit');
@@ -2420,16 +2456,53 @@
             openModal('modal-view');
         }
 
-        // --- 12. MODAL ELIMINAR MATERIAL ---
-        function openDeleteModal(docId) {
+        // --- 12. ELIMINAR MATERIAL (CON MOTIVO OBLIGATORIO Y RESPALDO RESTAURABLE) ---
+        async function openDeleteModal(docId) {
             const item = materialesData.find(x => x.id === docId);
             if (!item) return;
 
-            itemToDeleteId = docId;
-            document.getElementById('del-item-code').textContent = sanitizeCode(item.codigo || item.id);
-            document.getElementById('del-item-name').textContent = item.producto || item.descripcion || '';
+            if (!window.ElectroFrioAudit) {
+                itemToDeleteId = docId;
+                document.getElementById('del-item-code').textContent = sanitizeCode(item.codigo || item.id);
+                document.getElementById('del-item-name').textContent = item.producto || item.descripcion || '';
+                openModal('modal-delete');
+                return;
+            }
 
-            openModal('modal-delete');
+            const code = sanitizeCode(item.codigo || item.id);
+            const name = item.producto || item.descripcion || '';
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'materiales',
+                accion: 'ELIMINACION',
+                requierePin: false,
+                entidadCodigo: code,
+                entidadTitulo: name,
+                subtitulo: `Costo: ${formatMoney(item.costo || item.precio)} · Stock: ${parseInt(item.stock, 10) || 0}`
+            });
+            if (!res || !res.confirmado) return;
+
+            try {
+                await window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'materiales',
+                    accion: 'ELIMINACION',
+                    entidadTipo: 'Material',
+                    entidadId: docId,
+                    entidadCodigo: code,
+                    entidadTitulo: name,
+                    coleccion: 'materiales',
+                    motivoCategoria: res.motivoCategoria,
+                    motivoDetalle: res.motivoDetalle,
+                    motivoCompleto: res.motivoCompleto,
+                    resumen: `Eliminó material ${code} (${name})`,
+                    snapshot: item,
+                    restaurable: true
+                });
+                await db.collection('materiales').doc(docId).delete();
+                showToast("Material eliminado y respaldado en auditoría", "success");
+            } catch (err) {
+                console.error("Error al eliminar material:", err);
+                showToast("Error al eliminar: " + err.message, "error");
+            }
         }
 
         async function executeDeleteItem() {
@@ -2453,11 +2526,25 @@
             }
         }
 
-        // --- 12.1. VACIAR CATÁLOGO COMPLETO DE MATERIALES ---
-        function openClearAllModal() {
-            const countEl = document.getElementById('clear-count-label');
-            if (countEl) countEl.textContent = materialesData.length;
-            openModal('modal-clear-all');
+        // --- 12.1. VACIAR CATÁLOGO COMPLETO DE MATERIALES (MOTIVO + PIN 123) ---
+        async function openClearAllModal() {
+            if (!window.ElectroFrioAudit) {
+                const countEl = document.getElementById('clear-count-label');
+                if (countEl) countEl.textContent = materialesData.length;
+                openModal('modal-clear-all');
+                return;
+            }
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'materiales',
+                accion: 'ELIMINACION_MASIVA',
+                requierePin: true,
+                entidadCodigo: `VACIAR CATÁLOGO (${materialesData.length} ítems)`,
+                entidadTitulo: 'Eliminación completa de la base de datos de Materiales',
+                subtitulo: 'Esta operación eliminará todos los materiales cargados en Firestore.'
+            });
+            if (!res || !res.confirmado) return;
+            window._clearAllAuditMotivo = res;
+            await executeClearAll();
         }
 
         async function executeClearAll() {
@@ -2498,6 +2585,26 @@
                 updateHeaderBadge();
                 updateFilteredCounts();
 
+                if (window.ElectroFrioAudit) {
+                    const m = window._clearAllAuditMotivo || {};
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'materiales',
+                        accion: 'ELIMINACION_MASIVA',
+                        entidadTipo: 'Catálogo Materiales',
+                        entidadId: `CLEAR-MAT-${Date.now()}`,
+                        entidadCodigo: `VACIADO (${deleted} ítems)`,
+                        entidadTitulo: `Se vació completamente el catálogo de materiales`,
+                        coleccion: 'materiales',
+                        motivoCategoria: m.motivoCategoria || 'Vaciado de catálogo',
+                        motivoDetalle: m.motivoDetalle || '',
+                        motivoCompleto: m.motivoCompleto || 'Vaciado total del catálogo',
+                        resumen: `Vació ${deleted} materiales de la base de datos`,
+                        snapshot: { cantidadEliminada: deleted },
+                        restaurable: false
+                    });
+                    window._clearAllAuditMotivo = null;
+                }
+
                 showToast(`¡Se vació la lista! Se eliminaron ${deleted} materiales correctamente.`, "success");
                 closeModal('modal-clear-all');
             } catch (err) {
@@ -2507,6 +2614,10 @@
                 btn.disabled = false;
                 btn.textContent = "Sí, Vaciar Todo";
             }
+        }
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('materiales', '.header-actions', { prepend: true, label: 'Registro' });
         }
 
         // --- 13. IMPORTACIÓN Y ACTUALIZACIÓN INTELIGENTE DE EXCEL ---

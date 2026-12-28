@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Módulo de Proveedores</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
     <style>
         :root {
             --bg-body: #0b1121;
@@ -84,7 +85,10 @@
 <body>
 
 <div class="container">
-    <h1>📦 Módulo de Proveedores</h1>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px;">
+        <h1 style="margin-bottom:0;">📦 Módulo de Proveedores</h1>
+        <div id="provHeaderActions" style="display:flex;gap:8px;align-items:center;"></div>
+    </div>
 
     <div class="section">
         <h2>1. Carga de Lista de Precios (Excel/CSV)</h2>
@@ -298,14 +302,71 @@
         });
     }
 
-    function eliminarFila(btn) {
-        btn.closest('tr').remove();
+    async function eliminarFila(btn) {
+        const tr = btn.closest('tr');
+        const cells = Array.from(tr.querySelectorAll('td:not(.col-acciones)')).map(td => td.innerText.trim()).filter(Boolean);
+        const resumenFila = cells.slice(0, 3).join(' · ') || 'Fila de proveedor';
+        const res = window.ElectroFrioAudit
+            ? await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'proveedores',
+                accion: 'ELIMINACION',
+                requierePin: false,
+                entidadCodigo: 'FILA-PROV',
+                entidadTitulo: resumenFila
+            })
+            : { confirmado: true, motivoCategoria: 'Eliminación', motivoDetalle: '', motivoCompleto: 'Eliminación' };
+        if (!res || !res.confirmado) return;
+        if (window.ElectroFrioAudit) {
+            await window.ElectroFrioAudit.registrarEvento({
+                modulo: 'proveedores',
+                accion: 'ELIMINACION',
+                entidadTipo: 'Fila Proveedor',
+                entidadId: `PROV-ROW-${Date.now()}`,
+                entidadCodigo: 'FILA-PROV',
+                entidadTitulo: resumenFila,
+                motivoCategoria: res.motivoCategoria,
+                motivoDetalle: res.motivoDetalle,
+                motivoCompleto: res.motivoCompleto,
+                resumen: `Eliminó fila de lista de proveedores (${resumenFila})`,
+                snapshot: { valores: cells },
+                restaurable: false
+            });
+        }
+        tr.remove();
     }
 
-    function eliminarColumna(btn) {
+    async function eliminarColumna(btn) {
         const th = btn.closest('th');
+        const colName = th.querySelector('.header-text')?.innerText.trim() || 'Columna';
+        const res = window.ElectroFrioAudit
+            ? await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'proveedores',
+                accion: 'ELIMINACION',
+                requierePin: false,
+                entidadCodigo: 'COL-PROV',
+                entidadTitulo: `Columna "${colName}"`
+            })
+            : { confirmado: true, motivoCategoria: 'Eliminación', motivoDetalle: '', motivoCompleto: 'Eliminación' };
+        if (!res || !res.confirmado) return;
         const tabla = th.closest('table');
         const indexColumna = th.cellIndex;
+
+        if (window.ElectroFrioAudit) {
+            await window.ElectroFrioAudit.registrarEvento({
+                modulo: 'proveedores',
+                accion: 'ELIMINACION',
+                entidadTipo: 'Columna Proveedor',
+                entidadId: `PROV-COL-${Date.now()}`,
+                entidadCodigo: 'COL-PROV',
+                entidadTitulo: `Columna "${colName}"`,
+                motivoCategoria: res.motivoCategoria,
+                motivoDetalle: res.motivoDetalle,
+                motivoCompleto: res.motivoCompleto,
+                resumen: `Eliminó columna "${colName}" en tabla de proveedores`,
+                snapshot: { columna: colName },
+                restaurable: false
+            });
+        }
 
         th.remove();
         const filas = tabla.querySelectorAll('tbody tr');
@@ -315,6 +376,10 @@
             }
         });
         actualizarDropdownColumnas();
+    }
+
+    if (window.ElectroFrioAudit) {
+        window.ElectroFrioAudit.crearBotonRegistro('proveedores', '#provHeaderActions', { label: 'Registro' });
     }
 
     function exportarCSVLimpio() {

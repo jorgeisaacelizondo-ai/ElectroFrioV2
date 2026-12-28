@@ -20,6 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <!-- Catálogo base de equipos del mercado argentino -->
     <script src="../js/catalogo-equipos-ar.js"></script>
@@ -1138,6 +1139,7 @@
 
                 // Offline-first: memoria + localStorage inmediato
                 const idx = equipos.findIndex(e => e.id === id);
+                const prevEqSnap = idx > -1 ? JSON.parse(JSON.stringify(equipos[idx])) : null;
                 if (idx > -1) equipos[idx] = { ...equipos[idx], ...data };
                 else equipos.push(data);
                 sortEquipos(equipos);
@@ -1153,6 +1155,26 @@
                     console.warn('Sincronización diferida de equipo:', cloudErr);
                     showToast(`Equipo guardado localmente (${data.codigo})`, 'success');
                 }
+
+                if (window.ElectroFrioAudit) {
+                    const isEditEq = !!prevEqSnap;
+                    const cambiosEq = isEditEq ? window.ElectroFrioAudit.calcularCambios(prevEqSnap, data, {
+                        marca: 'Marca', modelo: 'Modelo', capacidad: 'Capacidad', tecnologia: 'Tecnología', refrigerante: 'Refrigerante', estado: 'Estado', notas: 'Notas'
+                    }) : [];
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'equipos',
+                        accion: isEditEq ? 'EDICION' : 'CREACION',
+                        entidadTipo: 'Equipo',
+                        entidadId: id,
+                        entidadCodigo: data.codigo || id,
+                        entidadTitulo: `${data.marca || ''} ${data.modelo || ''}`.trim(),
+                        coleccion: COLLECTION,
+                        cambios: cambiosEq,
+                        resumen: `${isEditEq ? 'Editó' : 'Creó'} equipo ${data.codigo} (${data.marca} ${data.modelo})`,
+                        snapshot: data,
+                        restaurable: false
+                    });
+                }
             } catch (err) {
                 console.error('Error al guardar equipo:', err);
                 showToast('Error: ' + err.message, 'error');
@@ -1163,15 +1185,45 @@
             }
         };
 
-        // 6. ELIMINAR (protegido con clave administrativa)
+        // 6. ELIMINAR (protegido con motivo obligatorio + clave administrativa 123)
         window.deleteEquipo = async function (id) {
             const eq = equipos.find(e => e.id === id);
             if (!eq) return;
-            const clave = prompt(`Eliminar ${eq.marca} ${eq.modelo} (${eq.codigo}).\nIngrese la clave de seguridad administrativa:`);
-            if (clave === null) return;
-            if (clave !== ADMIN_KEY) {
-                showToast('Clave incorrecta. No se eliminó el equipo.', 'error');
-                return;
+
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'equipos',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: eq.codigo || id,
+                    entidadTitulo: `${eq.marca || ''} ${eq.modelo || ''}`.trim(),
+                    subtitulo: `${eq.categoria || ''} · ${eq.capacidad || ''} · ${eq.tecnologia || ''}`
+                })
+                : (() => {
+                    const clave = prompt(`Eliminar ${eq.marca} ${eq.modelo} (${eq.codigo}).\nIngrese la clave de seguridad administrativa:`);
+                    if (clave === null) return null;
+                    if (clave !== ADMIN_KEY) { showToast('Clave incorrecta. No se eliminó el equipo.', 'error'); return null; }
+                    return { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' };
+                })();
+
+            if (!res || !res.confirmado) return;
+
+            if (window.ElectroFrioAudit) {
+                await window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'equipos',
+                    accion: 'ELIMINACION',
+                    entidadTipo: 'Equipo',
+                    entidadId: id,
+                    entidadCodigo: eq.codigo || id,
+                    entidadTitulo: `${eq.marca || ''} ${eq.modelo || ''}`.trim(),
+                    coleccion: COLLECTION,
+                    motivoCategoria: res.motivoCategoria,
+                    motivoDetalle: res.motivoDetalle,
+                    motivoCompleto: res.motivoCompleto,
+                    resumen: `Eliminó equipo ${eq.codigo} (${eq.marca} ${eq.modelo})`,
+                    snapshot: eq,
+                    restaurable: true
+                });
             }
 
             equipos = equipos.filter(e => e.id !== id);
@@ -1182,12 +1234,16 @@
 
             try {
                 await db.collection(COLLECTION).doc(id).delete();
-                showToast(`Equipo ${eq.codigo} eliminado`, 'success');
+                showToast(`Equipo ${eq.codigo} eliminado y registrado en auditoría`, 'success');
             } catch (err) {
                 console.warn('Eliminación en la nube diferida:', err);
                 showToast(`Equipo ${eq.codigo} eliminado localmente`, 'warning');
             }
         };
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('equipos', '.eq-header-actions', { prepend: true, label: 'Registro' });
+        }
 
         // 7. IMPORTAR CATÁLOGO BASE ARGENTINA (idempotente, no duplica)
         window.importarCatalogoArgentina = async function (silencioso = false) {

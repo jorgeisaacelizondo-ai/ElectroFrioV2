@@ -23,6 +23,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         :root {
@@ -1595,6 +1596,20 @@
 
                 const docId = getValidDocId(rawCode);
                 await db.collection('mano_obra').doc(docId).set(docData);
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'manodeobra',
+                        accion: 'CREACION',
+                        entidadTipo: 'Servicio Mano de Obra',
+                        entidadId: docId,
+                        entidadCodigo: rawCode,
+                        entidadTitulo: `${desc} · $${price}`,
+                        coleccion: 'mano_obra',
+                        resumen: `Creó servicio ${rawCode} (${desc}, $${price})`,
+                        snapshot: { id: docId, codigo: rawCode, descripcion: desc, precio: price, unidad: unit, categoria: cat },
+                        restaurable: false
+                    });
+                }
 
                 showToast(`Servicio "${rawCode}" agregado con éxito`, "success");
                 closeModal('modal-new');
@@ -1645,15 +1660,36 @@
                 btn.disabled = true;
                 btn.textContent = "Guardando cambios...";
 
+                const prevMo = manoObraData.find(x => x.id === docId);
+                const prevMoSnap = prevMo ? JSON.parse(JSON.stringify(prevMo)) : null;
                 const nowFormatted = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                await db.collection('mano_obra').doc(docId).update({
+                const moPatch = {
                     descripcion: desc,
                     precio: price,
                     unidad: unit,
                     categoria: cat,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     fecha_actualizacion: nowFormatted
-                });
+                };
+                await db.collection('mano_obra').doc(docId).update(moPatch);
+                if (window.ElectroFrioAudit) {
+                    const cambiosMo = prevMoSnap ? window.ElectroFrioAudit.calcularCambios(prevMoSnap, { ...prevMoSnap, ...moPatch }, {
+                        descripcion: 'Descripción', precio: 'Precio', unidad: 'Unidad', categoria: 'Categoría'
+                    }) : [];
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'manodeobra',
+                        accion: 'EDICION',
+                        entidadTipo: 'Servicio Mano de Obra',
+                        entidadId: docId,
+                        entidadCodigo: sanitizeCode(prevMo?.codigo || docId),
+                        entidadTitulo: `${desc} · $${price}`,
+                        coleccion: 'mano_obra',
+                        cambios: cambiosMo,
+                        resumen: `Editó servicio ${sanitizeCode(prevMo?.codigo || docId)} (${desc})`,
+                        snapshot: { ...(prevMoSnap || {}), ...moPatch, id: docId },
+                        restaurable: false
+                    });
+                }
 
                 showToast("Servicio actualizado correctamente", "success");
                 closeModal('modal-edit');
@@ -1666,16 +1702,53 @@
             }
         }
 
-        // --- 10. MODAL ELIMINAR SERVICIO ---
-        function openDeleteModal(docId) {
+        // --- 10. ELIMINAR SERVICIO (CON MOTIVO OBLIGATORIO Y RESPALDO RESTAURABLE) ---
+        async function openDeleteModal(docId) {
             const item = manoObraData.find(x => x.id === docId);
             if (!item) return;
 
-            itemToDeleteId = docId;
-            document.getElementById('del-item-code').textContent = sanitizeCode(item.codigo || item.id);
-            document.getElementById('del-item-name').textContent = item.descripcion || item.producto || item.nombre || '';
+            if (!window.ElectroFrioAudit) {
+                itemToDeleteId = docId;
+                document.getElementById('del-item-code').textContent = sanitizeCode(item.codigo || item.id);
+                document.getElementById('del-item-name').textContent = item.descripcion || item.producto || item.nombre || '';
+                openModal('modal-delete');
+                return;
+            }
 
-            openModal('modal-delete');
+            const code = sanitizeCode(item.codigo || item.id);
+            const name = item.descripcion || item.producto || item.nombre || '';
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'manodeobra',
+                accion: 'ELIMINACION',
+                requierePin: false,
+                entidadCodigo: code,
+                entidadTitulo: name,
+                subtitulo: `Precio: $${Math.round(parseFloat(item.precio) || 0).toLocaleString('es-AR')} · ${item.categoria || 'MANO DE OBRA'}`
+            });
+            if (!res || !res.confirmado) return;
+
+            try {
+                await window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'manodeobra',
+                    accion: 'ELIMINACION',
+                    entidadTipo: 'Servicio Mano de Obra',
+                    entidadId: docId,
+                    entidadCodigo: code,
+                    entidadTitulo: name,
+                    coleccion: 'mano_obra',
+                    motivoCategoria: res.motivoCategoria,
+                    motivoDetalle: res.motivoDetalle,
+                    motivoCompleto: res.motivoCompleto,
+                    resumen: `Eliminó servicio ${code} (${name})`,
+                    snapshot: item,
+                    restaurable: true
+                });
+                await db.collection('mano_obra').doc(docId).delete();
+                showToast("Servicio eliminado y respaldado en auditoría", "success");
+            } catch (err) {
+                console.error("Error al eliminar servicio:", err);
+                showToast("Error al eliminar: " + err.message, "error");
+            }
         }
 
         async function executeDeleteItem() {
@@ -1699,11 +1772,25 @@
             }
         }
 
-        // --- 10.1. VACIAR CATÁLOGO COMPLETO DE MANO DE OBRA ---
-        function openClearAllModal() {
-            const countEl = document.getElementById('clear-count-label');
-            if (countEl) countEl.textContent = manoObraData.length;
-            openModal('modal-clear-all');
+        // --- 10.1. VACIAR CATÁLOGO COMPLETO DE MANO DE OBRA (MOTIVO + PIN 123) ---
+        async function openClearAllModal() {
+            if (!window.ElectroFrioAudit) {
+                const countEl = document.getElementById('clear-count-label');
+                if (countEl) countEl.textContent = manoObraData.length;
+                openModal('modal-clear-all');
+                return;
+            }
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'manodeobra',
+                accion: 'ELIMINACION_MASIVA',
+                requierePin: true,
+                entidadCodigo: `VACIAR TARIFARIO (${manoObraData.length} servicios)`,
+                entidadTitulo: 'Eliminación completa de la base de datos de Mano de Obra',
+                subtitulo: 'Esta operación eliminará todos los servicios cargados en Firestore.'
+            });
+            if (!res || !res.confirmado) return;
+            window._clearAllMoAuditMotivo = res;
+            await executeClearAll();
         }
 
         async function executeClearAll() {
@@ -1744,6 +1831,26 @@
                 updateHeaderBadge();
                 updateFilteredCounts();
 
+                if (window.ElectroFrioAudit) {
+                    const m = window._clearAllMoAuditMotivo || {};
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'manodeobra',
+                        accion: 'ELIMINACION_MASIVA',
+                        entidadTipo: 'Catálogo Mano de Obra',
+                        entidadId: `CLEAR-MO-${Date.now()}`,
+                        entidadCodigo: `VACIADO (${deleted} servicios)`,
+                        entidadTitulo: 'Se vació completamente el tarifario de Mano de Obra',
+                        coleccion: 'mano_obra',
+                        motivoCategoria: m.motivoCategoria || 'Vaciado de tarifario',
+                        motivoDetalle: m.motivoDetalle || '',
+                        motivoCompleto: m.motivoCompleto || 'Vaciado total del tarifario',
+                        resumen: `Vació ${deleted} servicios de Mano de Obra`,
+                        snapshot: { cantidadEliminada: deleted },
+                        restaurable: false
+                    });
+                    window._clearAllMoAuditMotivo = null;
+                }
+
                 showToast(`¡Se vació la lista! Se eliminaron ${deleted} servicios correctamente.`, "success");
                 closeModal('modal-clear-all');
             } catch (err) {
@@ -1753,6 +1860,10 @@
                 btn.disabled = false;
                 btn.textContent = "Sí, Vaciar Todo";
             }
+        }
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('manodeobra', '.header-actions', { prepend: true, label: 'Registro' });
         }
 
         // --- 11. IMPORTACIÓN Y ACTUALIZACIÓN INTELIGENTE DE EXCEL ---

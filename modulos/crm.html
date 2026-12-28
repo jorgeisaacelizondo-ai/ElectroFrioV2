@@ -23,6 +23,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     
     <style>
@@ -2403,8 +2404,27 @@
                             mapsUrl: primaryMapsUrl
                         };
 
+                        const prevCrmSnap = JSON.parse(JSON.stringify(crmData[idx]));
                         await db.collection('clientes').doc(editId).set(updated, { merge: true });
                         crmData[idx] = updated;
+                        if (window.ElectroFrioAudit) {
+                            const cambiosCrm = window.ElectroFrioAudit.calcularCambios(prevCrmSnap, updated, {
+                                name: 'Nombre', crmType: 'Tipo', crmStage: 'Etapa CRM', priority: 'Prioridad', phone: 'Teléfono', cuit: 'CUIT', email: 'Email', address: 'Dirección', nextAction: 'Próxima acción'
+                            });
+                            window.ElectroFrioAudit.registrarEvento({
+                                modulo: 'crm',
+                                accion: 'EDICION',
+                                entidadTipo: 'Contacto CRM',
+                                entidadId: editId,
+                                entidadCodigo: updated.clientCode || editId,
+                                entidadTitulo: updated.name || '',
+                                coleccion: 'clientes',
+                                cambios: cambiosCrm,
+                                resumen: `Editó contacto CRM ${updated.name || ''} (${updated.crmStage || ''})`,
+                                snapshot: updated,
+                                restaurable: false
+                            });
+                        }
                         showToast("Contacto actualizado correctamente", "success");
                     }
                 } else {
@@ -2441,6 +2461,20 @@
 
                     await docRef.set(newObj);
                     crmData.push(newObj);
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'crm',
+                            accion: 'CREACION',
+                            entidadTipo: 'Contacto CRM',
+                            entidadId: newObj.id,
+                            entidadCodigo: newCode,
+                            entidadTitulo: name,
+                            coleccion: 'clientes',
+                            resumen: `Creó contacto CRM ${newCode} (${name})`,
+                            snapshot: newObj,
+                            restaurable: false
+                        });
+                    }
                     showToast("Nuevo contacto creado exitosamente", "success");
                 }
 
@@ -2459,22 +2493,55 @@
             if (!contactId) return;
 
             const item = crmData.find(c => c.id === contactId);
-            if (!confirm(`¿Estás seguro de eliminar permanentemente a "${item ? item.name : 'este contacto'}" de la base de datos?`)) {
-                return;
-            }
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'crm',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: item?.clientCode || contactId,
+                    entidadTitulo: item?.name || 'Contacto CRM',
+                    subtitulo: item ? `Tel: ${item.phone || '-'} · Etapa: ${item.crmStage || '-'}` : ''
+                })
+                : (confirm(`¿Estás seguro de eliminar permanentemente a "${item ? item.name : 'este contacto'}" de la base de datos?`) ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+
+            if (!res || !res.confirmado) return;
 
             try {
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'crm',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Contacto CRM',
+                        entidadId: contactId,
+                        entidadCodigo: item?.clientCode || contactId,
+                        entidadTitulo: item?.name || 'Contacto CRM',
+                        coleccion: 'clientes',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó contacto CRM ${item?.name || contactId}`,
+                        snapshot: item || { id: contactId },
+                        restaurable: !!item
+                    });
+                }
                 await db.collection('clientes').doc(contactId).delete();
                 crmData = crmData.filter(c => c.id !== contactId);
                 localStorage.setItem('electrofrio_clients', JSON.stringify(crmData));
                 closeModal('modal-contact');
                 applyFilters();
                 updateKPIs();
-                showToast("Contacto eliminado", "success");
+                showToast("Contacto eliminado y respaldado en auditoría", "success");
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'CLIENT_DELETED', deletedId: contactId }, '*');
+                }
             } catch (err) {
                 console.error("Error al eliminar contacto:", err);
                 showToast("Error al eliminar de Firestore", "error");
             }
+        }
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('crm', '.crm-nav-right', { prepend: true, label: 'Registro' });
         }
 
         function getNextClientCode() {

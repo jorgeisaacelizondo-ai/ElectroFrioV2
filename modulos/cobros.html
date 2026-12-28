@@ -26,6 +26,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         :root {
@@ -987,7 +988,7 @@
                 </button>
             </div>
 
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div id="cobrosActionButtons" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                 <!-- Botón + Nuevo Cargo (Deuda) -->
                 <button class="btn btn-danger btn-sm" onclick="openMovementModal('cargo')">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
@@ -1559,8 +1560,9 @@
                 };
             });
 
-            // Sumar movimientos únicos
+            // Sumar movimientos únicos (excluyendo los movimientos anulados)
             uniqueMovs.forEach(m => {
+                if (m.anulado) return;
                 const cId = m.clientId;
                 if (!clientBalances[cId]) {
                     clientBalances[cId] = { totalCargos: 0, totalAbonos: 0, balance: 0, lastDate: null };
@@ -2197,13 +2199,33 @@
                         updatedAt: new Date().toISOString()
                     };
 
+                    const idx = movementsList.findIndex(m => m.id === movId);
+                    const prevMovSnap = idx !== -1 ? JSON.parse(JSON.stringify(movementsList[idx])) : null;
                     await db.collection('cobros_movimientos').doc(movId).update(updateData);
 
-                    const idx = movementsList.findIndex(m => m.id === movId);
                     if (idx !== -1) {
                         movementsList[idx] = { ...movementsList[idx], ...updateData };
                     }
                     localStorage.setItem('electrofrio_cobros_movs', JSON.stringify(movementsList));
+
+                    if (window.ElectroFrioAudit && prevMovSnap) {
+                        const cambiosMov = window.ElectroFrioAudit.calcularCambios(prevMovSnap, { ...prevMovSnap, ...updateData }, {
+                            type: 'Tipo', amount: 'Importe', date: 'Fecha', concept: 'Concepto', paymentMethod: 'Medio de Pago', receiptNumber: 'Comprobante', notes: 'Notas'
+                        });
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'cobros',
+                            accion: 'EDICION',
+                            entidadTipo: type === 'cargo' ? 'Deuda / Cargo' : 'Pago / Cobro',
+                            entidadId: movId,
+                            entidadCodigo: receiptNumber || movId.slice(0, 8),
+                            entidadTitulo: `${clientObj.name || 'Cliente'} · ${formatCurrency(amount)}`,
+                            coleccion: 'cobros_movimientos',
+                            cambios: cambiosMov,
+                            resumen: `Editó movimiento de ${clientObj.name || ''} (${formatCurrency(amount)})`,
+                            snapshot: { ...prevMovSnap, ...updateData },
+                            restaurable: false
+                        });
+                    }
 
                     closeModal('modal-movement');
                     showToast(`Monto actualizado a ${formatCurrency(amount)} correctamente`, "success");
@@ -2234,6 +2256,21 @@
                         movementsList[existingIdx] = newDoc;
                     }
                     localStorage.setItem('electrofrio_cobros_movs', JSON.stringify(movementsList));
+
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'cobros',
+                            accion: 'CREACION',
+                            entidadTipo: type === 'cargo' ? 'Deuda / Cargo' : 'Pago / Cobro',
+                            entidadId: docRef.id,
+                            entidadCodigo: receiptNumber || (type === 'cargo' ? 'CARGO' : 'PAGO'),
+                            entidadTitulo: `${clientObj.name || 'Cliente'} · ${formatCurrency(amount)}`,
+                            coleccion: 'cobros_movimientos',
+                            resumen: `Registró ${type === 'cargo' ? 'deuda' : 'cobro'} de ${formatCurrency(amount)} (${concept || 'Sin concepto'})`,
+                            snapshot: newDoc,
+                            restaurable: false
+                        });
+                    }
 
                     closeModal('modal-movement');
                     showToast(type === 'cargo' ? `Cargo de ${formatCurrency(amount)} guardado` : `Cobro de ${formatCurrency(amount)} registrado`, "success");
@@ -2300,32 +2337,39 @@
 
             clientMovs.forEach(m => {
                 const amt = parseFloat(m.amount) || 0;
+                const isAnulado = !!m.anulado;
                 let cargoStr = '-';
                 let abonoStr = '-';
 
                 if (m.type === 'cargo') {
-                    runningBalance += amt;
+                    if (!isAnulado) runningBalance += amt;
                     cargoStr = formatCurrency(amt);
                 } else if (m.type === 'abono') {
-                    runningBalance -= amt;
+                    if (!isAnulado) runningBalance -= amt;
                     abonoStr = formatCurrency(amt);
                 }
 
-                const typeLabel = m.type === 'cargo' ? '<span style="color:#f87171; font-weight:700;">Deuda</span>' : '<span style="color:#34d399; font-weight:700;">Pago</span>';
+                const typeLabel = isAnulado
+                    ? '<span style="color:#fb923c; font-weight:700;">🚫 Anulado</span>'
+                    : (m.type === 'cargo' ? '<span style="color:#f87171; font-weight:700;">Deuda</span>' : '<span style="color:#34d399; font-weight:700;">Pago</span>');
                 const detailText = `${m.concept || 'Sin concepto'}${m.paymentMethod ? ` (${m.paymentMethod})` : ''}${m.receiptNumber ? ` - Comp: ${m.receiptNumber}` : ''}`;
+                const motivoHtml = isAnulado && m.motivoAnulacion
+                    ? `<div style="font-size:0.7rem;color:#fb923c;margin-top:2px;">Motivo: ${m.motivoAnulacion}</div>`
+                    : '';
+                const rowStyle = isAnulado ? 'opacity:0.55; text-decoration:line-through;' : '';
 
                 rowsHtml += `
-                    <tr>
-                        <td style="font-size:0.75rem; color:var(--text-muted);">${formatDate(m.date)}</td>
+                    <tr style="${isAnulado ? 'background:rgba(249,115,22,0.06);' : ''}">
+                        <td style="font-size:0.75rem; color:var(--text-muted); ${rowStyle}">${formatDate(m.date)}</td>
                         <td>${typeLabel}</td>
-                        <td>${detailText}</td>
-                        <td style="text-align:right;" class="text-cargo">${cargoStr}</td>
-                        <td style="text-align:right;" class="text-abono">${abonoStr}</td>
+                        <td><span style="${rowStyle}">${detailText}</span>${motivoHtml}</td>
+                        <td style="text-align:right; ${rowStyle}" class="text-cargo">${cargoStr}</td>
+                        <td style="text-align:right; ${rowStyle}" class="text-abono">${abonoStr}</td>
                         <td style="text-align:right; font-weight:700; font-family:'Outfit',sans-serif;">${formatCurrency(runningBalance)}</td>
                         <td style="text-align:center;">
                             <div style="display:flex; gap:4px; justify-content:center; align-items:center;">
-                                <button type="button" class="btn btn-secondary btn-sm btn-icon" style="padding:2px 6px; font-size:0.72rem; color:var(--color-blue);" onclick="editMovement('${m.id}')" title="Editar monto o datos de este registro">✏️</button>
-                                <button type="button" class="btn btn-danger btn-sm btn-icon" style="padding:2px 6px; font-size:0.72rem;" onclick="deleteMovement('${m.id}', '${clientId}')" title="Eliminar este movimiento">✕</button>
+                                ${!isAnulado ? `<button type="button" class="btn btn-secondary btn-sm btn-icon" style="padding:2px 6px; font-size:0.72rem; color:var(--color-blue);" onclick="editMovement('${m.id}')" title="Editar monto o datos de este registro">✏️</button>` : ''}
+                                <button type="button" class="btn btn-danger btn-sm btn-icon" style="padding:2px 6px; font-size:0.72rem;" onclick="deleteMovement('${m.id}', '${clientId}')" title="${isAnulado ? 'Eliminar definitivamente' : 'Anular o eliminar movimiento'}">✕</button>
                             </div>
                         </td>
                     </tr>
@@ -2398,20 +2442,92 @@
         }
 
         async function deleteMovement(movementId, clientId) {
-            if (!confirm("¿Deseas eliminar este registro de movimiento?")) return;
+            const mov = movementsList.find(m => m.id === movementId);
+            const alreadyAnulado = !!(mov && mov.anulado);
+            const movLabel = mov ? `${mov.type === 'cargo' ? 'Deuda' : 'Pago'} ${formatCurrency(parseFloat(mov.amount) || 0)}` : movementId;
+
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'cobros',
+                    accion: alreadyAnulado ? 'ELIMINACION' : 'ANULACION',
+                    permitirElegirModo: !alreadyAnulado,
+                    requierePin: true,
+                    entidadCodigo: mov?.receiptNumber || movLabel,
+                    entidadTitulo: `${mov?.clientName || 'Cliente'} · ${mov?.concept || movLabel}`,
+                    subtitulo: mov ? `Fecha: ${formatDate(mov.date)} · Importe: ${formatCurrency(parseFloat(mov.amount) || 0)}` : ''
+                })
+                : (confirm("¿Deseas eliminar este registro de movimiento?") ? { confirmado: true, accion: 'ELIMINACION', motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+
+            if (!res || !res.confirmado) return;
 
             try {
-                await db.collection('cobros_movimientos').doc(movementId).delete();
-                movementsList = movementsList.filter(m => m.id !== movementId);
-                localStorage.setItem('electrofrio_cobros_movs', JSON.stringify(movementsList));
-                showToast("Movimiento eliminado", "info");
+                const nowIso = new Date().toISOString();
+                const user = window.ElectroFrioAudit ? window.ElectroFrioAudit.getCurrentUser() : { nombre: 'Admin' };
+
+                if (res.accion === 'ANULACION' && mov) {
+                    const prevSnap = JSON.parse(JSON.stringify(mov));
+                    const patch = {
+                        anulado: true,
+                        motivoAnulacion: res.motivoCompleto,
+                        anuladoPor: user.nombre,
+                        anuladoFecha: nowIso
+                    };
+                    await db.collection('cobros_movimientos').doc(movementId).set(patch, { merge: true });
+                    Object.assign(mov, patch);
+                    localStorage.setItem('electrofrio_cobros_movs', JSON.stringify(movementsList));
+
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'cobros',
+                            accion: 'ANULACION',
+                            entidadTipo: mov.type === 'cargo' ? 'Deuda / Cargo' : 'Pago / Cobro',
+                            entidadId: movementId,
+                            entidadCodigo: mov.receiptNumber || movLabel,
+                            entidadTitulo: `${mov.clientName || 'Cliente'} · ${mov.concept || ''}`,
+                            coleccion: 'cobros_movimientos',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            resumen: `Anuló ${movLabel} de ${mov.clientName || ''}`,
+                            snapshot: prevSnap,
+                            restaurable: true
+                        });
+                    }
+                    showToast("Movimiento anulado y saldo recalculado", "success");
+                } else {
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'cobros',
+                            accion: 'ELIMINACION',
+                            entidadTipo: mov?.type === 'cargo' ? 'Deuda / Cargo' : 'Pago / Cobro',
+                            entidadId: movementId,
+                            entidadCodigo: mov?.receiptNumber || movLabel,
+                            entidadTitulo: `${mov?.clientName || 'Cliente'} · ${mov?.concept || ''}`,
+                            coleccion: 'cobros_movimientos',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            resumen: `Eliminó ${movLabel} de ${mov?.clientName || ''}`,
+                            snapshot: mov || { id: movementId },
+                            restaurable: !!mov
+                        });
+                    }
+                    await db.collection('cobros_movimientos').doc(movementId).delete();
+                    movementsList = movementsList.filter(m => m.id !== movementId);
+                    localStorage.setItem('electrofrio_cobros_movs', JSON.stringify(movementsList));
+                    showToast("Movimiento eliminado y respaldado en auditoría", "info");
+                }
                 recomputeBalances();
                 applyFilters();
                 renderStatementTable(clientId);
             } catch(err) {
-                console.error("Error al eliminar movimiento:", err);
-                showToast("Error al eliminar", "error");
+                console.error("Error al anular/eliminar movimiento:", err);
+                showToast("Error al procesar movimiento", "error");
             }
+        }
+
+        if (window.ElectroFrioAudit) {
+            window.ElectroFrioAudit.crearBotonRegistro('cobros', '#cobrosActionButtons', { prepend: true, label: 'Registro' });
         }
 
         // --- 7. MODAL RECORDATORIO WHATSAPP ---

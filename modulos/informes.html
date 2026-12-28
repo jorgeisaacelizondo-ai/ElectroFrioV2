@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <!-- Firebase Compat SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -1961,6 +1962,21 @@
                 showToast('Informe guardado localmente (pendiente de sincronizar nube)', 'info');
             }
 
+            if (window.ElectroFrioAudit) {
+                window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'informes',
+                    accion: existing ? 'EDICION' : 'CREACION',
+                    entidadTipo: 'Informe Técnico',
+                    entidadId: docId,
+                    entidadCodigo: code,
+                    entidadTitulo: `${informeDoc.titulo || informeDoc.cliente || code}`,
+                    coleccion: 'informes',
+                    resumen: `${existing ? 'Editó' : 'Creó'} informe ${code}`,
+                    snapshot: informeDoc,
+                    restaurable: false
+                });
+            }
+
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type: 'INFORME_UPDATED', informeId: docId }, '*');
             }
@@ -1981,6 +1997,7 @@
             if (!isAdmin()) return;
             const inf = informes.find(i => i && i.id === informeId);
             if (!inf) return;
+            const prevEstInf = inf.estadoInforme || '';
             inf.estadoInforme = newEstado;
             inf.updatedAt = new Date().toISOString();
             if (selectEl) selectEl.style.cssText = 'font-size:11.5px;font-weight:700;padding:5px 8px;' + getInformeEstadoStyle(newEstado);
@@ -1988,20 +2005,80 @@
             renderKpis(getMergedBrochesRegistry());
             try {
                 await db.collection('informes').doc(informeId).set({ estadoInforme: newEstado, updatedAt: inf.updatedAt }, { merge: true });
+                if (window.ElectroFrioAudit && prevEstInf !== newEstado) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'informes',
+                        accion: 'CAMBIO_ESTADO',
+                        entidadTipo: 'Informe Técnico',
+                        entidadId: informeId,
+                        entidadCodigo: inf.codigo || informeId,
+                        entidadTitulo: inf.titulo || inf.cliente || '',
+                        coleccion: 'informes',
+                        cambios: [{ campo: 'Estado Informe', antes: prevEstInf || '-', despues: newEstado }],
+                        resumen: `Cambió estado de ${inf.codigo || informeId}: ${prevEstInf || '-'} → ${newEstado}`,
+                        snapshot: inf,
+                        restaurable: false
+                    });
+                }
                 showToast(`Estado del informe ${inf.codigo || inf.id}: ${newEstado}`, 'success');
             } catch (e) {
                 console.warn('Error actualizando estado de informe:', e);
             }
         };
 
-        window.openDeleteInformeModal = function(id, code) {
+        window.openDeleteInformeModal = async function(id, code) {
             if (!isAdmin()) return;
-            document.getElementById('delInfTargetId').value = id;
-            document.getElementById('delInfCodeDisplay').textContent = code;
-            document.getElementById('delInfPinInput').value = '';
-            document.getElementById('modalDeleteInforme')?.classList.add('open');
-            document.getElementById('delInfPinInput')?.focus();
+            const target = informes.find(i => i && i.id === id);
+
+            if (!window.ElectroFrioAudit) {
+                document.getElementById('delInfTargetId').value = id;
+                document.getElementById('delInfCodeDisplay').textContent = code;
+                document.getElementById('delInfPinInput').value = '';
+                document.getElementById('modalDeleteInforme')?.classList.add('open');
+                document.getElementById('delInfPinInput')?.focus();
+                return;
+            }
+
+            const res = await window.ElectroFrioAudit.confirmarAnulacion({
+                modulo: 'informes',
+                accion: 'ELIMINACION',
+                requierePin: true,
+                entidadCodigo: code || target?.codigo || id,
+                entidadTitulo: target ? (target.titulo || target.cliente || '') : id,
+                subtitulo: target ? `Cliente: ${target.cliente || '-'} · Estado: ${target.estadoInforme || '-'}` : ''
+            });
+            if (!res || !res.confirmado) return;
+
+            await window.ElectroFrioAudit.registrarEvento({
+                modulo: 'informes',
+                accion: 'ELIMINACION',
+                entidadTipo: 'Informe Técnico',
+                entidadId: id,
+                entidadCodigo: code || target?.codigo || id,
+                entidadTitulo: target ? (target.titulo || target.cliente || '') : id,
+                coleccion: 'informes',
+                motivoCategoria: res.motivoCategoria,
+                motivoDetalle: res.motivoDetalle,
+                motivoCompleto: res.motivoCompleto,
+                resumen: `Eliminó informe ${code || id}`,
+                snapshot: target || { id, codigo: code },
+                restaurable: !!target
+            });
+
+            try {
+                await db.collection('informes').doc(id).delete();
+            } catch (err) {
+                console.warn('Error eliminando informe en Firestore:', err);
+            }
+            informes = informes.filter(i => i && i.id !== id);
+            saveInformesLocal();
+            renderAll();
+            showToast('Informe eliminado y respaldado en auditoría', 'success');
         };
+
+        if (window.ElectroFrioAudit && isAdmin()) {
+            window.ElectroFrioAudit.crearBotonRegistro('informes', '.inf-header-actions', { prepend: true, label: 'Registro' });
+        }
 
         window.closeDeleteInformeModal = function() {
             document.getElementById('modalDeleteInforme')?.classList.remove('open');

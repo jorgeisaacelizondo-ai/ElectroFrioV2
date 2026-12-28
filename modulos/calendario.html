@@ -27,6 +27,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -520,7 +521,7 @@
     <!-- ENCABEZADO DE CALENDARIO -->
     <div class="cal-header-row">
         <h2 class="cal-header-title">Calendario de Órdenes de Trabajo</h2>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: auto;">
+        <div id="calHeaderActions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: auto;">
             <div id="google-auth-status" style="font-size: 13px; font-weight: 600; color: var(--color-green, #4cd964); display: none;">
                 ✅ Google Calendar Vinculado
             </div>
@@ -876,6 +877,9 @@
 
         // INICIALIZACIÓN
         document.addEventListener('DOMContentLoaded', () => {
+            if (window.ElectroFrioAudit) {
+                window.ElectroFrioAudit.crearBotonRegistro('ordenes', '#calHeaderActions', { prepend: true, label: 'Registro Órdenes' });
+            }
             initGoogleOAuth();
             cargarOrdenes();
         });

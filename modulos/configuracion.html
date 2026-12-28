@@ -20,6 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -318,7 +319,7 @@
             </div>
         </div>
 
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <div id="configHeaderActions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             <div id="backup-status-badge" style="padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: rgba(0, 191, 255, 0.1); color: var(--color-blue); border: 1px solid rgba(0, 191, 255, 0.3);">
                 🔄 Consultando estado de backup...
             </div>
@@ -637,10 +638,13 @@
 
         const BACKUP_COLLECTIONS = [
             'clientes',
+            'equipos',
             'ordenes',
             'ordenesTrabajo',
             'planillas',
             'planillasDigitales',
+            'informes',
+            'broches_registro',
             'presupuestos',
             'materiales',
             'mano_obra',
@@ -648,8 +652,15 @@
             'tareas',
             'fichajes',
             'usuarios',
-            'configuracion'
+            'configuracion',
+            'registro_auditoria'
         ];
+        window.db = db;
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.ElectroFrioAudit) {
+                window.ElectroFrioAudit.crearBotonRegistro('configuracion', '#configHeaderActions', { label: 'Registro' });
+            }
+        });
 
         // 2. TOAST NOTIFICATIONS
         function showToast(message, type = 'info') {
@@ -698,6 +709,17 @@
                     multiplier: multiplier,
                     updatedAt: new Date().toISOString()
                 });
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'configuracion',
+                        accion: 'EDICION',
+                        entidadId: 'pdt_pricing',
+                        entidadCodigo: 'PRECIOS-PDT',
+                        entidadTitulo: `Base $${basePrice} · Multiplicador x${multiplier}`,
+                        resumen: `Actualizó fórmula de precios PDT (Base: $${basePrice}, Multiplicador: x${multiplier})`,
+                        snapshot: { basePrice, multiplier }
+                    });
+                }
                 showToast("Configuración de precios guardada correctamente", "success");
             } catch (err) {
                 console.error("Error al guardar precios en Firestore:", err);
@@ -748,6 +770,17 @@
                 }, { merge: true });
 
                 localStorage.setItem('electrofrio_company_name', company);
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'configuracion',
+                        accion: 'EDICION',
+                        entidadId: 'general',
+                        entidadCodigo: 'CONFIG-GENERAL',
+                        entidadTitulo: company,
+                        resumen: `Actualizó parámetros de empresa (${company}, ${email}, ${tz})`,
+                        snapshot: { companyName: company, email, timezone: tz }
+                    });
+                }
                 showToast("Parámetros de empresa actualizados", "success");
             } catch(e) {
                 console.error("Error guardando general config:", e);
@@ -1100,6 +1133,17 @@
                 }
 
                 showToast(`🎉 ¡Restauración exitosa! Se actualizaron ${totalRestored} documentos en Firestore.`, "success");
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'configuracion',
+                        accion: 'RESTAURACION',
+                        entidadId: 'backup_restore',
+                        entidadCodigo: 'BACKUP-RESTORE',
+                        entidadTitulo: `Restauración de ${totalRestored} documentos`,
+                        resumen: `Restauró backup completo (${totalRestored} docs en ${colNames.length} colecciones)`,
+                        restaurable: false
+                    });
+                }
                 cerrarModalRestaurarBackup();
             } catch (err) {
                 console.error("Error al restaurar backup:", err);

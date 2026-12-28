@@ -20,6 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -454,6 +455,74 @@
             color: #ffc107;
             border: 1px solid rgba(255, 193, 7, 0.3);
         }
+
+        .status-badge-anulada {
+            background: rgba(249, 115, 22, 0.16);
+            color: #fb923c;
+            border: 1px solid rgba(249, 115, 22, 0.45);
+        }
+
+        /* Botón y Modal de Google Calendar (con invitación por correo a técnicos) */
+        .btn-order-gcal {
+            width: auto !important;
+            margin: 0 !important;
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            background: rgba(16, 185, 129, 0.16) !important;
+            color: #34d399 !important;
+            border: 1px solid rgba(16, 185, 129, 0.45) !important;
+            border-radius: 6px !important;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-order-gcal:hover {
+            background: rgba(16, 185, 129, 0.28) !important;
+            border-color: #34d399 !important;
+        }
+        .gcal-guest-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin: 8px 0 12px;
+        }
+        .gcal-guest-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            font-size: 12.5px;
+        }
+        .gcal-guest-row.has-email {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .gcal-guest-row.missing-email {
+            border-color: rgba(245, 158, 11, 0.4);
+            background: rgba(245, 158, 11, 0.08);
+        }
+        .gcal-submit-btn {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #10b981, #0284c7);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: filter 0.15s ease, transform 0.15s ease;
+        }
+        .gcal-submit-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
         /* Pulsing green dot for live work */
         @keyframes pulseGreen {
@@ -967,6 +1036,7 @@
             <option value="Completado">🔵 Completado</option>
             <option value="Reprogramar">🟣 Trabajo no terminado</option>
             <option value="Presupuesto">🟡 Para presupuesto</option>
+            <option value="Anulada">🚫 Anulada</option>
         </select>
 
         <select id="orderCollabFilter" class="filter-select role-admin-only">
@@ -1212,7 +1282,12 @@
                     </div>
                     <div>
                         <span style="font-size: 11px; font-weight:600; color:var(--text-secondary); text-transform:uppercase;">Fecha y Horario Asignado</span>
-                        <div id="detail-datetime-collab" style="font-size: 13px; color: #fff; font-weight: 600; margin-top: 2px;">-</div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top: 2px;">
+                            <div id="detail-datetime-collab" style="font-size: 13px; color: #fff; font-weight: 600;">-</div>
+                            <button type="button" id="btnCollabModalGcal" class="btn-order-gcal" style="display:none; padding: 6px 11px !important; font-size: 12px !important;" onclick="openOrderGcalModalFromDetail()">
+                                📅 Agendar en Google Calendar
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <span style="font-size: 11px; font-weight:600; color:var(--text-secondary); text-transform:uppercase;">Descripción del Trabajo</span>
@@ -1378,17 +1453,65 @@
 
                     <div id="detail-schedule-conflict-alert" class="schedule-conflict-alert"></div>
 
-                    <div style="display:flex; gap:10px; margin-top:15px;">
+                    <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
                         <button type="submit" id="btnSaveOrderDetail" class="save-btn" style="flex:1; margin:0; padding: 12px; font-weight: 700;">
                             Guardar Cambios
                         </button>
+                        <button type="button" id="btnAdminModalGcal" class="btn-order-gcal role-admin-only"
+                            style="display:none; padding: 12px 14px !important; font-size: 12.5px !important;"
+                            onclick="openOrderGcalModalFromDetail()" title="Agendar en Google Calendar e invitar a los técnicos asignados por correo">
+                            📅 Google Calendar
+                        </button>
                         <button type="button" id="btnDetailDelete" class="save-btn role-admin-only"
                             style="width:auto; margin:0; padding: 12px 18px; background-color:var(--color-red); color:white; font-weight: 700;">
-                            Eliminar
+                            Anular / Eliminar
                         </button>
                     </div>
                 </form>
             </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: GOOGLE CALENDAR + INVITAR TÉCNICOS  -->
+    <!-- ========================================== -->
+    <div id="modalOrderGcal" class="modal-overlay" style="z-index: 3500;" onclick="if(event.target === this) closeOrderGcalModal()">
+        <div class="modal-card" style="max-width: 480px; width: 95%; background-color: var(--bg-card); padding: 22px; border-radius: 14px; border: 1px solid var(--border-color); box-shadow: 0 18px 44px rgba(0,0,0,0.55);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:14px;">
+                <div>
+                    <h3 style="margin:0; font-size:17px; color:#34d399; display:flex; align-items:center; gap:7px;">
+                        <span>📅</span><span>Agendar en Google Calendar</span>
+                    </h3>
+                    <p style="margin:3px 0 0; font-size:12px; color:var(--text-secondary);">Creá la cita e invitá por correo a los técnicos asignados para que les suene el aviso en su celular.</p>
+                </div>
+                <button type="button" onclick="closeOrderGcalModal()" style="background:none; border:none; color:var(--text-secondary); font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-left:4px solid #10b981; border-radius:10px; padding:11px 13px; margin-bottom:14px;">
+                <div id="gcalOrderTitle" style="font-size:14px; font-weight:800; color:var(--text-primary);">-</div>
+                <div id="gcalOrderSchedule" style="font-size:12.5px; color:#fbbf24; font-weight:700; margin-top:4px;">-</div>
+                <div id="gcalOrderAddress" style="font-size:12px; color:var(--text-secondary); margin-top:3px;">-</div>
+            </div>
+
+            <div>
+                <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">📧 Técnicos invitados por correo</div>
+                <div class="gcal-guest-list" id="gcalGuestList"></div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+                <label for="gcalExtraEmails" style="display:block; font-size:11.5px; font-weight:600; color:var(--text-secondary); margin-bottom:5px;">Agregar otro correo invitado (opcional, separados por coma)</label>
+                <input type="text" id="gcalExtraEmails" placeholder="Ej: otro.tecnico@gmail.com" style="width:100%; padding:9px 11px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:8px; font-size:12.5px; outline:none;">
+            </div>
+
+            <button type="button" class="gcal-submit-btn" id="btnConfirmOpenGcal" onclick="launchOrderGoogleCalendar()">
+                <span>📅</span>
+                <span id="gcalSubmitLabel">Abrir en Google Calendar</span>
+                <span>↗️</span>
+            </button>
+
+            <p style="margin:10px 0 0; font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.4;">
+                En Google Calendar tocá <strong>Guardar → Enviar</strong> para que el evento y su aviso aparezcan automáticamente en el calendario del celular de cada técnico.
+            </p>
         </div>
     </div>
 
@@ -1971,6 +2094,7 @@
         }
 
         function getBadgeInfo(status) {
+            if (status === 'Anulada') return { class: 'status-badge-anulada', text: '🚫 Anulada' };
             if (status === 'Completado') return { class: 'status-badge-completado', text: '🔵 Completado' };
             if (status === 'En Proceso') return { class: 'status-badge-proceso', text: '🟢 En proceso' };
             if (status === 'Reprogramar') return { class: 'status-badge-reprogramar', text: '🟣 No terminado' };
@@ -1997,7 +2121,7 @@
             const normalizedExcludeId = excludeOrderId ? String(excludeOrderId).trim() : null;
             for (const ord of ordenesTrabajo) {
                 if (normalizedExcludeId && String(ord.id || '').trim() === normalizedExcludeId) continue;
-                if (ord.status === 'Completado' || ord.status === 'Cancelado') continue;
+                if (ord.status === 'Completado' || ord.status === 'Cancelado' || ord.status === 'Anulada') continue;
                 if (!ord.date || !ord.time) continue;
 
                 const ordDateISO = normalizeDateToISO(ord.date);
@@ -2269,14 +2393,17 @@
             // Filtro por Rol
             let allActiveOrders = [];
             let allCompletedOrders = [];
+            let allAnuladasOrders = [];
 
             if (role === 'Colaborador') {
                 const myOrders = ordenesTrabajo.filter(o => isOrderAssignedToUser(o, currentName));
-                allActiveOrders = myOrders.filter(o => o.status !== 'Completado');
+                allActiveOrders = myOrders.filter(o => o.status !== 'Completado' && o.status !== 'Anulada');
                 allCompletedOrders = []; // Colaborador NO ve historial ni órdenes completadas
+                allAnuladasOrders = [];
             } else {
-                allActiveOrders = ordenesTrabajo.filter(o => o.status !== 'Completado');
+                allActiveOrders = ordenesTrabajo.filter(o => o.status !== 'Completado' && o.status !== 'Anulada');
                 allCompletedOrders = ordenesTrabajo.filter(o => o.status === 'Completado');
+                allAnuladasOrders = ordenesTrabajo.filter(o => o.status === 'Anulada');
             }
 
             // Clasificación robusta de órdenes con prioridad por fecha
@@ -2342,6 +2469,7 @@
             const filteredProximas = ordenesProximas.filter(matchFilter);
             const filteredSinCoord = ordenesSinCoordinar.filter(matchFilter);
             const filteredCompleted = completedOrdersToShow.filter(matchFilter);
+            const filteredAnuladas = allAnuladasOrders.filter(matchFilter);
 
             // Ordenamientos: prioridad estricta por fecha y horario
             filteredHoy.sort(compareOrdersByTime);
@@ -2452,6 +2580,11 @@
                     planillaBtnLabel = `<button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: #00bcd4; color: #000; font-weight:700;" onclick="triggerCreatePlanillaForOrder('${o.id}')" title="Crear Planilla de Trabajo">📋 Planilla</button>`;
                 }
 
+                const canOpenGcal = !!(o.date && o.time && rowType !== 'sinCoordinar' && o.status !== 'Completado' && o.status !== 'Anulada');
+                const gcalBtnHtml = canOpenGcal
+                    ? `<button type="button" class="save-btn btn-order-gcal" onclick="event.stopPropagation(); openOrderGcalModal('${o.id}')" title="Agendar en Google Calendar e invitar a los técnicos asignados por correo">📅 Calendar</button>`
+                    : '';
+
                 const actionTd = role === 'Administrador' ? `
                     <td data-label="ACCIONES">
                         <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
@@ -2461,14 +2594,16 @@
                                 <button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: var(--color-blue); color: #000; font-weight:700;" onclick="openOrderDetailsModal('${o.id}')">Ver</button>
                             `}
                             <button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: #24364e; color: #ffffff; border: 1px solid var(--border-color);" onclick="openOrderDetailsModal('${o.id}')">Editar</button>
+                            ${gcalBtnHtml}
                             ${planillaBtnLabel}
-                            <button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: #7a1a1a; color: #ffffff; border: 1px solid #992020;" onclick="handleDeleteOrder('${o.id}')">Eliminar</button>
+                            <button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: #7a1a1a; color: #ffffff; border: 1px solid #992020;" onclick="handleDeleteOrder('${o.id}')" title="Anular o eliminar orden con motivo">Anular / Elim.</button>
                         </div>
                     </td>
                 ` : `
                     <td data-label="ACCIONES">
                         <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
                             <button class="save-btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background-color: var(--color-blue); color: #000; font-weight:700;" onclick="openOrderDetailsModal('${o.id}')">Ver</button>
+                            ${gcalBtnHtml}
                             ${planillaBtnLabel}
                         </div>
                     </td>
@@ -2513,7 +2648,10 @@
                     <td data-label="DIRECCIÓN">${addrHtml}</td>
                     <td data-label="HORARIO">${formattedTime}</td>
                     ${collabTd}
-                    <td data-label="ESTADO"><span class="badge ${badgeData.class}">${badgeData.text}</span></td>
+                    <td data-label="ESTADO">
+                        <span class="badge ${badgeData.class}">${badgeData.text}</span>
+                        ${o.status === 'Anulada' && o.motivoAnulacion ? `<div style="font-size:10.5px;color:#fb923c;margin-top:3px;max-width:190px;line-height:1.25;">Motivo: ${escapeHtmlText(o.motivoAnulacion)}</div>` : ''}
+                    </td>
                     ${actionTd}
                 `;
                 return tr;
@@ -2521,7 +2659,7 @@
 
             const totalFilteredActive = filteredAtrasadas.length + filteredHoy.length + filteredProximas.length + filteredSinCoord.length;
 
-            if (totalFilteredActive === 0 && filteredCompleted.length === 0) {
+            if (totalFilteredActive === 0 && filteredCompleted.length === 0 && filteredAnuladas.length === 0) {
                 ordersFullBody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; color:var(--text-muted); padding:30px;">No se encontraron órdenes con los filtros actuales.</td></tr>`;
             } else {
                 // 1. Sección Atrasadas (Prioridad máxima: fechas anteriores pendientes, separadas por día)
@@ -2676,6 +2814,22 @@
                         });
                         group.orders.forEach(o => ordersFullBody.appendChild(renderRow(o, 'completado')));
                     });
+                }
+
+                // 6. Sección Anuladas (Exclusivo Administrador)
+                if (role === 'Administrador' && filteredAnuladas.length > 0 && (statusFilterVal === 'Anulada' || searchVal !== '')) {
+                    appendDividerRow({
+                        id: 'orders-section-anuladas',
+                        variant: 'overdue',
+                        icon: '🚫',
+                        title: 'Órdenes Anuladas',
+                        count: filteredAnuladas.length,
+                        accentColor: '#fb923c',
+                        pillBg: 'rgba(249,115,22,0.16)',
+                        pillBorder: 'rgba(249,115,22,0.4)',
+                        lineColor: 'rgba(249,115,22,0.35)'
+                    });
+                    filteredAnuladas.forEach(o => ordersFullBody.appendChild(renderRow(o, 'completado')));
                 }
             }
 
@@ -3536,6 +3690,21 @@
                     await db.collection('ordenes').doc(orderIdStr).set(nuevaOT, { merge: true });
                     await saveNewAddressToClient(clientId, clientName, address);
 
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'ordenes',
+                            accion: 'CREACION',
+                            entidadTipo: 'Orden de Trabajo',
+                            entidadId: orderIdStr,
+                            entidadCodigo: orderIdStr,
+                            entidadTitulo: `${clientName} · ${type || 'Servicio'}`,
+                            coleccion: 'ordenes',
+                            resumen: `Creó ${orderIdStr} para ${clientName} (${dateVal || 'Sin coordinar'})`,
+                            snapshot: nuevaOT,
+                            restaurable: false
+                        });
+                    }
+
                     showToast("¡Orden de trabajo creada y sincronizada!", "success");
 
                     // Avisar al parent
@@ -3714,11 +3883,27 @@
             const ord = ordenesTrabajo.find(o => o.id === orderId);
             if (!ord) return;
 
+            const prevStatus = ord.status;
             ord.status = newStatus;
             const ordIdx = ordenesTrabajo.findIndex(o => o.id === ord.id);
             if (ordIdx > -1) {
                 ordenesTrabajo[ordIdx].status = newStatus;
                 localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
+            }
+            if (window.ElectroFrioAudit && prevStatus !== newStatus) {
+                window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'ordenes',
+                    accion: 'CAMBIO_ESTADO',
+                    entidadTipo: 'Orden de Trabajo',
+                    entidadId: ord.id,
+                    entidadCodigo: ord.id,
+                    entidadTitulo: `${ord.client || ''} · ${ord.type || ''}`,
+                    coleccion: 'ordenes',
+                    cambios: [{ campo: 'Estado', antes: prevStatus || '-', despues: newStatus }],
+                    resumen: `Cambió estado de ${ord.id}: ${prevStatus || '-'} → ${newStatus}`,
+                    snapshot: ord,
+                    restaurable: false
+                });
             }
 
             updateCollabStatusSelectStyle(newStatus);
@@ -3821,6 +4006,13 @@
                 let timeStr = ord.timeEnd ? `${ord.time} hs a ${ord.timeEnd} hs` : (ord.time ? `${ord.time} hs` : 'Sin horario fijado');
                 detailDatetimeCollab.textContent = `${dtStr} • ${timeStr}`;
             }
+
+            // Mostrar botón de Google Calendar si tiene fecha y horario válido
+            const showGcalInModal = !!(ord.date && ord.time && ord.status !== 'Completado' && ord.status !== 'Anulada');
+            const btnCollabGcal = document.getElementById('btnCollabModalGcal');
+            if (btnCollabGcal) btnCollabGcal.style.display = showGcalInModal ? 'inline-flex' : 'none';
+            const btnAdminGcal = document.getElementById('btnAdminModalGcal');
+            if (btnAdminGcal) btnAdminGcal.style.display = (role === 'Administrador' && showGcalInModal) ? 'inline-flex' : 'none';
 
             const detailStatusCollab = document.getElementById('detail-status-collab-badge');
             if (detailStatusCollab) {
@@ -4226,6 +4418,27 @@
                         updatedAt: new Date().toISOString()
                     };
                     await db.collection('ordenes').doc(orderId).set(updateData, { merge: true });
+                    if (window.ElectroFrioAudit) {
+                        const cambios = existingOrder ? window.ElectroFrioAudit.calcularCambios(existingOrder, updateData, {
+                            client: 'Cliente', address: 'Dirección', type: 'Trabajo', status: 'Estado',
+                            date: 'Fecha', time: 'Hora inicio', timeEnd: 'Hora fin', assignees: 'Técnicos', observations: 'Observaciones'
+                        }) : [];
+                        if (cambios.length > 0) {
+                            window.ElectroFrioAudit.registrarEvento({
+                                modulo: 'ordenes',
+                                accion: 'EDICION',
+                                entidadTipo: 'Orden de Trabajo',
+                                entidadId: orderId,
+                                entidadCodigo: orderId,
+                                entidadTitulo: `${resolvedClientName} · ${typeVal || ''}`,
+                                coleccion: 'ordenes',
+                                cambios,
+                                resumen: `Editó ${orderId} (${cambios.map(c => c.campo).join(', ')})`,
+                                snapshot: updateData,
+                                restaurable: false
+                            });
+                        }
+                    }
                     if (matchedClientObj && resolvedClientId) {
                         await saveNewAddressToClient(resolvedClientId, resolvedClientName, addressVal);
                     }
@@ -4243,15 +4456,88 @@
             });
         }
 
-        // Eliminar Orden (Solo Administrador)
+        // Anular o Eliminar Orden con Motivo Obligatorio y Clave Administrativa (Solo Administrador)
         window.handleDeleteOrder = async function(orderId) {
             if (role !== 'Administrador') {
-                showToast("Solo el Administrador puede eliminar órdenes de trabajo.", "error");
+                showToast("Solo el Administrador puede anular o eliminar órdenes de trabajo.", "error");
                 return;
             }
-            if (confirm(`¿Estás seguro de que deseas eliminar la orden ${orderId}?`)) {
-                try {
-                    // Optimistic
+            const target = ordenesTrabajo.find(o => o.id === orderId);
+            const alreadyAnulada = target && target.status === 'Anulada';
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'ordenes',
+                    accion: alreadyAnulada ? 'ELIMINACION' : 'ANULACION',
+                    permitirElegirModo: !alreadyAnulada,
+                    requierePin: true,
+                    entidadCodigo: orderId,
+                    entidadTitulo: target ? `${target.client || 'Cliente'} · ${target.type || 'Servicio'}` : orderId,
+                    subtitulo: target ? `Fecha: ${target.date || 'Sin coordinar'} · Estado actual: ${target.status || 'Pendiente'}` : ''
+                })
+                : (confirm(`¿Estás seguro de que deseas eliminar la orden ${orderId}?`) ? { confirmado: true, accion: 'ELIMINACION', motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Eliminación confirmada' } : null);
+
+            if (!res || !res.confirmado) return;
+
+            try {
+                const nowIso = new Date().toISOString();
+                const user = window.ElectroFrioAudit ? window.ElectroFrioAudit.getCurrentUser() : { nombre: currentName || 'Administrador' };
+
+                if (res.accion === 'ANULACION' && target) {
+                    const snapshotPrevio = JSON.parse(JSON.stringify(target));
+                    const anuladaPatch = {
+                        status: 'Anulada',
+                        anulada: true,
+                        motivoAnulacion: res.motivoCompleto,
+                        anuladaPor: user.nombre,
+                        anuladaFecha: nowIso,
+                        updatedAt: nowIso
+                    };
+                    Object.assign(target, anuladaPatch);
+                    localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
+                    renderOrdersFullTable();
+                    renderLiveWorkSummary();
+                    closeDetailModal();
+
+                    await db.collection('ordenes').doc(orderId).set(anuladaPatch, { merge: true });
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'ordenes',
+                            accion: 'ANULACION',
+                            entidadTipo: 'Orden de Trabajo',
+                            entidadId: orderId,
+                            entidadCodigo: orderId,
+                            entidadTitulo: `${target.client || 'Cliente'} · ${target.type || ''}`,
+                            coleccion: 'ordenes',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            cambios: [{ campo: 'Estado', antes: snapshotPrevio.status || 'Pendiente', despues: 'Anulada' }],
+                            resumen: `Anuló ${orderId} (${target.client || ''})`,
+                            snapshot: snapshotPrevio,
+                            restaurable: true
+                        });
+                    }
+                    showToast(`Orden ${orderId} anulada y registrada`, "success");
+                    window.parent.postMessage({ type: 'ORDER_UPDATED', orderId, status: 'Anulada' }, '*');
+                } else {
+                    if (window.ElectroFrioAudit) {
+                        await window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'ordenes',
+                            accion: 'ELIMINACION',
+                            entidadTipo: 'Orden de Trabajo',
+                            entidadId: orderId,
+                            entidadCodigo: orderId,
+                            entidadTitulo: target ? `${target.client || 'Cliente'} · ${target.type || ''}` : orderId,
+                            coleccion: 'ordenes',
+                            motivoCategoria: res.motivoCategoria,
+                            motivoDetalle: res.motivoDetalle,
+                            motivoCompleto: res.motivoCompleto,
+                            resumen: `Eliminó ${orderId} (${target?.client || ''})`,
+                            snapshot: target || { id: orderId },
+                            restaurable: !!target
+                        });
+                    }
+
                     ordenesTrabajo = ordenesTrabajo.filter(o => o.id !== orderId);
                     localStorage.setItem('electrofrio_workorders', JSON.stringify(ordenesTrabajo));
                     renderOrdersFullTable();
@@ -4259,14 +4545,18 @@
                     closeDetailModal();
 
                     await db.collection('ordenes').doc(orderId).delete();
-                    showToast("Orden de trabajo eliminada", "success");
+                    showToast("Orden de trabajo eliminada y registrada en auditoría", "success");
                     window.parent.postMessage({ type: 'ORDER_UPDATED' }, '*');
-                } catch(err) {
-                    console.error("Error al eliminar orden:", err);
-                    showToast("Error al eliminar orden", "error");
                 }
+            } catch(err) {
+                console.error("Error al anular/eliminar orden:", err);
+                showToast("Error al procesar orden", "error");
             }
         };
+
+        if (window.ElectroFrioAudit && role === 'Administrador') {
+            window.ElectroFrioAudit.crearBotonRegistro('ordenes', '.orders-actions-bar', { prepend: true, label: 'Registro' });
+        }
 
         const btnDetailDelete = document.getElementById('btnDetailDelete');
         if (btnDetailDelete) {
@@ -4874,6 +5164,224 @@
                 console.warn("Aviso al sincronizar planillas en tiempo real en ordenes:", err);
             });
         }
+
+        // 18B. GOOGLE CALENDAR CON INVITACIÓN POR CORREO A TÉCNICOS ASIGNADOS
+        let currentGcalOrderId = null;
+
+        function getFreshCollaboratorsList() {
+            const merged = new Map();
+            (Array.isArray(colaboradores) ? colaboradores : []).forEach(c => {
+                if (c) merged.set(normalizeCollabName(c.name || c.username), c);
+            });
+            try {
+                const raw = localStorage.getItem('electrofrio_collaborators') || localStorage.getItem('electrofrio_colaboradores');
+                const cached = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(cached)) {
+                    cached.forEach(c => {
+                        if (c) merged.set(normalizeCollabName(c.name || c.username), c);
+                    });
+                }
+            } catch (e) {}
+            return Array.from(merged.values());
+        }
+
+        function resolveCollaboratorCalendarEmail(assigneeName) {
+            const targetNorm = normalizeCollabName(assigneeName);
+            if (!targetNorm) return '';
+            const allCollabs = getFreshCollaboratorsList();
+            const found = allCollabs.find(c =>
+                normalizeCollabName(c.name) === targetNorm ||
+                normalizeCollabName(c.username) === targetNorm
+            );
+            if (!found) return '';
+            if (found.calendarEmail && found.calendarEmail.includes('@')) {
+                return found.calendarEmail.trim().toLowerCase();
+            }
+            if (found.email && found.email.includes('@') && !found.email.toLowerCase().endsWith('@electrofrio.com')) {
+                return found.email.trim().toLowerCase();
+            }
+            return '';
+        }
+
+        function parseOrderScheduleDates(ord) {
+            if (!ord || !ord.date || !ord.time) return null;
+            const isoDate = normalizeDateToISO(ord.date);
+            if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+            const tMatch = String(ord.time).trim().match(/^(\d{1,2}):(\d{2})/);
+            if (!tMatch) return null;
+
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const sh = parseInt(tMatch[1], 10);
+            const sm = parseInt(tMatch[2], 10);
+            const startDate = new Date(y, m - 1, d, sh, sm, 0, 0);
+            if (isNaN(startDate.getTime())) return null;
+
+            let endDate = new Date(startDate.getTime() + 90 * 60000);
+            if (ord.timeEnd) {
+                const eMatch = String(ord.timeEnd).trim().match(/^(\d{1,2}):(\d{2})/);
+                if (eMatch) {
+                    const candidate = new Date(y, m - 1, d, parseInt(eMatch[1], 10), parseInt(eMatch[2], 10), 0, 0);
+                    if (!isNaN(candidate.getTime()) && candidate.getTime() > startDate.getTime()) {
+                        endDate = candidate;
+                    }
+                }
+            }
+            return { startDate, endDate, isoDate };
+        }
+
+        function formatCalendarStampLocal(dt) {
+            const p = n => String(n).padStart(2, '0');
+            return `${dt.getFullYear()}${p(dt.getMonth() + 1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`;
+        }
+
+        window.openOrderGcalModal = function(orderId) {
+            const ord = ordenesTrabajo.find(o => o.id === orderId);
+            if (!ord) return;
+            const sched = parseOrderScheduleDates(ord);
+            if (!sched) {
+                showToast('Esta orden todavía no tiene fecha y horario asignado.', 'warning');
+                return;
+            }
+            currentGcalOrderId = orderId;
+
+            const titleEl = document.getElementById('gcalOrderTitle');
+            const schedEl = document.getElementById('gcalOrderSchedule');
+            const addrEl = document.getElementById('gcalOrderAddress');
+            const extraInput = document.getElementById('gcalExtraEmails');
+            const guestListEl = document.getElementById('gcalGuestList');
+
+            if (titleEl) titleEl.textContent = `${ord.id} · ${ord.client || 'Cliente'}`;
+            if (schedEl) {
+                const dtText = formatDateWithDayToAR(ord.date);
+                const tmText = ord.timeEnd ? `${ord.time} a ${ord.timeEnd} hs` : `${ord.time} hs`;
+                schedEl.textContent = `📅 ${dtText} · ⏰ ${tmText}`;
+            }
+            if (addrEl) addrEl.textContent = ord.address ? `📍 ${ord.address}` : 'Sin dirección especificada';
+            if (extraInput) extraInput.value = '';
+
+            const assignees = Array.isArray(ord.assignees)
+                ? ord.assignees.filter(a => a && a !== 'Sin Asignar')
+                : (ord.assignee && ord.assignee !== 'Sin Asignar' ? [ord.assignee] : []);
+
+            let readyEmailsCount = 0;
+            if (guestListEl) {
+                if (!assignees.length) {
+                    guestListEl.innerHTML = `<div class="gcal-guest-row missing-email"><span>⚠️ Esta orden no tiene técnicos asignados todavía. Igual podés agendarla o escribir un correo abajo.</span></div>`;
+                } else {
+                    guestListEl.innerHTML = assignees.map((name, idx) => {
+                        const mail = resolveCollaboratorCalendarEmail(name);
+                        if (mail) {
+                            readyEmailsCount++;
+                            return `
+                                <label class="gcal-guest-row has-email" style="cursor:pointer;">
+                                    <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                        <input type="checkbox" class="gcal-guest-cb" value="${escapeHtmlText(mail)}" checked style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;flex-shrink:0;">
+                                        <span style="min-width:0;">
+                                            <strong style="display:block;color:var(--text-primary);">${escapeHtmlText(name)}</strong>
+                                            <span style="font-size:11.5px;color:#34d399;word-break:break-all;">${escapeHtmlText(mail)}</span>
+                                        </span>
+                                    </span>
+                                    <span style="font-size:11px;font-weight:700;color:#34d399;flex-shrink:0;">✅ Listo</span>
+                                </label>
+                            `;
+                        }
+                        return `
+                            <div class="gcal-guest-row missing-email">
+                                <span>
+                                    <strong style="display:block;color:var(--text-primary);">${escapeHtmlText(name)}</strong>
+                                    <span style="font-size:11px;color:#fbbf24;">Sin Gmail cargado en el módulo Colaboradores</span>
+                                </span>
+                                <span style="font-size:11px;font-weight:700;color:#fbbf24;flex-shrink:0;">⚠️ Falta correo</span>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const submitLbl = document.getElementById('gcalSubmitLabel');
+            if (submitLbl) {
+                submitLbl.textContent = readyEmailsCount > 0
+                    ? `Abrir Google Calendar e invitar (${readyEmailsCount})`
+                    : 'Abrir en Google Calendar';
+            }
+
+            const modal = document.getElementById('modalOrderGcal');
+            if (modal) modal.classList.add('show');
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'MODAL_STATE_CHANGED', isOpen: true }, '*');
+            }
+        };
+
+        window.openOrderGcalModalFromDetail = function() {
+            const orderId = document.getElementById('detail-order-id')?.textContent.trim();
+            if (orderId) openOrderGcalModal(orderId);
+        };
+
+        window.closeOrderGcalModal = function() {
+            const modal = document.getElementById('modalOrderGcal');
+            if (modal) modal.classList.remove('show');
+            const detailOpen = document.getElementById('modalOrderDetails')?.classList.contains('show');
+            if (!detailOpen && window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'MODAL_STATE_CHANGED', isOpen: false }, '*');
+            }
+        };
+
+        window.launchOrderGoogleCalendar = function() {
+            const ord = ordenesTrabajo.find(o => o.id === currentGcalOrderId);
+            const sched = parseOrderScheduleDates(ord);
+            if (!ord || !sched) return;
+
+            const cObj = findClientForOrder(ord);
+            const phone = getOrderClientPhone(ord, cObj);
+            const mapsUrl = getGoogleMapsUrl(ord.address, cObj);
+            const techs = Array.isArray(ord.assignees) && ord.assignees.length
+                ? ord.assignees.filter(a => a && a !== 'Sin Asignar').join(', ')
+                : (ord.assignee || 'Sin asignar');
+
+            const selectedGuests = Array.from(document.querySelectorAll('#gcalGuestList .gcal-guest-cb:checked'))
+                .map(cb => cb.value.trim().toLowerCase())
+                .filter(e => e.includes('@'));
+
+            const extraRaw = (document.getElementById('gcalExtraEmails')?.value || '').trim();
+            const extraGuests = extraRaw
+                ? extraRaw.split(/[,\s;]+/).map(e => e.trim().toLowerCase()).filter(e => e.includes('@'))
+                : [];
+
+            const guests = Array.from(new Set([...selectedGuests, ...extraGuests]));
+
+            const title = `❄️ ${ord.id} · ${ord.client || 'Servicio ElectroFrío'}`;
+            const details = [
+                `Orden de Trabajo: ${ord.id}`,
+                `Cliente: ${ord.client || '-'}`,
+                phone ? `Teléfono: ${phone}` : '',
+                ord.address ? `Dirección: ${ord.address}` : '',
+                mapsUrl ? `Google Maps: ${mapsUrl}` : '',
+                ord.type ? `Trabajo: ${ord.type}` : '',
+                `Técnicos asignados: ${techs}`,
+                ord.observations ? `Observaciones: ${ord.observations}` : ''
+            ].filter(Boolean).join('\n');
+
+            const datesParam = `${formatCalendarStampLocal(sched.startDate)}/${formatCalendarStampLocal(sched.endDate)}`;
+            let url = `https://calendar.google.com/calendar/render?action=TEMPLATE`
+                + `&text=${encodeURIComponent(title)}`
+                + `&dates=${encodeURIComponent(datesParam)}`
+                + `&ctz=${encodeURIComponent('America/Argentina/Buenos_Aires')}`
+                + `&location=${encodeURIComponent(ord.address || '')}`
+                + `&details=${encodeURIComponent(details)}`;
+
+            if (guests.length > 0) {
+                url += `&add=${encodeURIComponent(guests.join(','))}`;
+            }
+
+            window.open(url, '_blank', 'noopener,noreferrer');
+            closeOrderGcalModal();
+            showToast(
+                guests.length > 0
+                    ? `📅 Abriendo Google Calendar con ${guests.length} técnico${guests.length > 1 ? 's' : ''} invitado${guests.length > 1 ? 's' : ''}`
+                    : '📅 Abriendo Google Calendar con los datos de la orden',
+                'success'
+            );
+        };
 
         // 19. INICIALIZACIÓN
         document.addEventListener('DOMContentLoaded', () => {

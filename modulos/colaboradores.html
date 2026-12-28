@@ -20,6 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
 
     <style>
         * {
@@ -349,10 +350,12 @@
             </div>
         </div>
 
-        <button type="button" class="btn-action-primary" onclick="openAddCollabModal()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            + Agregar Personal
-        </button>
+        <div id="collabsHeaderActions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn-action-primary" onclick="openAddCollabModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                + Agregar Personal
+            </button>
+        </div>
     </div>
 
     <!-- BARRA DE BÚSQUEDA Y FILTROS -->
@@ -427,6 +430,11 @@
                             <option value="Administrador">Administrador</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="input-group" style="margin-top: 10px;">
+                    <label for="collab-calendar-email">📧 Correo Gmail / Calendario <span style="font-size:11px; color:var(--text-muted); font-weight:400;">(para recibir citas y alarmas de Órdenes)</span></label>
+                    <input type="email" id="collab-calendar-email" placeholder="Ej: tecnico@gmail.com" style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;">
                 </div>
 
                 <div class="input-group" style="display: flex; align-items: center; gap: 8px; margin: 10px 0 15px 0;">
@@ -598,6 +606,9 @@
 
                 const hourlyFormatted = c.hourlyRate ? `$${Number(c.hourlyRate).toLocaleString('es-AR')}` : '$0';
                 const gpsInfo = (c.gps && c.gps.lat && c.gps.lng) ? `${c.gps.lat}, ${c.gps.lng}` : 'Global empresa';
+                const calEmailDisplay = c.calendarEmail
+                    ? `<strong style="font-size: 11px; color: #34d399; word-break: break-all;">${c.calendarEmail}</strong>`
+                    : `<span style="font-size: 11px; color: var(--text-muted); font-style: italic;">Sin correo cargado</span>`;
 
                 card.innerHTML = `
                     <div class="collab-avatar">${initials}</div>
@@ -610,6 +621,10 @@
                         <div class="collab-meta-row">
                             <span>Usuario:</span>
                             <strong>@${c.username}</strong>
+                        </div>
+                        <div class="collab-meta-row">
+                            <span>Gmail Calendar:</span>
+                            ${calEmailDisplay}
                         </div>
                         <div class="collab-meta-row">
                             <span>Valor Hora:</span>
@@ -648,6 +663,7 @@
             document.getElementById('collab-password').value = collab.password || '';
             document.getElementById('collab-hourlyrate').value = collab.hourlyRate || 0;
             document.getElementById('collab-role').value = collab.role || 'Colaborador';
+            document.getElementById('collab-calendar-email').value = collab.calendarEmail || '';
             document.getElementById('collab-premium').checked = !!collab.premium;
             document.getElementById('collab-gpslat').value = (collab.gps && collab.gps.lat) ? collab.gps.lat : '';
             document.getElementById('collab-gpslng').value = (collab.gps && collab.gps.lng) ? collab.gps.lng : '';
@@ -657,24 +673,53 @@
             if (modal) modal.classList.add('show');
         };
 
-        // 8. ELIMINAR COLABORADOR
+        // 8. ELIMINAR COLABORADOR (CON MOTIVO OBLIGATORIO Y CLAVE 123)
         window.deleteCollaborator = async function(username) {
-            if (confirm(`¿Estás seguro de que deseas eliminar al colaborador con usuario "${username}"?`)) {
-                const collab = colaboradores.find(c => c.username === username);
-                const docId = collab && (collab.id || collab.uid);
-                try {
-                    if (docId) {
-                        await db.collection('usuarios').doc(docId).delete();
-                    }
-                    colaboradores = colaboradores.filter(c => c.username !== username);
-                    localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
-                    renderCollaboratorsGrid();
-                    showToast("Colaborador eliminado exitosamente", "success");
-                    window.parent.postMessage({ type: 'COLLABORATOR_UPDATED' }, '*');
-                } catch(error) {
-                    console.error("Error al eliminar colaborador:", error);
-                    showToast("Error al eliminar: " + error.message, "error");
+            const collab = colaboradores.find(c => c.username === username);
+            const docId = collab && (collab.id || collab.uid);
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'colaboradores',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: `@${username}`,
+                    entidadTitulo: collab?.name || username,
+                    subtitulo: collab ? `Rol: ${collab.role || '-'} · Valor hora: $${collab.hourlyRate || 0}` : ''
+                })
+                : (confirm(`¿Estás seguro de que deseas eliminar al colaborador con usuario "${username}"?`) ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+
+            if (!res || !res.confirmado) return;
+            try {
+                if (window.ElectroFrioAudit) {
+                    const safeSnap = collab ? { ...collab } : { username };
+                    delete safeSnap.password;
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'colaboradores',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Colaborador',
+                        entidadId: docId || username,
+                        entidadCodigo: `@${username}`,
+                        entidadTitulo: collab?.name || username,
+                        coleccion: 'usuarios',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó colaborador ${collab?.name || username} (@${username})`,
+                        snapshot: safeSnap,
+                        restaurable: !!docId
+                    });
                 }
+                if (docId) {
+                    await db.collection('usuarios').doc(docId).delete();
+                }
+                colaboradores = colaboradores.filter(c => c.username !== username);
+                localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
+                renderCollaboratorsGrid();
+                showToast("Colaborador eliminado y registrado en auditoría", "success");
+                window.parent.postMessage({ type: 'COLLABORATOR_UPDATED' }, '*');
+            } catch(error) {
+                console.error("Error al eliminar colaborador:", error);
+                showToast("Error al eliminar: " + error.message, "error");
             }
         };
 
@@ -710,6 +755,7 @@
                 const password = document.getElementById('collab-password').value;
                 const hourlyRate = parseFloat(document.getElementById('collab-hourlyrate').value) || 0;
                 const role = document.getElementById('collab-role').value;
+                const calendarEmail = (document.getElementById('collab-calendar-email')?.value || '').trim().toLowerCase();
                 const premium = document.getElementById('collab-premium').checked;
                 const lat = document.getElementById('collab-gpslat').value.trim();
                 const lng = document.getElementById('collab-gpslng').value.trim();
@@ -729,10 +775,12 @@
                             password: password,
                             hourlyRate: hourlyRate,
                             role: role,
+                            calendarEmail: calendarEmail,
                             premium: premium,
                             gps: { lat: lat, lng: lng, radius: radius }
                         };
 
+                        const prevCollabSnap = JSON.parse(JSON.stringify(collab));
                         // Offline-first: actualizar memoria local y sincronizar módulos al instante
                         Object.assign(collab, updatedData);
                         localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
@@ -742,6 +790,26 @@
 
                         if (docId) {
                             await db.collection('usuarios').doc(docId).set(updatedData, { merge: true });
+                        }
+                        if (window.ElectroFrioAudit) {
+                            const cambiosCol = window.ElectroFrioAudit.calcularCambios(prevCollabSnap, collab, {
+                                name: 'Nombre', role: 'Rol', calendarEmail: 'Correo Calendar', hourlyRate: 'Valor Hora', premium: 'Acceso Premium', gps: 'Base GPS'
+                            });
+                            const safeSnap = { ...collab };
+                            delete safeSnap.password;
+                            window.ElectroFrioAudit.registrarEvento({
+                                modulo: 'colaboradores',
+                                accion: 'EDICION',
+                                entidadTipo: 'Colaborador',
+                                entidadId: docId || collab.username,
+                                entidadCodigo: `@${collab.username}`,
+                                entidadTitulo: collab.name,
+                                coleccion: 'usuarios',
+                                cambios: cambiosCol,
+                                resumen: `Editó colaborador ${collab.name} (@${collab.username})`,
+                                snapshot: safeSnap,
+                                restaurable: false
+                            });
                         }
                         showToast("¡Colaborador modificado exitosamente!", "success");
                     } catch(error) {
@@ -780,6 +848,7 @@
                         name: fullname,
                         username: username,
                         email: email,
+                        calendarEmail: calendarEmail,
                         password: password,
                         role: role,
                         premium: premium,
@@ -790,6 +859,23 @@
                     };
 
                     await db.collection('usuarios').doc(user.uid).set(nuevoColab);
+
+                    if (window.ElectroFrioAudit) {
+                        const safeSnap = { ...nuevoColab };
+                        delete safeSnap.password;
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'colaboradores',
+                            accion: 'CREACION',
+                            entidadTipo: 'Colaborador',
+                            entidadId: user.uid,
+                            entidadCodigo: `@${username}`,
+                            entidadTitulo: `${fullname} (${role})`,
+                            coleccion: 'usuarios',
+                            resumen: `Creó colaborador ${fullname} (@${username}, ${role})`,
+                            snapshot: safeSnap,
+                            restaurable: false
+                        });
+                    }
 
                     colaboradores.push(nuevoColab);
                     localStorage.setItem('electrofrio_collaborators', JSON.stringify(colaboradores));
@@ -823,6 +909,9 @@
 
         // 14. INICIALIZACIÓN Y FIRESTORE LISTENERS
         document.addEventListener('DOMContentLoaded', () => {
+            if (window.ElectroFrioAudit) {
+                window.ElectroFrioAudit.crearBotonRegistro('colaboradores', '#collabsHeaderActions', { prepend: true, label: 'Registro' });
+            }
             const cached = localStorage.getItem('electrofrio_collaborators');
             if (cached) {
                 try {

@@ -1516,6 +1516,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="../js/modo-seguro.js"></script>
+    <script src="../js/registro-auditoria.js"></script>
     
     <!-- ==============================================================
          LÓGICA JAVASCRIPT DEL MÓDULO FICHAJES
@@ -1580,14 +1582,51 @@
                 showToast("Acceso restringido: solo Administradores pueden eliminar fichajes.", "warning");
                 return;
             }
+            const recIn = idIn ? fichajes.find(f => f.id === idIn) : null;
+            const recOut = idOut ? fichajes.find(f => f.id === idOut) : null;
             const count = (idIn ? 1 : 0) + (idOut ? 1 : 0);
-            if (!confirm(`¿Estás seguro de que deseas eliminar este turno (${count} registro${count > 1 ? 's' : ''})?`)) return;
+            const refRec = recIn || recOut || {};
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'fichajes',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: `TURNO-${refRec.date || 'S/F'}`,
+                    entidadTitulo: `${refRec.name || 'Colaborador'} (${count} registro${count > 1 ? 's' : ''})`,
+                    subtitulo: `Entrada: ${recIn?.time || '-'} · Salida: ${recOut?.time || '-'}`
+                })
+                : (confirm(`¿Estás seguro de que deseas eliminar este turno (${count} registro${count > 1 ? 's' : ''})?`) ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+            if (!res || !res.confirmado) return;
+
             try {
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'fichajes',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Turno de Fichaje',
+                        entidadId: idIn || idOut,
+                        entidadCodigo: `TURNO-${refRec.date || ''}`,
+                        entidadTitulo: `${refRec.name || 'Colaborador'} (${recIn?.time || '-'} a ${recOut?.time || '-'})`,
+                        coleccion: 'fichajes',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó turno de ${refRec.name || ''} (${count} fichaje${count > 1 ? 's' : ''})`,
+                        snapshot: {
+                            name: refRec.name || '',
+                            date: refRec.date || '',
+                            entrada: recIn?.time || '',
+                            salida: recOut?.time || '',
+                            __turno: [recIn, recOut].filter(Boolean)
+                        },
+                        restaurable: !!(recIn || recOut)
+                    });
+                }
                 if (idIn) await db.collection('fichajes').doc(idIn).delete();
                 if (idOut) await db.collection('fichajes').doc(idOut).delete();
                 fichajes = fichajes.filter(f => f.id !== idIn && f.id !== idOut);
                 localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
-                showToast("Turno eliminado correctamente", "success");
+                showToast("Turno eliminado y registrado en auditoría", "success");
                 renderAll();
                 updateCollabFichajeUI();
                 if (window.parent && window.parent !== window) {
@@ -3555,6 +3594,7 @@
 
                     if (foundIn) {
                         if (inScheduleChanged) {
+                            const prevInSnap = JSON.parse(JSON.stringify(foundIn));
                             const manualGps = buildManualEditedGpsObj();
                             const payloadIn = {
                                 date: dateVal,
@@ -3565,6 +3605,24 @@
                             };
                             Object.assign(foundIn, payloadIn);
                             anyChange = true;
+                            if (window.ElectroFrioAudit) {
+                                window.ElectroFrioAudit.registrarEvento({
+                                    modulo: 'fichajes',
+                                    accion: 'EDICION',
+                                    entidadTipo: 'Fichaje (Entrada)',
+                                    entidadId: foundIn.id,
+                                    entidadCodigo: `${collabName} · ${dateVal}`,
+                                    entidadTitulo: `Edición manual Entrada (${prevInSnap.time || '-'} → ${formattedInTime})`,
+                                    coleccion: 'fichajes',
+                                    cambios: [
+                                        { campo: 'Hora Entrada', antes: prevInSnap.time || '-', despues: formattedInTime },
+                                        { campo: 'Certificación GPS', antes: prevInSnap.gps?.verified ? 'GPS Verificado' : 'Manual', despues: 'Manual (Editado)' }
+                                    ],
+                                    resumen: `Editó manualmente entrada de ${collabName} (pasó a Manual Sin GPS)`,
+                                    snapshot: foundIn,
+                                    restaurable: false
+                                });
+                            }
                             if (typeof db !== 'undefined' && db) {
                                 firestoreOps.push(
                                     db.collection('fichajes').doc(foundIn.id).set(payloadIn, { merge: true }).catch(err => {
@@ -3844,8 +3902,30 @@
                             observacion: obsVal
                         };
 
+                    const prevFichSnap = existingRec ? JSON.parse(JSON.stringify(existingRec)) : null;
                     if (existingRec) {
                         fichajes[idx] = { ...existingRec, ...updatePayload };
+                    }
+                    if (window.ElectroFrioAudit && prevFichSnap) {
+                        const cambiosF = window.ElectroFrioAudit.calcularCambios(prevFichSnap, fichajes[idx], {
+                            date: 'Fecha', time: 'Hora', type: 'Tipo', observacion: 'Observación'
+                        });
+                        if (prevFichSnap.gps?.verified && !fichajes[idx].gps?.verified) {
+                            cambiosF.push({ campo: 'Certificación GPS', antes: 'GPS Verificado', despues: 'Manual (Sin GPS)' });
+                        }
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'fichajes',
+                            accion: 'EDICION',
+                            entidadTipo: 'Fichaje',
+                            entidadId: targetEditId,
+                            entidadCodigo: `${collabName} · ${dateVal}`,
+                            entidadTitulo: `${typeVal} ${formattedTime}`,
+                            coleccion: 'fichajes',
+                            cambios: cambiosF,
+                            resumen: `Editó manualmente fichaje de ${collabName}`,
+                            snapshot: fichajes[idx],
+                            restaurable: false
+                        });
                     }
                     fichajes = deduplicateFichajesList(fichajes);
                     localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
@@ -3877,6 +3957,20 @@
                         observacion: obsVal
                     };
                     fichajes.unshift(nuevo);
+                    if (window.ElectroFrioAudit) {
+                        window.ElectroFrioAudit.registrarEvento({
+                            modulo: 'fichajes',
+                            accion: 'CREACION',
+                            entidadTipo: 'Fichaje Manual',
+                            entidadId: tempId,
+                            entidadCodigo: `${collabName} · ${dateVal}`,
+                            entidadTitulo: `${typeVal} manual ${formattedTime}`,
+                            coleccion: 'fichajes',
+                            resumen: `Registró fichaje manual de ${collabName} (${typeVal} ${formattedTime})`,
+                            snapshot: nuevo,
+                            restaurable: false
+                        });
+                    }
                     fichajes = deduplicateFichajesList(fichajes);
                     localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
                     closeModalFichaje();
@@ -3916,12 +4010,41 @@
                 showToast("Acceso restringido: solo Administradores pueden eliminar fichajes.", "warning");
                 return;
             }
-            if (!confirm("¿Estás seguro de que deseas eliminar este registro de fichaje?")) return;
+            const target = fichajes.find(f => f.id === id);
+            const res = window.ElectroFrioAudit
+                ? await window.ElectroFrioAudit.confirmarAnulacion({
+                    modulo: 'fichajes',
+                    accion: 'ELIMINACION',
+                    requierePin: true,
+                    entidadCodigo: target ? `${target.name || 'Colaborador'} · ${target.date || ''}` : id,
+                    entidadTitulo: target ? `${target.type || 'Fichaje'} ${target.time || ''}` : id,
+                    subtitulo: target?.observacion || ''
+                })
+                : (confirm("¿Estás seguro de que deseas eliminar este registro de fichaje?") ? { confirmado: true, motivoCategoria: 'Confirmado', motivoDetalle: '', motivoCompleto: 'Confirmado' } : null);
+            if (!res || !res.confirmado) return;
+
             try {
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'fichajes',
+                        accion: 'ELIMINACION',
+                        entidadTipo: 'Fichaje',
+                        entidadId: id,
+                        entidadCodigo: target ? `${target.name || ''} · ${target.date || ''}` : id,
+                        entidadTitulo: target ? `${target.type || 'Fichaje'} ${target.time || ''}` : id,
+                        coleccion: 'fichajes',
+                        motivoCategoria: res.motivoCategoria,
+                        motivoDetalle: res.motivoDetalle,
+                        motivoCompleto: res.motivoCompleto,
+                        resumen: `Eliminó fichaje de ${target?.name || id} (${target?.type || ''} ${target?.time || ''})`,
+                        snapshot: target || { id },
+                        restaurable: !!target
+                    });
+                }
                 await db.collection('fichajes').doc(id).delete();
                 fichajes = fichajes.filter(f => f.id !== id);
                 localStorage.setItem('electrofrio_fichajes', JSON.stringify(fichajes));
-                showToast("Fichaje eliminado correctamente", "success");
+                showToast("Fichaje eliminado y registrado en auditoría", "success");
                 renderAll();
                 updateCollabFichajeUI();
 
@@ -3933,6 +4056,10 @@
                 showToast("Error al eliminar fichaje", "error");
             }
         };
+
+        if (window.ElectroFrioAudit && isAdminRole()) {
+            window.ElectroFrioAudit.crearBotonRegistro('fichajes', '#adminHeaderActions', { prepend: true, label: 'Registro' });
+        }
 
         // HISTORIAL HISTÓRICO BAJO DEMANDA (Carga remota optimizada - Solo Admin)
         window.loadFichajesHistorial = async function() {
@@ -4219,10 +4346,37 @@
                     return;
                 }
 
-                const confirmDelete = confirm(`Se encontraron ${toDeleteIds.length} fichajes duplicados por rebote.\n¿Deseas eliminarlos de Firebase para que quede un solo registro por fichaje?`);
-                if (!confirmDelete) {
+                const resDup = window.ElectroFrioAudit
+                    ? await window.ElectroFrioAudit.confirmarAnulacion({
+                        modulo: 'fichajes',
+                        accion: 'ELIMINACION_MASIVA',
+                        requierePin: true,
+                        entidadCodigo: `${toDeleteIds.length} FICHAJES DUPLICADOS`,
+                        entidadTitulo: `Limpieza de fichajes duplicados por rebote`,
+                        motivos: ['Fichaje duplicado por error', 'Corrección administrativa', 'Otro motivo']
+                    })
+                    : (confirm(`Se encontraron ${toDeleteIds.length} fichajes duplicados por rebote.\n¿Deseas eliminarlos de Firebase para que quede un solo registro por fichaje?`) ? { confirmado: true, motivoCategoria: 'Fichaje duplicado por error', motivoDetalle: '', motivoCompleto: 'Limpieza de duplicados' } : null);
+                if (!resDup || !resDup.confirmado) {
                     showToast("Operación cancelada por el usuario.", "info");
                     return;
+                }
+
+                if (window.ElectroFrioAudit) {
+                    await window.ElectroFrioAudit.registrarEvento({
+                        modulo: 'fichajes',
+                        accion: 'ELIMINACION_MASIVA',
+                        entidadTipo: 'Duplicados de Fichaje',
+                        entidadId: `DUP-${Date.now()}`,
+                        entidadCodigo: `${toDeleteIds.length} duplicados`,
+                        entidadTitulo: 'Limpieza automática de fichajes duplicados',
+                        coleccion: 'fichajes',
+                        motivoCategoria: resDup.motivoCategoria,
+                        motivoDetalle: resDup.motivoDetalle,
+                        motivoCompleto: resDup.motivoCompleto,
+                        resumen: `Eliminó ${toDeleteIds.length} fichajes duplicados`,
+                        snapshot: { cantidad: toDeleteIds.length, ids: toDeleteIds.slice(0, 50) },
+                        restaurable: false
+                    });
                 }
 
                 showToast(`Eliminando ${toDeleteIds.length} fichajes duplicados...`, "info");
