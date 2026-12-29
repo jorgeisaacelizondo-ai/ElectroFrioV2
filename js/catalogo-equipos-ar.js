@@ -156,8 +156,8 @@
     const SERIES_AIRES = [
         // ================= SPLIT MURO =================
         // BGH
-        [S, 'BGH', 'Silent Air (R22)', ONOFF, 'R22', FC, DISC, [['BS26WCN', 2250], ['BS35WCN', 3000], ['BS52WCN', 4500], ['BS65WCN', 5500]]],
-        [S, 'BGH', 'Silent Air', ONOFF, 'R410A', FC, VIG, [['BS26WCCR', 2250], ['BS35WCCR', 3000], ['BS45WCCR', 3800], ['BS52WCCR', 4500], ['BS65WCCR', 5500]]],
+        [S, 'BGH', 'Silent Air (R22)', ONOFF, 'R22', FC, DISC, [['BS26WCN', 2250], ['BSE23CJ', 2300], ['BSE32CJ', 2750], ['BS35WCN', 3000], ['BS52WCN', 4500], ['BSE52CJ', 4500], ['BS65WCN', 5500]]],
+        [S, 'BGH', 'Silent Air', ONOFF, 'R410A', FC, VIG, [['BS26WCCR', 2250], ['BS35WCCR', 3000], ['BS45WCCR', 3800], ['BS52WCCR', 4500], ['BS55WCCR', 5000], ['BS65WCCR', 5500]]],
         [S, 'BGH', 'Silent Air Inverter', INV, 'R410A', FC, VIG, [['BSI26WCCR', 2250], ['BSI35WCCR', 3000], ['BSI52WCCR', 4500], ['BSI65WCCR', 5500]]],
         [S, 'BGH', 'Silent Air Inverter Eco', INV, 'R32', FC, VIG, [['BSI35WCGT', 3000], ['BSI52WCGT', 4500], ['BSI65WCGT', 5500]]],
 
@@ -216,6 +216,8 @@
         [S, 'Gree', 'Inverter', INV, 'R32', FC, VIG, [['GWH09AFC', 2250], ['GWH12AFC', 3000], ['GWH18AFD', 4500], ['GWH24AFE', 6000]]],
 
         // TCL
+        [S, 'TCL', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['TAC-09CHS/BGA', 2250], ['TAC-12CHS/BGA', 3000], ['TAC-18CHS/BGA', 4500]]],
+        [S, 'TCL', 'Clásico Solo Frío (R22)', ONOFF, 'R22', FS, DISC, [['TAC-09CS/BGA', 2250], ['TAC-12CS/BGA', 3000], ['TAC-24CHS/BGA', 5800]]],
         [S, 'TCL', 'Miracle', ONOFF, 'R410A', FC, VIG, [['TACA-2600FCSA/MV', 2250], ['TACA-3200FCSA/MV', 2750], ['TACA-5100FCSA/MV', 4400], ['TACA-6000FCSA/MV', 5500]]],
         [S, 'TCL', 'Elite Inverter', INV, 'R410A', FC, VIG, [['TACA-3200FCSA/EL', 2750], ['TACA-5100FCSA/EL', 4400], ['TACA-6000FCSA/EL', 5500]]],
 
@@ -239,7 +241,12 @@
         [S, 'York', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['YHEA09', 2250], ['YHEA12', 3000], ['YHEA18', 4500], ['YHEA24', 6000]]],
         [S, 'York', 'Inverter', INV, 'R410A', FC, VIG, [['YHGJ12', 3000], ['YHGJ18', 4500]]],
 
-        // Marcas de menor volumen / económicas
+        // Marcas Nacionales, Clásicas y Económicas (Argentina)
+        [S, 'Siam', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['SMS25H', 2250], ['SMS32H', 2750], ['SMS50H', 4300]]],
+        [S, 'Siam', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['SMS26H17', 2250], ['SMS32H17', 2750], ['SMS50H17', 4300], ['SMS60H17', 5500]]],
+        [S, 'Siam', 'Inverter', INV, 'R410A', FC, VIG, [['SMS32IN', 2750], ['SMS50IN', 4300]]],
+        [S, 'Atma', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['AS26H', 2250], ['AS32H', 2750], ['AS50H', 4300], ['AS60H', 5500]]],
+        [S, 'Atma', 'Inverter', INV, 'R410A', FC, VIG, [['ASIN32H', 2750], ['ASIN50H', 4300]]],
         [S, 'Coventry', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['CV-SP2600', 2250], ['CV-SP3200', 2750], ['CV-SP5200', 4500]]],
         [S, 'Kelvinator', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['KSP2600', 2250], ['KSP3200', 2750], ['KSP5200', 4500]]],
         [S, 'Hyundai', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['HY4-2600FC', 2250], ['HY4-3200FC', 2750], ['HY4-5300FC', 4500]]],
@@ -247,9 +254,64 @@
         [S, 'Kenbrook', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['KB-2600FC', 2250], ['KB-3200FC', 2750], ['KB-5200FC', 4500]]],
         [S, 'Admiral', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['ADM-2600FC', 2250], ['ADM-3200FC', 2750], ['ADM-5200FC', 4500]]],
         [S, 'Sansei', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['SAS26HA', 2250], ['SAS32HA', 2750], ['SAS50HA', 4300]]],
-        [S, 'Tophouse', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['TH-2600FC', 2250], ['TH-3200FC', 2750], ['TH-5200FC', 4500]]],
         [S, 'Sanyo', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['SAP-KR93', 2250], ['SAP-KR123', 3000], ['SAP-KR183', 4500]]],
         [S, 'Ranser', 'Hi-Wall (R22)', ONOFF, 'R22', FC, DISC, [['RS-2600FC', 2250], ['RS-3200FC', 2750], ['RS-5200FC', 4500]]],
+        [S, 'Marshall', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['MTI-2600FC', 2250], ['MTI-3200FC', 2750], ['MTI-5000FC', 4300]]],
+        [S, 'Marshall', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['MTI-2600H', 2250], ['MTI-3200H', 2750], ['MTI-5200H', 4500]]],
+        [S, 'Zenith', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['ZS-2600FC', 2250], ['ZS-3200FC', 2750], ['ZS-5000FC', 4300]]],
+        [S, 'Zenith', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['ZS-2600H', 2250], ['ZS-3200H', 2750], ['ZS-5200H', 4500]]],
+        [S, 'Conqueror', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['CQ-2600FC (R22)', 2250], ['CQ-3500FC (R22)', 3000], ['CQ-5150FC (R22)', 4500], ['CQ-6000FC (R22)', 5500]]],
+        [S, 'Conqueror', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['CQ-2600H', 2250], ['CQ-3200H', 2750], ['CQ-5200H', 4500], ['CQ-6000H', 5500]]],
+        [S, 'Diplomatic', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['DM-2600FC', 2250], ['DM-3200FC', 2750], ['DM-5000FC', 4300]]],
+        [S, 'Diplomatic', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['DM-2600H', 2250], ['DM-3200H', 2750], ['DM-5200H', 4500]]],
+        [S, 'Standard Electric', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['STE-2600FC', 2250], ['STE-3200FC', 2750], ['STE-5000FC', 4300]]],
+        [S, 'Standard Electric', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['STE-2600H', 2250], ['STE-3200H', 2750], ['STE-5200H', 4500]]],
+        [S, 'Sigma', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['SG-2600FC', 2250], ['SG-3200FC', 2750], ['SG-5000FC', 4300]]],
+        [S, 'Sigma', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['SG-2600H', 2250], ['SG-3200H', 2750], ['SG-5200H', 4500]]],
+        [S, 'Peabody', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['PE-AA2600', 2250], ['PE-AA3200', 2750], ['PE-AA5200', 4500]]],
+        [S, 'Peabody', 'Inverter', INV, 'R410A', FC, VIG, [['PE-AA3200I', 2750], ['PE-AA5200I', 4500]]],
+        [S, 'Global Home', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['GH-2600FC', 2250], ['GH-3200FC', 2750], ['GH-5200FC', 4500]]],
+
+        // Marcas Internacionales adicionales (Argentina)
+        [S, 'Electra', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['WMN09', 2250], ['WMN12', 3000], ['WMN18', 4500], ['WMN24', 6000]]],
+        [S, 'Electra', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['EL-2600FC', 2250], ['EL-3200FC', 2750], ['EL-5200FC', 4500], ['EL-6000FC', 5500]]],
+        [S, 'Electra', 'Inverter', INV, 'R410A', FC, VIG, [['EL-3200INV', 2750], ['EL-5200INV', 4500]]],
+        [S, 'Fedders', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['FSF09', 2250], ['FSF12', 3000], ['FSF18', 4500]]],
+        [S, 'Fedders', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['FS26FC', 2250], ['FS32FC', 2750], ['FS52FC', 4500], ['FS60FC', 5500]]],
+        [S, 'Fedders', 'Inverter', INV, 'R410A', FC, VIG, [['FSI32FC', 2750], ['FSI52FC', 4500]]],
+        [S, 'Trane', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['MCW09', 2250], ['MCW12', 3000], ['MCW18', 4500], ['MCW24', 6000]]],
+        [S, 'Trane', 'Inverter', INV, 'R410A', FC, VIG, [['MCW12INV', 3000], ['MCW18INV', 4500]]],
+        [S, 'Panasonic', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['CS-A9', 2250], ['CS-A12', 3000], ['CS-A18', 4500]]],
+        [S, 'Panasonic', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['CS-YC9', 2250], ['CS-YC12', 3000], ['CS-YC18', 4500], ['CS-YC24', 6000]]],
+        [S, 'Panasonic', 'Inverter', INV, 'R32', FC, VIG, [['CS-PU12', 3000], ['CS-PU18', 4500], ['CS-PU24', 6000]]],
+        [S, 'Haier', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['HSU-09H', 2250], ['HSU-12H', 3000], ['HSU-18H', 4500], ['HSU-24H', 6000]]],
+        [S, 'Haier', 'Inverter', INV, 'R32', FC, VIG, [['AS12TA', 3000], ['AS18TA', 4500], ['AS24TA', 6000]]],
+        [S, 'Beko', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['BRVPF090', 2250], ['BRVPF120', 3000], ['BRVPF180', 4500]]],
+        [S, 'Beko', 'Inverter', INV, 'R32', FC, VIG, [['BEHPG120', 3000], ['BEHPG180', 4500]]],
+        [S, 'Toshiba', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['RAS-10SKP', 2250], ['RAS-13SKP', 3000], ['RAS-18SKP', 4500]]],
+        [S, 'Toshiba', 'Inverter', INV, 'R32', FC, VIG, [['RAS-B10', 2250], ['RAS-B13', 3000], ['RAS-B18', 4500], ['RAS-B24', 6000]]],
+        [S, 'Lennox', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['MWMA09', 2250], ['MWMA12', 3000], ['MWMA18', 4500], ['MWMA24', 6000]]],
+        [S, 'General Electric', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['AS09GE', 2250], ['AS12GE', 3000], ['AS18GE', 4500]]],
+        [S, 'General Electric', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['GES09FC', 2250], ['GES12FC', 3000], ['GES18FC', 4500]]],
+        [S, 'Mabe', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['MMT09', 2250], ['MMT12', 3000], ['MMT18', 4500]]],
+        [S, 'Mabe', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['MMT09CAB', 2250], ['MMT12CAB', 3000], ['MMT18CAB', 4500]]],
+        [S, 'Mabe', 'Inverter', INV, 'R410A', FC, VIG, [['MMI12CAB', 3000], ['MMI18CAB', 4500]]],
+        [S, 'Westinghouse', 'Clásico (R22)', ONOFF, 'R22', FC, DISC, [['WS-2600FC', 2250], ['WS-3200FC', 2750], ['WS-5000FC', 4300]]],
+        [S, 'Westinghouse', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['WS-2600H', 2250], ['WS-3200H', 2750], ['WS-5200H', 4500]]],
+        [S, 'Tempstar', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['DHM09', 2250], ['DHM12', 3000], ['DHM18', 4500], ['DHM24', 6000]]],
+
+        // Marcas Propias de Tiendas y Alternativas (Argentina)
+        [S, 'Top House', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['TH-2600FC', 2250], ['TH-3200FC', 2750], ['TH-5200FC', 4500], ['TH-6000FC', 5500]]],
+        [S, 'Top House', 'Inverter', INV, 'R410A', FC, VIG, [['TH-3200INV', 2750], ['TH-5200INV', 4500]]],
+        [S, 'Nex', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['AA-NEX2600', 2250], ['AA-NEX3200', 2750], ['AA-NEX5200', 4500]]],
+        [S, 'Nex', 'Inverter', INV, 'R410A', FC, VIG, [['AA-NEX3200I', 2750], ['AA-NEX5200I', 4500]]],
+        [S, 'Alaska', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['AS26W', 2250], ['AS32W', 2750], ['AS52W', 4500], ['AS60W', 5500]]],
+        [S, 'Alaska', 'Inverter', INV, 'R410A', FC, VIG, [['ASI32W', 2750], ['ASI52W', 4500]]],
+        [S, 'Tedge', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['TD-2600FC', 2250], ['TD-3200FC', 2750], ['TD-5200FC', 4500]]],
+        [S, 'Tedge', 'Inverter', INV, 'R410A', FC, VIG, [['TD-3200INV', 2750], ['TD-5200INV', 4500]]],
+        [S, 'Luft', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['LF-2600FC', 2250], ['LF-3200FC', 2750], ['LF-5200FC', 4500]]],
+        [S, 'Homeleader', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['HL-2600FC', 2250], ['HL-3200FC', 2750], ['HL-5200FC', 4500]]],
+        [S, 'Crown Mustang', 'Hi-Wall', ONOFF, 'R410A', FC, VIG, [['CM-2600FC', 2250], ['CM-3200FC', 2750], ['CM-5200FC', 4500]]],
 
         // ================= PISO TECHO =================
         [PT, 'BGH', 'Piso Techo', ONOFF, 'R410A', FC, VIG, [['BSPT45CL', 4500], ['BSPT60CL', 6000], ['BSPT90CL', 9000], ['BSPT150CL', 15000]]],
@@ -303,6 +365,7 @@
         [VE, 'Fedders', 'Ventana (R22)', ONOFF, 'R22', FC, DISC, [['A2Q09', 2250], ['A2Q12', 3000], ['A2Q18', 4500]]],
         [VE, 'Siam', 'Ventana (R22)', ONOFF, 'R22', FS, DISC, [['SIAM 2000', 2000], ['SIAM 3000', 3000]]],
         [VE, 'Sanyo', 'Ventana (R22)', ONOFF, 'R22', FC, DISC, [['SA-1280', 3000], ['SA-1880', 4500]]],
+        [VE, 'General Electric', 'Ventana (R22)', ONOFF, 'R22', FS, DISC, [['GEW-2500', 2500], ['GEW-3500', 3500]]],
         [VE, 'LG', 'Ventana', ONOFF, 'R410A', FC, DISC, [['W092CM', 2250], ['W122CM', 3000], ['W182CM', 4500]]],
 
         // ================= ROOFTOP (Compactos) =================
@@ -313,6 +376,7 @@
         [RT, 'York', 'Rooftop Sunline', ONOFF, 'R410A', FC, VIG, [['ZF060', 15000], ['ZF090', 22500], ['ZF120', 30000], ['ZF180', 45000]]],
         [RT, 'Trane', 'Rooftop Voyager', ONOFF, 'R410A', FC, VIG, [['YSC060', 15000], ['YSC090', 22500], ['YSC120', 30000], ['YSC180', 45000]]],
         [RT, 'Lennox', 'Rooftop', ONOFF, 'R410A', FC, VIG, [['LGH060', 15000], ['LGH090', 22500], ['LGH120', 30000]]],
+        [RT, 'Tempstar', 'Rooftop', ONOFF, 'R410A', FC, VIG, [['RGS060', 15000], ['RGS090', 22500], ['RGS120', 30000]]],
         [RT, 'Midea', 'Rooftop', ONOFF, 'R410A', FC, VIG, [['MRT-60HWN1', 15000], ['MRT-90HWN1', 22500], ['MRT-120HWN1', 30000]]],
 
         // ================= PORTÁTILES =================
@@ -320,6 +384,8 @@
         [PO, 'Philco', 'Portátil', ONOFF, 'R410A', FS, VIG, [['PHP32C', 2750], ['PHP35H', 3000]]],
         [PO, 'BGH', 'Portátil', ONOFF, 'R410A', FC, VIG, [['BPA26FC', 2250], ['BPA35FC', 3000]]],
         [PO, 'Electrolux', 'Portátil', ONOFF, 'R410A', FS, VIG, [['PEQ12F', 3000]]],
+        [PO, 'Atma', 'Portátil', ONOFF, 'R410A', FC, VIG, [['AP3000', 3000]]],
+        [PO, 'Peabody', 'Portátil', ONOFF, 'R410A', FC, VIG, [['PE-AA3500P', 3000]]],
         [PO, 'Liliana', 'Portátil', ONOFF, 'R290', FS, VIG, [['AAP12', 3000]]],
 
         // ================= MULTI SPLIT =================
@@ -495,6 +561,147 @@
         return Math.round((Number(fg) || 0) * 1.163 / 100) / 10;
     }
 
+    function wattsToFrigorias(w) {
+        return Math.round((Number(w) || 0) * 0.86);
+    }
+
+    function btuToFrigorias(btu) {
+        return Math.round((Number(btu) || 0) / 3.968);
+    }
+
+    /**
+     * Parsea entradas de capacidad en formato argentino (ej: "5.150", "5.150w", "2.675W",
+     * "5.800 kcal/h", "5.000fg.", "12.000 BTU", "3,5 kW", "3 TR") devolviendo frigorías enteras.
+     */
+    function parseFrigoriasInput(raw) {
+        const str = String(raw ?? '').trim();
+        if (!str) return { frigorias: 0, originalValue: 0, unit: 'fg', converted: false };
+
+        const match = str.match(/(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(kw|watts?|w\b|btu|tr|ton(?:eladas?)?|kcl\/h|kcal\/h|kcal|fg\.?|frigor[ií]as?)?/i);
+        if (!match) return { frigorias: 0, originalValue: 0, unit: 'fg', converted: false };
+
+        let numStr = match[1];
+        const unitRaw = (match[2] || '').toLowerCase().replace(/\.$/, '');
+
+        // Interpretar separador de miles argentino (ej. "5.150" -> 5150, "12.000" -> 12000)
+        // Salvo para kW/TR donde "3.5" o "3,5" es decimal real
+        const isSmallDecimalUnit = unitRaw === 'kw' || unitRaw === 'tr' || unitRaw.startsWith('ton');
+        if (!isSmallDecimalUnit && /^\d{1,3}(?:\.\d{3})+$/.test(numStr)) {
+            numStr = numStr.replace(/\./g, '');
+        } else if (!isSmallDecimalUnit && /^\d{1,3}(?:,\d{3})+$/.test(numStr)) {
+            numStr = numStr.replace(/,/g, '');
+        } else {
+            numStr = numStr.replace(',', '.');
+        }
+
+        const val = parseFloat(numStr);
+        if (!val || isNaN(val)) return { frigorias: 0, originalValue: 0, unit: 'fg', converted: false };
+
+        if (unitRaw === 'kw') {
+            return { frigorias: Math.round(val * 860), originalValue: val, unit: 'kW', converted: true };
+        }
+        if (unitRaw === 'w' || unitRaw === 'watt' || unitRaw === 'watts') {
+            return { frigorias: wattsToFrigorias(val), originalValue: val, unit: 'W', converted: true };
+        }
+        if (unitRaw === 'btu') {
+            return { frigorias: btuToFrigorias(val), originalValue: val, unit: 'BTU', converted: true };
+        }
+        if (unitRaw === 'tr' || unitRaw.startsWith('ton')) {
+            return { frigorias: Math.round(val * 3024), originalValue: val, unit: 'TR', converted: true };
+        }
+        return { frigorias: Math.round(val), originalValue: val, unit: unitRaw ? 'fg' : 'fg', converted: false };
+    }
+
+    const MARCAS_AIRES_AR = [...new Set(SERIES_AIRES.map(s => s[1]))].sort((a, b) => a.localeCompare(b, 'es'));
+
+    /**
+     * Extrae marca, modelo, capacidad, refrigerante y última presión de textos libres cargados
+     * en planillas previas (ej: "BGH BSE23CJ 2.675w R22: 59.9psi/1.2k",
+     * "Unidad interior [tac-24chs/bga 5.800 kcal/h frio R-22 59.9 psi").
+     */
+    function parseEquipoFreeText(rawModelText, rawCapText = '', rawGasText = '') {
+        const full = [rawModelText, rawCapText, rawGasText].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+        const lower = full.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+        // 1. Detectar refrigerante
+        let refrigerante = '';
+        const gasMatch = full.match(/\bR[\s-]?(410A?|32|22|407C|290|600a|134a|404A|12)\b/i);
+        if (gasMatch) {
+            const g = gasMatch[1].toUpperCase();
+            if (g === '410' || g === '410A') refrigerante = 'R410A';
+            else if (g === '600A') refrigerante = 'R600a';
+            else if (g === '134A') refrigerante = 'R134a';
+            else refrigerante = 'R' + g;
+        }
+
+        // 2. Detectar presión / lectura técnica
+        let ultimaPresion = '';
+        const presMatch = full.match(/(\d+(?:[.,]\d+)?\s*psi(?:\s*\/\s*[\d.,]+\s*[a-zA-Z?]+)?)/i);
+        if (presMatch) ultimaPresion = presMatch[1].trim();
+
+        // 3. Detectar capacidad (frigorías / kcal/h / W / BTU)
+        let capacidad = String(rawCapText || '').trim();
+        let frigorias = 0;
+        const capSource = capacidad || full;
+        const capExplicitMatch = capSource.match(/(\d{1,3}(?:[.,]\d{3})+|\d{3,5})\s*(?:fg\.?|frigor[ií]as?|kcl\/h|kcal\/h|kcal|watts?|w\b|btu)/i);
+        if (capExplicitMatch) {
+            const parsed = parseFrigoriasInput(capExplicitMatch[0]);
+            if (parsed.frigorias >= 500) {
+                frigorias = parsed.frigorias;
+                capacidad = parsed.converted
+                    ? `${parsed.frigorias} fg (${capExplicitMatch[0].trim()})`
+                    : `${parsed.frigorias} fg`;
+            }
+        } else if (capacidad) {
+            const parsed = parseFrigoriasInput(capacidad);
+            if (parsed.frigorias >= 500) frigorias = parsed.frigorias;
+        }
+
+        // 4. Detectar marca (ordenando de más larga a más corta para evitar falsos parciales)
+        let marca = '';
+        const sortedBrands = [...MARCAS_AIRES_AR].sort((a, b) => b.length - a.length);
+        for (const b of sortedBrands) {
+            const bNorm = b.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const esc = bNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9])`, 'i').test(lower)) {
+                marca = b;
+                break;
+            }
+        }
+        if (!marca && /\btophouse\b/i.test(lower)) marca = 'Top House';
+        if (!marca && /\bge\b/i.test(lower)) marca = 'General Electric';
+        if (!marca && /\btac[a-z]?-?\d{2,4}/i.test(full)) marca = 'TCL';
+
+        // 5. Detectar código de modelo
+        let modelo = '';
+        const cleanedForModel = String(rawModelText || full)
+            .replace(/unidad\s+(?:interior|exterior)/gi, ' ')
+            .replace(/\bmodelo\b/gi, ' ')
+            .replace(/[\[\]()]/g, ' ')
+            .replace(/(\d+(?:[.,]\d+)?\s*psi(?:\s*\/\s*[\d.,]+\s*[a-zA-Z?]+)?)/gi, ' ')
+            .replace(/\bR[\s-]?(410A?|32|22|407C|290|600a|134a|404A|12)\b/gi, ' ')
+            .replace(/(\d{1,3}(?:[.,]\d{3})+|\d{3,5})\s*(?:fg\.?|frigor[ií]as?|kcl\/h|kcal\/h|kcal|watts?|w\b|btu)/gi, ' ')
+            .replace(/\b(?:solo\s+)?fr[ií]o(?:\s*\/\s*calor)?\b/gi, ' ')
+            .replace(/[:;]+/g, ' ');
+
+        let withoutBrand = cleanedForModel;
+        if (marca) {
+            const escM = marca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            withoutBrand = withoutBrand.replace(new RegExp(`(?:^|\\s)${escM}(?:$|\\s)`, 'ig'), ' ');
+        }
+        const tokens = withoutBrand.trim().split(/\s+/).filter(Boolean);
+        // Priorizar tokens alfanuméricos tipo código de modelo (ej. TAC-24CHS/BGA, BSE23CJ, TAC09CHS/BGA)
+        const modelToken = tokens.find(t => /[a-zA-Z]/.test(t) && /\d/.test(t) && t.length >= 4 && !/^\d+[.,]?\d*[kKaAvV]?$/.test(t));
+        if (modelToken) {
+            modelo = modelToken.toUpperCase();
+        } else {
+            const residual = tokens.filter(t => !/^[\/.,\-?]+$/.test(t) && !/^\d+[.,]?\d*[kK]?$/.test(t)).join(' ').trim();
+            if (residual && residual.length >= 2) modelo = residual;
+        }
+
+        return { marca, modelo, frigorias, capacidad, refrigerante, ultimaPresion };
+    }
+
     function buildCatalogo() {
         const list = [];
         const seen = new Set();
@@ -562,10 +769,15 @@
         FUNCIONES_POR_CATEGORIA,
         REFRIGERANTES_POR_CATEGORIA,
         ESTADOS,
+        MARCAS_AIRES_AR,
         inferCategoria,
         build: buildCatalogo,
         slug,
         frigoriasToBtu,
-        frigoriasToKw
+        frigoriasToKw,
+        wattsToFrigorias,
+        btuToFrigorias,
+        parseFrigoriasInput,
+        parseEquipoFreeText
     };
 })();

@@ -31,6 +31,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
     <script src="../js/registro-auditoria.js"></script>
+    <script src="../js/catalogo-equipos-ar.js"></script>
 
     <style>
         * {
@@ -1221,8 +1222,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
+            gap: 8px;
+            flex-wrap: nowrap;
             margin-bottom: 12px;
             border-bottom: 1px dashed var(--border-color);
             padding-bottom: 8px;
@@ -1231,8 +1232,28 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            flex: 1 1 200px;
+            flex: 1 1 auto;
             min-width: 0;
+        }
+        .pdig-eq-remove-btn {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #f87171;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .pdig-eq-remove-btn:hover, .pdig-eq-remove-btn:active {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: #ef4444;
         }
         .pdig-ref-identificador {
             flex: 1;
@@ -1259,6 +1280,201 @@
         }
         body.light-mode .pdig-ref-identificador {
             color: #0369a1;
+        }
+
+        /* Integración Catálogo de Equipos + Agenda de Equipos del Cliente en Planillas */
+        .pdig-client-equipos-box {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+        .pdig-client-equipos-box.empty-hint {
+            background: rgba(0, 180, 216, 0.07);
+            border-color: rgba(0, 180, 216, 0.28);
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .pdig-ceq-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .pdig-ceq-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .pdig-ceq-chip {
+            background: var(--bg-input, #0d1a2d);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: var(--text-primary);
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-align: left;
+            transition: all 0.15s ease;
+        }
+        .pdig-ceq-chip:hover {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.18);
+            transform: translateY(-1px);
+        }
+        .pdig-ceq-chip.in-sheet {
+            border-color: var(--color-blue, #00bfff);
+            background: rgba(0, 191, 255, 0.14);
+        }
+        .pdig-ceq-load-all-btn {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+            color: #34d399;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pdig-ceq-load-all-btn:hover { filter: brightness(1.12); }
+        body.light-mode .pdig-ceq-load-all-btn { color: #047857; }
+        .pdig-sync-client-eq-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .pdig-sync-client-eq-label input {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            accent-color: #10b981;
+        }
+        .pdig-eq-catalog-bar {
+            position: relative;
+            margin-bottom: 10px;
+        }
+        .pdig-eq-catalog-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .pdig-eq-cat-search {
+            flex: 1;
+            min-width: 0;
+            padding: 7px 10px;
+            background: var(--bg-input);
+            border: 1px solid rgba(0, 191, 255, 0.35);
+            color: var(--text-primary);
+            border-radius: 6px;
+            font-size: 12.5px;
+            outline: none;
+        }
+        .pdig-eq-cat-search:focus {
+            border-color: var(--color-blue, #00bfff);
+            box-shadow: 0 0 0 2px rgba(0, 191, 255, 0.18);
+        }
+        .pdig-eq-new-btn {
+            background: rgba(0, 180, 216, 0.16);
+            border: 1px solid var(--color-blue, #00b4d8);
+            color: var(--color-blue, #00b4d8);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .pdig-eq-new-btn:hover { background: rgba(0, 180, 216, 0.28); }
+        .pdig-eq-cat-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            overflow-y: auto;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--color-blue, #00b4d8);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            z-index: 60;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        .pdig-eq-cat-sug-item {
+            padding: 8px 10px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .pdig-eq-cat-sug-item:hover {
+            background: rgba(0, 180, 216, 0.18);
+        }
+        .pdig-eq-cat-sug-footer {
+            padding: 8px 10px;
+            background: rgba(0, 180, 216, 0.12);
+            color: var(--color-blue, #00b4d8);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+        }
+        .pdig-eq-cat-sug-footer:hover {
+            background: rgba(0, 180, 216, 0.24);
+        }
+        .pdig-eq-linked-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 11px;
+        }
+        .pdig-eq-linked-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: rgba(0, 191, 255, 0.12);
+            border: 1px solid rgba(0, 191, 255, 0.35);
+            color: var(--color-blue, #00bfff);
+            font-weight: 600;
+        }
+        .pdig-eq-linked-pill.client-saved {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #34d399;
+        }
+        body.light-mode .pdig-eq-linked-pill.client-saved { color: #047857; }
+        .pdig-eq-last-reading {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+        #modalQuickNuevoEquipo {
+            z-index: 4200;
+        }
+        .qeq-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        @media (max-width: 600px) {
+            .qeq-grid-2 { grid-template-columns: 1fr; }
         }
 
         /* Botones de acción en fila */
@@ -1434,8 +1650,386 @@
         }
 
         /* ==============================================================
-           RESPONSIVE MÓVIL PROFESIONAL (<= 768px)
+           UX MÓVIL Y TÁCTIL PARA LLENADO DE PLANILLA DIGITAL
            ============================================================== */
+        .pdig-modal-shell {
+            display: flex !important;
+            flex-direction: column !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            max-width: 860px;
+            max-height: 92vh;
+        }
+        .pdig-sticky-top {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: var(--bg-card, #16243d);
+            border-bottom: 1px solid var(--border-color, #1e3656);
+            padding: 14px 20px 10px 20px;
+            flex-shrink: 0;
+        }
+        .pdig-sticky-top .modal-header {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+        }
+        .pdig-step-nav {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+        .pdig-step-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 36px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-secondary, #94a3b8);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+            white-space: nowrap;
+        }
+        .pdig-step-pill:hover {
+            border-color: var(--color-blue, #00bfff);
+            color: var(--text-primary);
+        }
+        .pdig-step-pill.active {
+            background: rgba(0, 191, 255, 0.16);
+            border-color: var(--color-blue, #00bfff);
+            color: var(--color-blue, #00bfff);
+            font-weight: 700;
+        }
+        .pdig-step-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(148, 163, 184, 0.45);
+            flex-shrink: 0;
+        }
+        .pdig-step-pill.done .pdig-step-dot {
+            background: #10b981;
+        }
+        .pdig-step-pill.active .pdig-step-dot {
+            background: var(--color-blue, #00bfff);
+        }
+        .pdig-step-pill.done.active .pdig-step-dot {
+            background: #10b981;
+        }
+        .pdig-modal-form {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .pdig-modal-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 16px 20px 24px 20px;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+        .pdig-section-heading {
+            border-bottom: 2px solid var(--color-blue);
+            padding-bottom: 6px;
+            color: var(--color-blue);
+            font-size: 14px;
+            font-weight: 700;
+            margin: 22px 0 14px 0;
+            scroll-margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .pdig-section-heading:first-of-type {
+            margin-top: 0;
+        }
+        .pdig-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .pdig-horario-btn {
+            width: 100% !important;
+            background: var(--bg-input) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary) !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            padding: 9px 6px !important;
+            min-height: 40px;
+            border-radius: 8px !important;
+            margin: 0 !important;
+            justify-content: center;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .pdig-horario-btn.active {
+            background: rgba(0, 191, 255, 0.18) !important;
+            border-color: var(--color-blue, #00bfff) !important;
+            color: var(--color-blue, #00bfff) !important;
+            font-weight: 700 !important;
+        }
+        body.light-mode .pdig-horario-btn.active {
+            color: #0369a1 !important;
+        }
+        .pdig-time-helper-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .pdig-duracion-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(0, 191, 255, 0.12);
+            border: 1px solid rgba(0, 191, 255, 0.35);
+            color: var(--color-blue, #00bfff);
+            font-variant-numeric: tabular-nums;
+        }
+        .pdig-duracion-badge.warn {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(245, 158, 11, 0.5);
+            color: #fbbf24;
+        }
+        body.light-mode .pdig-duracion-badge { color: #0369a1; }
+        body.light-mode .pdig-duracion-badge.warn { color: #b45309; }
+        .pdig-time-quick-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pdig-mini-pill-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 7px;
+            padding: 6px 10px;
+            min-height: 34px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pdig-mini-pill-btn:active {
+            transform: scale(0.97);
+        }
+        .pdig-mini-pill-btn:hover {
+            border-color: var(--color-blue);
+            color: var(--color-blue);
+        }
+
+        /* Técnicos / Responsables como chips táctiles grandes */
+        #pdig-tecnicos-checkboxes {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+            padding: 10px !important;
+        }
+        .pdig-tech-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 7px 12px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid var(--border-color, #1e3656);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .pdig-tech-chip input.pdig-tech-cb {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+        }
+        .pdig-tech-chip-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1.5px solid var(--text-muted, #64748b);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: transparent;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+        .pdig-tech-chip.selected {
+            background: rgba(0, 191, 255, 0.16);
+            border-color: var(--color-blue, #00bfff);
+            color: var(--text-primary);
+        }
+        .pdig-tech-chip.selected .pdig-tech-chip-check {
+            background: var(--color-blue, #00bfff);
+            border-color: var(--color-blue, #00bfff);
+            color: #06111c;
+        }
+        body.light-mode .pdig-tech-chip {
+            background: #ffffff;
+        }
+        body.light-mode .pdig-tech-chip.selected {
+            background: rgba(2, 132, 199, 0.12);
+            border-color: #0284c7;
+            color: #0c4a6e;
+        }
+        body.light-mode .pdig-tech-chip.selected .pdig-tech-chip-check {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff;
+        }
+
+        /* Tarjetas de equipos plegables (acordeón táctil) */
+        .pdig-eq-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .pdig-eq-collapse-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 34px;
+            height: 34px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .pdig-eq-collapse-btn:hover {
+            border-color: var(--color-blue);
+            color: var(--color-blue);
+        }
+        .pdig-eq-collapsed-summary {
+            display: none;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            padding: 4px 2px 2px 2px;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+        .pdig-equipo-card.is-collapsed .pdig-equipo-body {
+            display: none;
+        }
+        .pdig-equipo-card.is-collapsed .pdig-equipo-header {
+            margin-bottom: 4px;
+            padding-bottom: 6px;
+        }
+        .pdig-equipo-card.is-collapsed .pdig-eq-collapsed-summary {
+            display: block;
+        }
+        .pdig-quick-gas-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+        .pdig-gas-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            padding: 4px 9px;
+            min-height: 30px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pdig-gas-chip:hover, .pdig-gas-chip:active {
+            border-color: var(--color-blue);
+            color: var(--color-blue);
+            background: rgba(0, 191, 255, 0.12);
+        }
+
+        /* Atajos rápidos de Mano de Obra */
+        .pdig-quick-mo-wrap {
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        .pdig-quick-mo-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 5px;
+        }
+        .pdig-quick-mo-chip {
+            background: rgba(0, 191, 255, 0.09);
+            border: 1px solid rgba(0, 191, 255, 0.32);
+            color: var(--text-primary);
+            border-radius: 7px;
+            padding: 6px 10px;
+            min-height: 34px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .pdig-quick-mo-chip:hover, .pdig-quick-mo-chip:active {
+            background: rgba(0, 191, 255, 0.22);
+            border-color: var(--color-blue);
+        }
+        body.light-mode .pdig-quick-mo-chip {
+            background: rgba(2, 132, 199, 0.08);
+            border-color: rgba(2, 132, 199, 0.32);
+            color: #0f172a;
+        }
+
+        /* Barra inferior fija de guardado/envío */
+        .pdig-sticky-footer {
+            flex-shrink: 0;
+            background: var(--bg-card, #16243d);
+            border-top: 1px solid var(--border-color, #1e3656);
+            padding: 12px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.24);
+            z-index: 25;
+        }
+        body.light-mode .pdig-sticky-footer {
+            box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+        }
+        .pdig-sticky-footer .btn-crear-pdt {
+            min-height: 46px;
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 !important;
+        }
+
         /* ==============================================================
            RESPONSIVE MÓVIL PROFESIONAL (<= 768px)
            ============================================================== */
@@ -1698,6 +2292,129 @@
                 align-items: flex-end !important;
                 touch-action: pan-y !important;
             }
+            /* Modal principal de Planilla: hoja móvil a pantalla completa con cabecera y barra inferior fijas */
+            #modalNuevaPlanillaDigital.modal-overlay {
+                padding: 0 !important;
+                align-items: stretch !important;
+            }
+            #modalNuevaPlanillaDigital .pdig-modal-shell {
+                width: 100vw !important;
+                max-width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            .pdig-sticky-top {
+                padding: max(10px, env(safe-area-inset-top)) 12px 10px 12px !important;
+            }
+            .pdig-sticky-top .modal-header {
+                margin-bottom: 8px !important;
+                padding-bottom: 8px !important;
+            }
+            .pdig-sticky-top .modal-title {
+                font-size: 16px !important;
+            }
+            .pdig-sticky-top .modal-close {
+                width: 40px;
+                height: 40px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.06);
+            }
+            .pdig-step-pill {
+                min-height: 38px;
+                padding: 5px 4px;
+                font-size: 11.5px;
+            }
+            .pdig-modal-body {
+                padding: 14px 12px 24px 12px !important;
+            }
+            .pdig-meta-grid {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 8px !important;
+            }
+            .pdig-horas-grid {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 10px !important;
+            }
+            .module-quick-buttons {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 8px !important;
+            }
+            .pdig-horario-btn {
+                min-height: 44px !important;
+                font-size: 13px !important;
+            }
+            .pdig-tech-chip {
+                min-height: 44px !important;
+                padding: 8px 12px !important;
+                font-size: 14px !important;
+                flex: 1 1 calc(50% - 8px);
+                justify-content: flex-start;
+            }
+            .address-choice-card {
+                min-height: 46px !important;
+                padding: 10px 12px !important;
+            }
+            .pdig-ceq-chip {
+                min-height: 42px;
+                padding: 8px 10px;
+                width: 100%;
+            }
+            .pdig-eq-catalog-row {
+                gap: 6px;
+            }
+            .pdig-eq-new-btn {
+                min-height: 44px;
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+            .pdig-eq-collapse-btn {
+                width: 38px;
+                height: 38px;
+            }
+            .pdig-eq-remove-btn {
+                width: 38px;
+                height: 38px;
+            }
+            .pdig-ref-identificador {
+                min-width: 0 !important;
+                width: 100%;
+                padding: 7px 10px !important;
+            }
+            #toastContainer {
+                bottom: 78px !important;
+                left: 12px !important;
+                right: 12px !important;
+            }
+            .pdig-gas-chip {
+                min-height: 36px;
+                padding: 6px 11px;
+                font-size: 12.5px;
+            }
+            .pdig-quick-mo-chip {
+                min-height: 38px;
+                padding: 7px 11px;
+                font-size: 12.5px;
+            }
+            .pdig-sticky-footer {
+                padding: 10px 12px max(12px, env(safe-area-inset-bottom)) 12px !important;
+                gap: 8px !important;
+            }
+            .pdig-sticky-footer #btnDraftPlanillaDigital {
+                flex: 0 0 40% !important;
+                padding: 12px 8px !important;
+                font-size: 13px !important;
+            }
+            .pdig-sticky-footer #btnSubmitPlanillaDigital {
+                flex: 1 !important;
+                padding: 12px 10px !important;
+                font-size: 14px !important;
+            }
             .modal-content {
                 max-height: 86vh !important;
                 border-bottom-left-radius: 16px !important;
@@ -1708,27 +2425,20 @@
                 max-width: 100% !important;
                 box-sizing: border-box !important;
             }
-            .pdig-horas-grid {
-                grid-template-columns: 1fr !important;
-                gap: 8px !important;
-            }
-            .module-quick-buttons {
-                grid-template-columns: repeat(2, 1fr) !important;
-            }
             .pdig-grid-2col {
                 grid-template-columns: 1fr !important;
                 gap: 8px !important;
             }
             .pdig-footer-actions {
-                flex-direction: column !important;
-                gap: 10px !important;
-                padding-bottom: 70px !important; /* Espacio amplio inferior para scrollear y presionar Enviar con total comodidad */
-                margin-bottom: 20px !important;
+                flex-direction: row !important;
+                gap: 8px !important;
+                padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+                margin-bottom: 0 !important;
             }
 
             /* Tablas de subformularios dentro de modales (Mano de Obra y Materiales) */
             .modal-content .table-responsive {
-                overflow-x: auto !important;
+                overflow-x: hidden !important;
             }
             .modal-content .custom-table {
                 display: table !important;
@@ -1736,7 +2446,7 @@
                 border-collapse: collapse !important;
             }
             .modal-content .custom-table thead {
-                display: table-header-group !important;
+                display: none !important;
             }
             .modal-content .custom-table tbody {
                 display: table-row-group !important;
@@ -1750,14 +2460,29 @@
             }
             .modal-content .custom-table td {
                 display: table-cell !important;
-                padding: 6px 4px !important;
+                padding: 6px 3px !important;
                 text-align: left !important;
-                border-bottom: 1px solid rgba(30, 54, 86, 0.4) !important;
+                border-bottom: 1px solid rgba(30, 54, 86, 0.35) !important;
                 vertical-align: middle !important;
             }
             .modal-content .custom-table td::before {
                 display: none !important;
                 content: none !important;
+            }
+            #modalNuevaPlanillaDigital .pdig-add-row-btn {
+                width: 100% !important;
+                min-height: 42px !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+            #modalNuevaPlanillaDigital .action-icon-btn.btn-delete {
+                width: 40px !important;
+                height: 40px !important;
+                min-width: 40px !important;
+                max-width: 40px !important;
             }
         }
     </style>
@@ -1894,58 +2619,79 @@
 
     <!-- MODAL 1: FORMULARIO DE PLANILLA DE TRABAJO DIGITAL (COMPLETO DINÁMICO) -->
     <div id="modalNuevaPlanillaDigital" class="modal-overlay">
-        <div class="modal-content" style="max-width: 850px; max-height: 90vh; overflow-y: auto;">
-            <div class="modal-header">
-                <h3 class="modal-title">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    Planilla de Trabajo Digital
-                </h3>
-                <button type="button" class="modal-close" onclick="closePlanillaDigitalModal()">&times;</button>
+        <div class="modal-content pdig-modal-shell">
+            <div class="pdig-sticky-top">
+                <div class="modal-header">
+                    <h3 class="modal-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        Planilla de Trabajo Digital
+                    </h3>
+                    <button type="button" class="modal-close" onclick="closePlanillaDigitalModal()" aria-label="Cerrar">&times;</button>
+                </div>
+                <div class="pdig-step-nav" id="pdigStepNav" role="navigation" aria-label="Secciones de la planilla">
+                    <button type="button" class="pdig-step-pill active" data-step="1" onclick="scrollPdigToSection(1)"><span class="pdig-step-dot"></span>1. Datos</button>
+                    <button type="button" class="pdig-step-pill" data-step="2" onclick="scrollPdigToSection(2)"><span class="pdig-step-dot"></span>2. Trabajo</button>
+                    <button type="button" class="pdig-step-pill" data-step="3" onclick="scrollPdigToSection(3)"><span class="pdig-step-dot"></span>3. Mater.</button>
+                    <button type="button" class="pdig-step-pill" data-step="4" onclick="scrollPdigToSection(4)"><span class="pdig-step-dot"></span>4. Estado</button>
+                </div>
             </div>
-            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Complete los datos del servicio realizado a continuación.</p>
 
-            <form id="planillaDigitalForm">
+            <form id="planillaDigitalForm" class="pdig-modal-form">
                 <input type="hidden" id="pdig-planilla-id">
+                <div class="pdig-modal-body" id="pdigModalBody">
                 
                 <!-- SECCIÓN 1: DATOS GLOBALES -->
-                <div style="border-bottom: 2px solid var(--color-blue); padding-bottom: 5px; color: var(--color-blue); font-size: 14px; font-weight: 700; margin-bottom: 14px;">1. Información General</div>
+                <div class="pdig-section-heading" id="pdig-sec-1"><span>1. Información General</span></div>
                 
-                <div style="margin-bottom: 14px;">
-                    <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">¿Quién completó esta planilla?</label>
-                    <input type="text" id="pdig-cargado-por" required readonly style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; opacity: 0.8; cursor: not-allowed; margin-top: 4px;">
-                </div>
-                
-                <div style="margin-bottom: 14px;">
-                    <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Fecha del Servicio</label>
-                    <input type="date" id="pdig-fecha" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
+                <div class="pdig-meta-grid">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Completada por</label>
+                        <input type="text" id="pdig-cargado-por" required readonly style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; opacity: 0.8; cursor: not-allowed; margin-top: 4px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Fecha del Servicio</label>
+                        <input type="date" id="pdig-fecha" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
+                    </div>
                 </div>
 
                 <div style="margin-bottom: 14px;">
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Atajos de Horarios Rápidos</label>
-                    <div class="module-quick-buttons" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 5px;">
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('08:00', '09:30')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">08:00 a 09:30</button>
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('09:30', '11:00')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">09:30 a 11:00</button>
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('11:00', '12:30')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">11:00 a 12:30</button>
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('13:30', '15:00')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">13:30 a 15:00</button>
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('15:00', '16:30')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">15:00 a 16:30</button>
-                        <button type="button" class="save-btn" onclick="setHorarioPreset('16:30', '18:00')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 6px;">16:30 a 18:00</button>
-                    </div>
-                </div>
-
-                <div class="pdig-horas-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
-                    <div>
-                        <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Hora de Entrada</label>
-                        <input type="time" id="pdig-hora-entrada" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
-                    </div>
-                    <div>
-                        <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Hora de Salida</label>
-                        <input type="time" id="pdig-hora-salida" required style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
+                    <div class="module-quick-buttons" id="pdigHorarioPresets" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 5px;">
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="08:00" data-fin="09:30" onclick="setHorarioPreset('08:00', '09:30')">08:00 a 09:30</button>
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="09:30" data-fin="11:00" onclick="setHorarioPreset('09:30', '11:00')">09:30 a 11:00</button>
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="11:00" data-fin="12:30" onclick="setHorarioPreset('11:00', '12:30')">11:00 a 12:30</button>
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="13:30" data-fin="15:00" onclick="setHorarioPreset('13:30', '15:00')">13:30 a 15:00</button>
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="15:00" data-fin="16:30" onclick="setHorarioPreset('15:00', '16:30')">15:00 a 16:30</button>
+                        <button type="button" class="save-btn pdig-horario-btn" data-ini="16:30" data-fin="18:00" onclick="setHorarioPreset('16:30', '18:00')">16:30 a 18:00</button>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 14px;">
-                    <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Técnicos / Responsables</label>
-                    <div id="pdig-tecnicos-checkboxes" style="display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; background-color: var(--bg-input); margin-top: 4px;">
+                    <div class="pdig-horas-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                        <div>
+                            <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Hora de Entrada</label>
+                            <input type="time" id="pdig-hora-entrada" required style="width: 100%; padding: 10px; min-height: 44px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Hora de Salida</label>
+                            <input type="time" id="pdig-hora-salida" required style="width: 100%; padding: 10px; min-height: 44px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; margin-top: 4px;">
+                        </div>
+                    </div>
+                    <div class="pdig-time-helper-bar">
+                        <span class="pdig-duracion-badge" id="pdig-duracion-badge">⏱️ 1h 30m</span>
+                        <div class="pdig-time-quick-actions">
+                            <button type="button" class="pdig-mini-pill-btn" onclick="setPdigHoraSalidaAhora()">⏱️ Salida: Ahora</button>
+                            <button type="button" class="pdig-mini-pill-btn" onclick="ajustarPdigSalidaMinutos(30)">+30 min</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Técnicos / Responsables</label>
+                        <span id="pdig-techs-count-hint" style="font-size: 11px; font-weight: 700; color: var(--color-blue);"></span>
+                    </div>
+                    <div id="pdig-tecnicos-checkboxes" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input); margin-top: 4px;">
                         <!-- Dinámico -->
                     </div>
                 </div>
@@ -1953,7 +2699,7 @@
                 <div style="margin-bottom: 14px;">
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Cliente</label>
                     <div class="autocomplete-container" style="margin-top: 4px;">
-                        <input type="text" id="pdig-cliente-input" placeholder="Escriba el nombre del cliente..." style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px;" required autocomplete="off">
+                        <input type="text" id="pdig-cliente-input" enterkeyhint="search" placeholder="Escriba el nombre, código o teléfono del cliente..." style="width: 100%; padding: 11px 12px; min-height: 44px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px;" required autocomplete="off">
                         <input type="hidden" id="pdig-cliente-id" value="">
                         <div id="pdig-cliente-suggestions" class="autocomplete-suggestions" style="display: none;"></div>
                     </div>
@@ -1961,25 +2707,25 @@
 
                 <div style="margin-bottom: 20px;">
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Domicilio del Servicio</label>
-                    <div id="pdig-address-choices" style="max-height: 150px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input); display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+                    <div id="pdig-address-choices" style="max-height: 170px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input); display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
                         <span style="color: var(--text-muted); font-size: 13px;">Seleccione un cliente primero...</span>
                     </div>
                     <input type="hidden" id="pdig-domicilio" value="">
                 </div>
 
                 <!-- SECCIÓN 2: ÁREA ESPECIALIZADA -->
-                <div style="border-bottom: 2px solid var(--color-blue); padding-bottom: 5px; color: var(--color-blue); font-size: 14px; font-weight: 700; margin-bottom: 14px;">2. Área Especializada y Trabajos</div>
+                <div class="pdig-section-heading" id="pdig-sec-2"><span>2. Área Especializada y Trabajos</span></div>
                 
                 <div id="pdig-areas-container" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px;">
                     <!-- Contenedor dinámico -->
                 </div>
                 
-                <button type="button" class="btn-crear-pdt" id="btnPdigAddArea" onclick="window.agregarAreaDigital()" style="padding: 8px 16px; font-size: 13px; margin-bottom: 20px;">
+                <button type="button" class="btn-crear-pdt pdig-add-row-btn" id="btnPdigAddArea" onclick="window.agregarAreaDigital()" style="padding: 10px 16px; font-size: 13px; margin-bottom: 20px;">
                     + Agregar Otra Área Especializada
                 </button>
 
                 <!-- SECCIÓN 3: MATERIALES Y OBSERVACIONES -->
-                <div style="border-bottom: 2px solid var(--color-blue); padding-bottom: 5px; color: var(--color-blue); font-size: 14px; font-weight: 700; margin-bottom: 14px;">3. Materiales y Observaciones</div>
+                <div class="pdig-section-heading" id="pdig-sec-3"><span>3. Materiales y Observaciones</span><span style="font-size:12px; font-weight:500; color:var(--text-secondary);">Opcional</span></div>
 
                 <div style="margin-bottom: 16px;">
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Materiales y Repuestos Utilizados</label>
@@ -1993,13 +2739,13 @@
                             </thead>
                             <tbody>
                                 <tr class="pdig-mat-row">
-                                    <td><input type="text" class="pdig-mat-nombre" placeholder="Ej: Cable 2.5mm, Gas R410" style="width:100%; padding:7px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size: 13px;"></td>
+                                    <td><input type="text" class="pdig-mat-nombre" placeholder="Ej: Cable 2.5mm, Gas R410" style="width:100%; padding:9px 10px; min-height:42px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size: 13px;"></td>
                                     <td style="text-align: center;"><button type="button" class="action-icon-btn btn-delete" onclick="eliminarFilaTablaPdig(this)">✕</button></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <button type="button" class="save-btn" onclick="agregarFilaMateriales()" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 12px; font-size: 12px; margin-top: 8px; border-radius: 6px; cursor: pointer;">+ Agregar Fila</button>
+                    <button type="button" class="save-btn pdig-add-row-btn" onclick="agregarFilaMateriales()" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 12px; font-size: 12px; margin-top: 8px; border-radius: 6px; cursor: pointer;">+ Agregar Material</button>
                 </div>
 
                 <div style="margin-bottom: 16px;">
@@ -2014,13 +2760,13 @@
                             </thead>
                             <tbody>
                                 <tr class="pdig-gasto-rep-row">
-                                    <td><input type="text" class="pdig-gasto-rep-nombre" placeholder="Ej: Capacitor comprado en otro local, proveedor, monto..." style="width:100%; padding:7px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size: 13px;"></td>
+                                    <td><input type="text" class="pdig-gasto-rep-nombre" placeholder="Ej: Capacitor comprado en otro local, proveedor, monto..." style="width:100%; padding:9px 10px; min-height:42px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size: 13px;"></td>
                                     <td style="text-align: center;"><button type="button" class="action-icon-btn btn-delete" onclick="eliminarFilaTablaPdig(this)">✕</button></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <button type="button" class="save-btn" onclick="agregarFilaGastoRepuestos()" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 12px; font-size: 12px; margin-top: 8px; border-radius: 6px; cursor: pointer;">+ Agregar Fila</button>
+                    <button type="button" class="save-btn pdig-add-row-btn" onclick="agregarFilaGastoRepuestos()" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 12px; font-size: 12px; margin-top: 8px; border-radius: 6px; cursor: pointer;">+ Agregar Gasto (Otro local)</button>
                 </div>
 
                 <div style="margin-bottom: 20px;">
@@ -2029,9 +2775,9 @@
                 </div>
 
                 <!-- SECCIÓN 4: ESTADO DEL TÉCNICO -->
-                <div style="border-bottom: 2px solid var(--color-blue); padding-bottom: 5px; color: var(--color-blue); font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <div class="pdig-section-heading" id="pdig-sec-4">
                     <span>4. Estado Técnico del Trabajo</span>
-                    <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Obligatorio al enviar</span>
+                    <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Obligatorio al enviar</span>
                 </div>
 
                 <div id="pdig-estado-tecnico-box" class="pdig-tech-state-box">
@@ -2072,13 +2818,14 @@
                         </button>
                     </div>
                 </div>
+                </div>
 
-                <div class="pdig-footer-actions" style="display: flex; gap: 12px; margin-top: 24px;">
+                <div class="pdig-footer-actions pdig-sticky-footer">
                     <button type="button" class="btn-crear-pdt" id="btnDraftPlanillaDigital" onclick="submitPlanillaDigitalWithMode('Borrador')" style="flex: 1; background: #24364e; color: #fff; border: 1px solid var(--border-color); padding: 12px; font-size: 14px;">
-                        📝 Guardar Borrador
+                        📝 Borrador
                     </button>
-                    <button type="submit" name="submitType" value="Enviada" class="btn-crear-pdt" id="btnSubmitPlanillaDigital" style="flex: 1; padding: 12px; font-size: 14px;">
-                        📤 Enviar al Administrador
+                    <button type="submit" name="submitType" value="Enviada" class="btn-crear-pdt" id="btnSubmitPlanillaDigital" style="flex: 1.4; padding: 12px; font-size: 14px;">
+                        📤 Enviar Planilla
                     </button>
                 </div>
             </form>
@@ -2183,6 +2930,105 @@
         </div>
     </div>
 
+    <!-- MODAL 4: CREAR EQUIPO NUEVO EN CATÁLOGO (DESDE PLANILLA) -->
+    <div id="modalQuickNuevoEquipo" class="modal-overlay" onclick="if (event.target === this) closeQuickNuevoEquipoModal()">
+        <div class="modal-content" style="max-width: 560px; width: 95%; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="display:flex; align-items:center; gap:8px;">
+                    <span>❄️ Nuevo Equipo en Catálogo</span>
+                </h3>
+                <button type="button" class="modal-close" onclick="closeQuickNuevoEquipoModal()">&times;</button>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 14px 0;">
+                Si el equipo no figura en el catálogo, crealo acá: se guarda en la Base de Datos de Equipos y se carga automáticamente en tu planilla.
+            </p>
+            <form id="formQuickNuevoEquipo" onsubmit="handleSaveQuickNuevoEquipo(event)" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="qeq-grid-2">
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Tipo de Equipo *</label>
+                        <select id="qeq-tipo" required style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                            <option value="split">Split Muro</option>
+                            <option value="piso_techo">Piso Techo</option>
+                            <option value="cassette">Cassette</option>
+                            <option value="central">Central / Ducto</option>
+                            <option value="ventana">Ventana</option>
+                            <option value="rooftop">Rooftop</option>
+                            <option value="portatil">Portátil</option>
+                            <option value="multi_split">Multi Split</option>
+                            <option value="vrf">VRF / VRV</option>
+                            <option value="otro_aire">Otro Aire</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Tecnología *</label>
+                        <select id="qeq-tecnologia" required style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                            <option value="on_off">On/Off</option>
+                            <option value="inverter">Inverter</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="qeq-grid-2">
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Marca *</label>
+                        <input type="text" id="qeq-marca" list="qeq-marcas-list" required placeholder="Ej: TCL, BGH, Conqueror, Surrey" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                        <datalist id="qeq-marcas-list"></datalist>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Modelo <span style="font-weight:400; color:var(--text-muted);">(opcional si no se ve)</span></label>
+                        <input type="text" id="qeq-modelo" placeholder="Ej: TAC-24CHS/BGA, BSE23CJ" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                    </div>
+                </div>
+
+                <div class="qeq-grid-2">
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Frigorías / Watts *</label>
+                        <input type="text" id="qeq-frigorias" required placeholder="Ej: 3000, 5.800, 5150w, 12000 BTU" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                        <div id="qeq-cap-hint" style="font-size:11px; color:var(--color-blue); margin-top:3px; min-height:14px;"></div>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Refrigerante / Gas</label>
+                        <select id="qeq-refrigerante" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                            <option value="R410A">R410A</option>
+                            <option value="R32">R32</option>
+                            <option value="R22">R22</option>
+                            <option value="R407C">R407C</option>
+                            <option value="R290">R290</option>
+                            <option value="">Sin especificar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="qeq-grid-2">
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Función</label>
+                        <select id="qeq-funcion" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                            <option value="frio_calor">Frío / Calor</option>
+                            <option value="frio_solo">Solo Frío</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Estado en el mercado</label>
+                        <select id="qeq-estado" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                            <option value="vigente">Vigente (nuevo)</option>
+                            <option value="discontinuado">Discontinuado (antiguo)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size:12px; font-weight:600; color:var(--text-secondary);">Línea / Serie (opcional)</label>
+                    <input type="text" id="qeq-linea" placeholder="Ej: Silent Air, Clásico R22, Miracle" style="width:100%; padding:8px 10px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; font-size:13px; margin-top:4px;">
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+                    <button type="button" onclick="closeQuickNuevoEquipoModal()" class="save-btn" style="width:auto; margin:0; padding:9px 16px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary);">Cancelar</button>
+                    <button type="submit" id="btnSaveQuickNuevoEquipo" class="save-btn" style="width:auto; margin:0; padding:9px 18px; background:var(--color-blue); color:#000; font-weight:700;">💾 Guardar y Usar en Planilla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATIONS -->
     <div id="toastContainer"></div>
 
@@ -2229,6 +3075,18 @@
                     }
                 } catch(err) {}
             }
+            if (e.key === 'electrofrio_equipos') {
+                try {
+                    catalogoEquipos = buildMergedCatalogoEquipos(JSON.parse(e.newValue || '[]'));
+                    refreshQeqMarcasDatalist();
+                } catch(err) {}
+            }
+            if (e.key === 'electrofrio_clients') {
+                try {
+                    clientes = JSON.parse(e.newValue || '[]');
+                    if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
+                } catch(err) {}
+            }
         });
 
         // 3. ESTADO GLOBAL
@@ -2236,6 +3094,8 @@
         let clientes = [];
         let colaboradores = [];
         let ordenesTrabajo = [];
+        let catalogoEquipos = [];
+        let quickNewEquipoTargetCardId = '';
         let currentEditingPlanillaId = "";
         let pendingPlanillaSubmitMode = null;
         let role = localStorage.getItem('electrofrio_role') || 'Colaborador';
@@ -2664,8 +3524,92 @@
         let _planillasSnapshotAttached = false;
         let _planillasAuthListenerAttached = false;
         let _planillasUnsubscribe = null;
+        let _equiposSnapshotAttached = false;
+        let _equiposUnsubscribe = null;
+        let _clientesSnapshotAttached = false;
+        let _clientesUnsubscribe = null;
         let _planillasFirstSnapshotReceived = false;
         let _autocompleteInitialized = false;
+
+        function normalizeSearchTxt(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
+        function buildMergedCatalogoEquipos(storedList) {
+            const base = (window.EquiposCatalogoAR && typeof window.EquiposCatalogoAR.build === 'function')
+                ? window.EquiposCatalogoAR.build()
+                : [];
+            const stored = Array.isArray(storedList) ? storedList : [];
+            const seenKeys = new Set();
+            const normKey = (e) => normalizeSearchTxt((e.marca || '') + '|' + (e.modelo || '')).replace(/[^a-z0-9]/g, '');
+            const merged = [];
+            stored.forEach(e => {
+                if (!e) return;
+                seenKeys.add(normKey(e));
+                merged.push(e);
+            });
+            base.forEach(e => {
+                const k = normKey(e);
+                if (!seenKeys.has(k)) {
+                    seenKeys.add(k);
+                    merged.push(e);
+                }
+            });
+            return merged;
+        }
+
+        function refreshQeqMarcasDatalist() {
+            const dl = document.getElementById('qeq-marcas-list');
+            if (!dl) return;
+            const marcas = [...new Set([
+                ...((window.EquiposCatalogoAR && window.EquiposCatalogoAR.MARCAS_AIRES_AR) || []),
+                ...catalogoEquipos.map(e => e.marca).filter(Boolean)
+            ])].sort((a, b) => a.localeCompare(b, 'es'));
+            dl.innerHTML = marcas.map(m => `<option value="${escapeHtmlAttr(m)}">`).join('');
+        }
+
+        function attachEquiposAndClientesSnapshots() {
+            if (!_equiposSnapshotAttached) {
+                _equiposSnapshotAttached = true;
+                _equiposUnsubscribe = db.collection('equipos').onSnapshot((snap) => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ ...doc.data(), id: doc.id }));
+                    if (list.length > 0) {
+                        try { localStorage.setItem('electrofrio_equipos', JSON.stringify(list)); } catch (e) {}
+                    }
+                    catalogoEquipos = buildMergedCatalogoEquipos(list.length > 0 ? list : (() => {
+                        try { return JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'); } catch(e) { return []; }
+                    })());
+                    refreshQeqMarcasDatalist();
+                }, err => {
+                    console.warn("Aviso Firestore equipos en planillas:", err);
+                    _equiposSnapshotAttached = false;
+                });
+            }
+
+            if (!_clientesSnapshotAttached) {
+                _clientesSnapshotAttached = true;
+                _clientesUnsubscribe = db.collection('clientes').onSnapshot((snap) => {
+                    const list = [];
+                    let deletedIds = [];
+                    try { deletedIds = JSON.parse(localStorage.getItem('electrofrio_deleted_clients') || '[]'); } catch(e) {}
+                    snap.forEach(doc => {
+                        const d = { ...doc.data(), id: doc.id };
+                        if (!deletedIds.includes(d.id) && !deletedIds.includes(d.clientCode)) {
+                            list.push(d);
+                        }
+                    });
+                    if (list.length > 0) {
+                        clientes = list;
+                        try { localStorage.setItem('electrofrio_clients', JSON.stringify(clientes)); } catch (e) {}
+                        if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
+                    }
+                }, err => {
+                    console.warn("Aviso Firestore clientes en planillas:", err);
+                    _clientesSnapshotAttached = false;
+                });
+            }
+        }
 
         function attachPlanillasFirestoreSnapshot() {
             if (_planillasSnapshotAttached) return;
@@ -2732,6 +3676,8 @@
                 clientes = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
                 colaboradores = JSON.parse(localStorage.getItem('electrofrio_collaborators') || '[]');
                 ordenesTrabajo = JSON.parse(localStorage.getItem('electrofrio_workorders') || '[]');
+                catalogoEquipos = buildMergedCatalogoEquipos(JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'));
+                refreshQeqMarcasDatalist();
                 if (!_planillasFirstSnapshotReceived || planillas.length === 0) {
                     const cached = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]');
                     if (Array.isArray(cached) && cached.length > 0) {
@@ -2774,17 +3720,32 @@
                     auth.onAuthStateChanged((user) => {
                         if (user) {
                             attachPlanillasFirestoreSnapshot();
-                        } else if (_planillasUnsubscribe) {
-                            try { _planillasUnsubscribe(); } catch (e) {}
-                            _planillasUnsubscribe = null;
-                            _planillasSnapshotAttached = false;
+                            attachEquiposAndClientesSnapshots();
+                        } else {
+                            if (_planillasUnsubscribe) {
+                                try { _planillasUnsubscribe(); } catch (e) {}
+                                _planillasUnsubscribe = null;
+                                _planillasSnapshotAttached = false;
+                            }
+                            if (_equiposUnsubscribe) {
+                                try { _equiposUnsubscribe(); } catch (e) {}
+                                _equiposUnsubscribe = null;
+                                _equiposSnapshotAttached = false;
+                            }
+                            if (_clientesUnsubscribe) {
+                                try { _clientesUnsubscribe(); } catch (e) {}
+                                _clientesUnsubscribe = null;
+                                _clientesSnapshotAttached = false;
+                            }
                         }
                     });
                 } else {
                     attachPlanillasFirestoreSnapshot();
+                    attachEquiposAndClientesSnapshots();
                 }
             } else if (!_planillasSnapshotAttached && (typeof auth === 'undefined' || !auth || auth.currentUser)) {
                 attachPlanillasFirestoreSnapshot();
+                attachEquiposAndClientesSnapshots();
             }
         }
 
@@ -3067,6 +4028,7 @@
             document.querySelectorAll('#pdig-estado-tecnico-box .pdig-tech-state-opt').forEach(btn => {
                 btn.classList.toggle('selected', normalizedVal !== '' && btn.dataset.value === normalizedVal);
             });
+            if (typeof updatePdigStepIndicators === 'function') updatePdigStepIndicators();
         };
 
         // Helper para celda de Domicilio
@@ -6037,10 +6999,538 @@
                 if (container.children.length > 1) {
                     container.removeChild(card);
                     window.actualizarNumeracionEquiposArea(container);
+                    if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
                 } else {
                     alert("Debe registrar al menos un equipo en el área de refrigeración.");
                 }
             }
+        };
+
+        function getSelectedPdigClientObj() {
+            const cid = (document.getElementById("pdig-cliente-id")?.value || "").trim();
+            const cname = (document.getElementById("pdig-cliente-input")?.value || "").trim();
+            if (cid) {
+                const byId = clientes.find(c => c && (c.id === cid || c.clientCode === cid));
+                if (byId) return byId;
+            }
+            if (cname) {
+                const normName = normalizeSearchTxt(cname);
+                const byName = clientes.find(c => c && normalizeSearchTxt(c.name) === normName);
+                if (byName) return byName;
+            }
+            return null;
+        }
+
+        function updateEquipoCardLinkedMeta(card) {
+            if (!card) return;
+            const meta = card.querySelector(".pdig-eq-linked-meta");
+            if (!meta) return;
+            const pills = [];
+            const catMarca = card.dataset.marca || "";
+            const catMod = card.dataset.modeloCatalogo || "";
+            const catCode = card.dataset.catalogoCodigo || "";
+            if (card.dataset.catalogoId || (catMarca && catMod)) {
+                const txt = [catMarca, catMod].filter(Boolean).join(" ") || catCode;
+                pills.push(`<span class="pdig-eq-linked-pill">📦 Catálogo: ${escapeHtmlAttr(txt)}${catCode ? ' (' + escapeHtmlAttr(catCode) + ')' : ''}</span>`);
+            }
+            if (card.dataset.clientEquipoId) {
+                pills.push(`<span class="pdig-eq-linked-pill client-saved">📌 Agendado del cliente</span>`);
+            }
+            meta.innerHTML = pills.join("");
+        }
+
+        function applyCatalogItemToCard(card, item) {
+            if (!card || !item) return;
+            const selTipo = card.querySelector(".pdig-ref-tipo");
+            if (selTipo) {
+                if ([...selTipo.options].some(o => o.value === item.tipo)) selTipo.value = item.tipo;
+                else selTipo.value = "otro";
+                window.handlePdigTipoEquipoChange(selTipo);
+            }
+            const selTech = card.querySelector(".pdig-ref-tecnologia");
+            if (selTech && (item.tecnologia === "inverter" || item.tecnologia === "on_off")) {
+                selTech.value = item.tecnologia;
+            }
+            const inpMod = card.querySelector(".pdig-ref-modelo");
+            if (inpMod) inpMod.value = `${item.marca || ""} ${item.modelo || ""}`.trim();
+
+            const inpCap = card.querySelector(".pdig-ref-capacidad");
+            if (inpCap) inpCap.value = item.capacidad || (item.frigorias ? `${item.frigorias} fg` : "");
+
+            const inpGas = card.querySelector(".pdig-ref-gas");
+            if (inpGas && item.refrigerante) {
+                const curGas = inpGas.value.trim();
+                if (!curGas || /^R[\s-]?(410A?|32|22|407C|290|600a|134a|404A|12)$/i.test(curGas)) {
+                    inpGas.value = item.refrigerante;
+                } else if (!new RegExp(`\\b${item.refrigerante.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(curGas)) {
+                    inpGas.value = `${item.refrigerante} - ${curGas}`;
+                }
+            }
+
+            card.dataset.catalogoId = item.id || "";
+            card.dataset.catalogoCodigo = item.codigo || "";
+            card.dataset.marca = item.marca || "";
+            card.dataset.modeloCatalogo = item.modelo || "";
+            card.dataset.refrigerante = item.refrigerante || "";
+            updateEquipoCardLinkedMeta(card);
+        }
+
+        function isEquipoCardBlank(card) {
+            if (!card) return false;
+            const mod = (card.querySelector(".pdig-ref-modelo")?.value || "").trim();
+            const cap = (card.querySelector(".pdig-ref-capacidad")?.value || "").trim();
+            const gas = (card.querySelector(".pdig-ref-gas")?.value || "").trim();
+            const ubi = (card.querySelector(".pdig-ref-ubicacion")?.value || "").trim();
+            const idf = (card.querySelector(".pdig-ref-identificador")?.value || "").trim();
+            return !mod && !cap && !gas && !ubi && !idf && !card.dataset.clientEquipoId;
+        }
+
+        function buildDatosFromClientEquipo(ceq) {
+            const modDisplay = [ceq.marca, ceq.modelo].filter(Boolean).join(" ").trim();
+            return {
+                identificador: ceq.identificador || "",
+                tipo: ceq.tipo || "split",
+                tecnologia: ceq.tecnologia || "on_off",
+                modelo: modDisplay,
+                capacidad: ceq.capacidad || "",
+                gas: ceq.refrigerante || "",
+                ubicacion: ceq.ubicacion || "",
+                catalogoId: ceq.catalogoId || "",
+                catalogoCodigo: ceq.catalogoCodigo || "",
+                marca: ceq.marca || "",
+                modeloCatalogo: ceq.modelo || "",
+                refrigerante: ceq.refrigerante || "",
+                clientEquipoId: ceq.id || "",
+                ultimaPresionHint: ceq.ultimaPresion || "",
+                ultimoServicioHint: ceq.ultimoServicio || ""
+            };
+        }
+
+        function fillEquipoCardWithData(divEquipo, datosEquipo) {
+            if (!divEquipo || !datosEquipo) return;
+            if (datosEquipo.identificador) {
+                const inpId = divEquipo.querySelector(".pdig-ref-identificador");
+                if (inpId) inpId.value = datosEquipo.identificador;
+            }
+            if (datosEquipo.tipo) {
+                const selTipo = divEquipo.querySelector(".pdig-ref-tipo");
+                if (selTipo) {
+                    selTipo.value = [...selTipo.options].some(o => o.value === datosEquipo.tipo) ? datosEquipo.tipo : "otro";
+                    window.handlePdigTipoEquipoChange(selTipo);
+                }
+            }
+            if (datosEquipo.tecnologia) {
+                const selTech = divEquipo.querySelector(".pdig-ref-tecnologia");
+                if (selTech && [...selTech.options].some(o => o.value === datosEquipo.tecnologia)) {
+                    selTech.value = datosEquipo.tecnologia;
+                }
+            }
+            if (datosEquipo.modelo !== undefined) divEquipo.querySelector(".pdig-ref-modelo").value = datosEquipo.modelo || "";
+            if (datosEquipo.capacidad !== undefined) divEquipo.querySelector(".pdig-ref-capacidad").value = datosEquipo.capacidad || "";
+            if (datosEquipo.gas !== undefined) divEquipo.querySelector(".pdig-ref-gas").value = datosEquipo.gas || "";
+            if (datosEquipo.ubicacion !== undefined) divEquipo.querySelector(".pdig-ref-ubicacion").value = datosEquipo.ubicacion || "";
+
+            divEquipo.dataset.catalogoId = datosEquipo.catalogoId || "";
+            divEquipo.dataset.catalogoCodigo = datosEquipo.catalogoCodigo || "";
+            divEquipo.dataset.marca = datosEquipo.marca || "";
+            divEquipo.dataset.modeloCatalogo = datosEquipo.modeloCatalogo || "";
+            divEquipo.dataset.refrigerante = datosEquipo.refrigerante || "";
+            divEquipo.dataset.clientEquipoId = datosEquipo.clientEquipoId || "";
+
+            const lastReadEl = divEquipo.querySelector(".pdig-eq-last-reading");
+            if (lastReadEl) {
+                if (datosEquipo.ultimaPresionHint) {
+                    lastReadEl.textContent = `Últ. medición agendada: ${datosEquipo.ultimaPresionHint}${datosEquipo.ultimoServicioHint ? ' (' + datosEquipo.ultimoServicioHint + ')' : ''}`;
+                    lastReadEl.style.display = "block";
+                } else {
+                    lastReadEl.textContent = "";
+                    lastReadEl.style.display = "none";
+                }
+            }
+            updateEquipoCardLinkedMeta(divEquipo);
+        }
+
+        window.cargarEquipoAgendadoEnArea = function(areaId, ceqId) {
+            const client = getSelectedPdigClientObj();
+            if (!client || !Array.isArray(client.equipos)) return;
+            const ceq = client.equipos.find(e => e.id === ceqId);
+            if (!ceq) return;
+            const contenedor = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
+            if (!contenedor) return;
+
+            const existingCard = [...contenedor.querySelectorAll(".pdig-equipo-card")].find(c => c.dataset.clientEquipoId === ceqId);
+            if (existingCard) {
+                existingCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                showToast("Ese equipo ya está cargado en la planilla", "info");
+                return;
+            }
+
+            const datos = buildDatosFromClientEquipo(ceq);
+            const firstBlank = [...contenedor.querySelectorAll(".pdig-equipo-card")].find(isEquipoCardBlank);
+            if (firstBlank) {
+                fillEquipoCardWithData(firstBlank, datos);
+            } else {
+                window.agregarEquipoRefrigeracionArea(areaId, datos);
+            }
+            refreshAllPdigClientEquiposPanels();
+        };
+
+        window.togglePdigCeqList = function(areaId) {
+            const box = document.getElementById(`pdig-client-equipos-box-${areaId}`);
+            if (!box) return;
+            box.dataset.collapsed = box.dataset.collapsed === "true" ? "false" : "true";
+            refreshPdigClientEquiposPanel(areaId);
+        };
+
+        window.cargarTodosEquiposAgendadosEnArea = function(areaId) {
+            const client = getSelectedPdigClientObj();
+            if (!client || !Array.isArray(client.equipos) || client.equipos.length === 0) return;
+            const domNorm = normalizeSearchTxt(document.getElementById("pdig-domicilio")?.value || "");
+            const domEqs = domNorm
+                ? client.equipos.filter(e => !e.domicilio || normalizeSearchTxt(e.domicilio) === domNorm)
+                : client.equipos;
+            const listToLoad = domEqs.length > 0 ? domEqs : client.equipos;
+            let loaded = 0;
+            const contenedor = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
+            listToLoad.forEach(ceq => {
+                if (!contenedor) return;
+                const already = [...contenedor.querySelectorAll(".pdig-equipo-card")].some(c => c.dataset.clientEquipoId === ceq.id);
+                if (already) return;
+                const datos = buildDatosFromClientEquipo(ceq);
+                const firstBlank = [...contenedor.querySelectorAll(".pdig-equipo-card")].find(isEquipoCardBlank);
+                let targetCard = null;
+                if (firstBlank) {
+                    fillEquipoCardWithData(firstBlank, datos);
+                    targetCard = firstBlank;
+                } else {
+                    targetCard = window.agregarEquipoRefrigeracionArea(areaId, datos);
+                }
+                if (targetCard && loaded > 0 && listToLoad.length >= 3) {
+                    setEquipoCardCollapsed(targetCard, true);
+                }
+                loaded++;
+            });
+            const ceqBox = document.getElementById(`pdig-client-equipos-box-${areaId}`);
+            if (ceqBox && loaded > 0) ceqBox.dataset.collapsed = "true";
+            refreshAllPdigClientEquiposPanels();
+            updateAreaEquiposToggleBtn(areaId);
+            if (loaded > 0) showToast(`⚡ Se cargaron ${loaded} equipos agendados${listToLoad.length >= 3 ? ' (tocá cada tarjeta para editar su medición)' : ''}`, "success");
+            else showToast("Todos los equipos agendados de este domicilio ya estaban cargados", "info");
+        };
+
+        function refreshPdigClientEquiposPanel(areaId) {
+            const box = document.getElementById(`pdig-client-equipos-box-${areaId}`);
+            if (!box) return;
+            const client = getSelectedPdigClientObj();
+            if (!client) {
+                box.className = "pdig-client-equipos-box empty-hint";
+                box.innerHTML = `💡 Seleccioná un cliente arriba para ver sus equipos agendados o agendar automáticamente los equipos de esta planilla.`;
+                return;
+            }
+            const eqs = Array.isArray(client.equipos) ? client.equipos : [];
+            if (eqs.length === 0) {
+                box.className = "pdig-client-equipos-box empty-hint";
+                box.innerHTML = `💡 <strong>${escapeHtmlAttr(client.name)}</strong> aún no tiene equipos agendados. Los equipos que cargues abajo quedarán guardados automáticamente en su ficha al enviar la planilla.`;
+                return;
+            }
+
+            const domVal = (document.getElementById("pdig-domicilio")?.value || "").trim();
+            const domNorm = normalizeSearchTxt(domVal);
+            const sortedEqs = [...eqs].sort((a, b) => {
+                const aMatch = domNorm && normalizeSearchTxt(a.domicilio) === domNorm ? 0 : 1;
+                const bMatch = domNorm && normalizeSearchTxt(b.domicilio) === domNorm ? 0 : 1;
+                return aMatch - bMatch;
+            });
+            const domCount = domNorm ? eqs.filter(e => !e.domicilio || normalizeSearchTxt(e.domicilio) === domNorm).length : eqs.length;
+
+            const contenedor = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
+            const loadedIds = new Set(
+                contenedor ? [...contenedor.querySelectorAll(".pdig-equipo-card")].map(c => c.dataset.clientEquipoId).filter(Boolean) : []
+            );
+
+            const isCollapsed = box.dataset.collapsed === "true";
+            box.className = "pdig-client-equipos-box";
+            box.innerHTML = `
+                <div class="pdig-ceq-header" style="${isCollapsed ? 'margin-bottom:0;' : ''}">
+                    <div style="font-size:12.5px; font-weight:700; color:var(--text-primary);">
+                        ❄️ Equipos agendados de <span style="color:#34d399;">${escapeHtmlAttr(client.name)}</span> (${loadedIds.size}/${eqs.length} cargados)
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${loadedIds.size < eqs.length ? `<button type="button" class="pdig-ceq-load-all-btn" onclick="cargarTodosEquiposAgendadosEnArea(${areaId})">⚡ Cargar todos${domCount > 0 && domCount < eqs.length ? ` (${domCount})` : ` (${eqs.length})`}</button>` : ''}
+                        <button type="button" class="pdig-mini-pill-btn" onclick="togglePdigCeqList(${areaId})">${isCollapsed ? '▸ Mostrar lista' : '▾ Ocultar lista'}</button>
+                    </div>
+                </div>
+                ${isCollapsed ? '' : `
+                <div class="pdig-ceq-chips">
+                    ${sortedEqs.map((ceq, i) => {
+                        const inSheet = loadedIds.has(ceq.id);
+                        const idTxt = ceq.identificador ? `#${ceq.identificador.replace(/^#/, '')}` : `#${i + 1}`;
+                        const nameTxt = [ceq.marca, ceq.modelo].filter(Boolean).join(" ") || "Split";
+                        const otherDom = domNorm && ceq.domicilio && normalizeSearchTxt(ceq.domicilio) !== domNorm;
+                        return `<button type="button" class="pdig-ceq-chip ${inSheet ? 'in-sheet' : ''}" onclick="cargarEquipoAgendadoEnArea(${areaId}, '${escapeHtmlAttr(ceq.id)}')" title="${escapeHtmlAttr([ceq.ubicacion, nameTxt, ceq.capacidad, ceq.refrigerante, ceq.domicilio].filter(Boolean).join(' · '))}">
+                            <span>${inSheet ? '✓' : '❄️'}</span>
+                            <span><strong>${escapeHtmlAttr(idTxt)} ${escapeHtmlAttr(ceq.ubicacion || '')}</strong> · ${escapeHtmlAttr(nameTxt)}${ceq.capacidad ? ' (' + escapeHtmlAttr(ceq.capacidad) + ')' : ''}${ceq.refrigerante ? ' ' + escapeHtmlAttr(ceq.refrigerante) : ''}${otherDom ? ' [' + escapeHtmlAttr(ceq.domicilio) + ']' : ''}</span>
+                        </button>`;
+                    }).join("")}
+                </div>`}
+            `;
+        }
+
+        function refreshAllPdigClientEquiposPanels() {
+            document.querySelectorAll(".pdig-client-equipos-box").forEach(box => {
+                const m = String(box.id || "").match(/pdig-client-equipos-box-(\d+)/);
+                if (m) refreshPdigClientEquiposPanel(parseInt(m[1], 10));
+            });
+        }
+
+        // Mini-Modal: Crear Equipo Nuevo en el Catálogo desde Planillas
+        window.openQuickNuevoEquipoModal = function(triggerEl) {
+            const card = triggerEl ? triggerEl.closest(".pdig-equipo-card") : null;
+            quickNewEquipoTargetCardId = card ? card.id : "";
+            const modal = document.getElementById("modalQuickNuevoEquipo");
+            const form = document.getElementById("formQuickNuevoEquipo");
+            if (!modal || !form) return;
+            form.reset();
+            refreshQeqMarcasDatalist();
+
+            if (card) {
+                const tipoVal = card.querySelector(".pdig-ref-tipo")?.value || "split";
+                const qTipo = document.getElementById("qeq-tipo");
+                if (qTipo) qTipo.value = [...qTipo.options].some(o => o.value === tipoVal) ? tipoVal : "split";
+                document.getElementById("qeq-tecnologia").value = card.querySelector(".pdig-ref-tecnologia")?.value || "on_off";
+
+                const rawMod = card.querySelector(".pdig-ref-modelo")?.value.trim() || card.querySelector(".pdig-eq-cat-search")?.value.trim() || "";
+                const rawCap = card.querySelector(".pdig-ref-capacidad")?.value.trim() || "";
+                const rawGas = card.querySelector(".pdig-ref-gas")?.value.trim() || "";
+
+                const CAT = window.EquiposCatalogoAR;
+                const parsed = CAT?.parseEquipoFreeText ? CAT.parseEquipoFreeText(rawMod, rawCap, rawGas) : {};
+                if (parsed.marca) document.getElementById("qeq-marca").value = parsed.marca;
+                else if (rawMod) document.getElementById("qeq-marca").value = rawMod.split(/\s+/)[0] || "";
+                if (parsed.modelo) document.getElementById("qeq-modelo").value = parsed.modelo;
+                if (parsed.frigorias >= 500) document.getElementById("qeq-frigorias").value = String(parsed.frigorias);
+                else if (rawCap) document.getElementById("qeq-frigorias").value = rawCap;
+                if (parsed.refrigerante) {
+                    const gSel = document.getElementById("qeq-refrigerante");
+                    if ([...gSel.options].some(o => o.value === parsed.refrigerante)) gSel.value = parsed.refrigerante;
+                    if (parsed.refrigerante === "R22") document.getElementById("qeq-estado").value = "discontinuado";
+                }
+            }
+            updateQeqCapHint();
+            modal.classList.add("show");
+            setTimeout(() => document.getElementById("qeq-marca")?.focus(), 80);
+        };
+
+        window.closeQuickNuevoEquipoModal = function() {
+            quickNewEquipoTargetCardId = "";
+            document.getElementById("modalQuickNuevoEquipo")?.classList.remove("show");
+        };
+
+        function updateQeqCapHint() {
+            const hint = document.getElementById("qeq-cap-hint");
+            const val = document.getElementById("qeq-frigorias")?.value || "";
+            const CAT = window.EquiposCatalogoAR;
+            if (!hint || !CAT?.parseFrigoriasInput) return;
+            const parsed = CAT.parseFrigoriasInput(val);
+            if (parsed.frigorias >= 500) {
+                const pre = parsed.converted ? `${parsed.originalValue.toLocaleString('es-AR')} ${parsed.unit} → ${parsed.frigorias.toLocaleString('es-AR')} fg · ` : `${parsed.frigorias.toLocaleString('es-AR')} fg · `;
+                hint.textContent = `${pre}≈ ${CAT.frigoriasToBtu(parsed.frigorias).toLocaleString('es-AR')} BTU · ${CAT.frigoriasToKw(parsed.frigorias)} kW`;
+            } else {
+                hint.textContent = "";
+            }
+        }
+        document.getElementById("qeq-frigorias")?.addEventListener("input", updateQeqCapHint);
+
+        window.handleSaveQuickNuevoEquipo = async function(event) {
+            event.preventDefault();
+            const CAT = window.EquiposCatalogoAR;
+            const tipo = document.getElementById("qeq-tipo").value || "split";
+            const tecnologia = document.getElementById("qeq-tecnologia").value || "on_off";
+            const marca = document.getElementById("qeq-marca").value.trim();
+            let modelo = document.getElementById("qeq-modelo").value.trim();
+            const linea = document.getElementById("qeq-linea").value.trim();
+            const refrigerante = document.getElementById("qeq-refrigerante").value;
+            const funcion = document.getElementById("qeq-funcion").value || "frio_calor";
+            const estado = document.getElementById("qeq-estado").value || "vigente";
+            const rawFg = document.getElementById("qeq-frigorias").value;
+            const parsedFg = CAT?.parseFrigoriasInput ? CAT.parseFrigoriasInput(rawFg) : { frigorias: Number(rawFg) || 0 };
+            const frigorias = parsedFg.frigorias;
+
+            if (!marca) {
+                showToast("Ingresá la marca del equipo", "warning");
+                return;
+            }
+            if (!frigorias || frigorias < 500) {
+                showToast("Ingresá una capacidad válida (ej: 3000, 5.150 o 5150w)", "warning");
+                document.getElementById("qeq-frigorias")?.focus();
+                return;
+            }
+            if (!modelo || /^(0|-|s\/d|sin\s*modelo|n\/a)$/i.test(modelo)) {
+                modelo = `Genérico ${frigorias}fg${refrigerante ? ' (' + refrigerante + ')' : ''}`;
+            }
+
+            let stored = [];
+            try { stored = JSON.parse(localStorage.getItem("electrofrio_equipos") || "[]"); } catch(e) {}
+            const normK = (m, mod) => normalizeSearchTxt(m + "|" + mod).replace(/[^a-z0-9]/g, "");
+            const existing = stored.find(e => normK(e.marca, e.modelo) === normK(marca, modelo));
+
+            let savedItem = existing;
+            if (!savedItem) {
+                const maxCode = stored.reduce((max, e) => {
+                    const m = String(e.codigo || "").match(/EQ-(\d+)/i);
+                    return Math.max(max, m ? parseInt(m[1], 10) : 0);
+                }, 0);
+                let id = "eq_" + (CAT ? CAT.slug(marca + "_" + modelo) : Date.now());
+                if (stored.some(e => e.id === id)) id = "eq_" + (CAT ? CAT.slug(tipo + "_" + marca + "_" + modelo + "_" + Date.now()) : Date.now());
+                const ahora = new Date().toISOString();
+                savedItem = {
+                    id,
+                    codigo: "EQ-" + String(maxCode + 1).padStart(4, "0"),
+                    categoria: "climatizacion",
+                    tipo,
+                    tipoPersonalizado: "",
+                    marca,
+                    modelo,
+                    linea,
+                    frigorias,
+                    btu: CAT ? CAT.frigoriasToBtu(frigorias) : null,
+                    kw: CAT ? CAT.frigoriasToKw(frigorias) : null,
+                    litros: null,
+                    capacidad: frigorias + " fg",
+                    tecnologia,
+                    refrigerante,
+                    funcion,
+                    estado,
+                    notas: "",
+                    origen: "planilla",
+                    createdAt: ahora,
+                    updatedAt: ahora
+                };
+                stored.push(savedItem);
+                try { localStorage.setItem("electrofrio_equipos", JSON.stringify(stored)); } catch(e) {}
+                catalogoEquipos = buildMergedCatalogoEquipos(stored);
+                refreshQeqMarcasDatalist();
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: "EQUIPO_UPDATED", equipoId: id }, "*");
+                }
+                try {
+                    await db.collection("equipos").doc(id).set(savedItem, { merge: true });
+                } catch(err) {
+                    console.warn("Sincronización diferida de nuevo equipo:", err);
+                }
+                if (window.ElectroFrioAudit) {
+                    window.ElectroFrioAudit.registrarEvento({
+                        modulo: "equipos",
+                        accion: "CREACION",
+                        entidadTipo: "Equipo",
+                        entidadId: id,
+                        entidadCodigo: savedItem.codigo,
+                        entidadTitulo: `${savedItem.marca} ${savedItem.modelo}`.trim(),
+                        coleccion: "equipos",
+                        resumen: `Creó equipo ${savedItem.codigo} (${savedItem.marca} ${savedItem.modelo}) desde Planilla`,
+                        snapshot: savedItem,
+                        restaurable: false
+                    });
+                }
+                showToast(`✅ Equipo ${savedItem.marca} ${savedItem.modelo} (${savedItem.codigo}) guardado en catálogo`, "success");
+            } else {
+                showToast(`Ese equipo ya existía (${existing.codigo}). Se cargó en tu planilla.`, "info");
+            }
+
+            if (quickNewEquipoTargetCardId) {
+                const targetCard = document.getElementById(quickNewEquipoTargetCardId);
+                if (targetCard) {
+                    applyCatalogItemToCard(targetCard, savedItem);
+                    const searchInp = targetCard.querySelector(".pdig-eq-cat-search");
+                    if (searchInp) searchInp.value = `${savedItem.marca} ${savedItem.modelo}`;
+                }
+            }
+            closeQuickNuevoEquipoModal();
+        };
+
+        function updateEquipoCardSummary(card) {
+            if (!card) return;
+            const sumEl = card.querySelector(".pdig-eq-collapsed-summary");
+            if (!sumEl) return;
+            const ubi = (card.querySelector(".pdig-ref-ubicacion")?.value || "").trim();
+            const mod = (card.querySelector(".pdig-ref-modelo")?.value || "").trim();
+            const cap = (card.querySelector(".pdig-ref-capacidad")?.value || "").trim();
+            const gas = (card.querySelector(".pdig-ref-gas")?.value || "").trim();
+            const selTipo = card.querySelector(".pdig-ref-tipo");
+            const tipoTxt = selTipo && selTipo.selectedIndex >= 0 ? selTipo.options[selTipo.selectedIndex].text : "Equipo";
+            const parts = [];
+            if (ubi) parts.push(`📍 ${ubi}`);
+            if (mod) parts.push(mod);
+            else parts.push(tipoTxt);
+            if (cap) parts.push(cap);
+            if (gas) parts.push(gas);
+            sumEl.textContent = parts.join(" · ") + "  (tocar para editar)";
+        }
+
+        function setEquipoCardCollapsed(card, collapsed) {
+            if (!card) return;
+            card.classList.toggle("is-collapsed", !!collapsed);
+            const btn = card.querySelector(".pdig-eq-collapse-btn");
+            if (btn) {
+                btn.textContent = collapsed ? "▸" : "▾";
+                btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            }
+            updateEquipoCardSummary(card);
+        }
+
+        window.toggleEquipoCardCollapse = function(triggerEl) {
+            const card = triggerEl ? triggerEl.closest(".pdig-equipo-card") : null;
+            if (!card) return;
+            setEquipoCardCollapsed(card, !card.classList.contains("is-collapsed"));
+            const list = card.closest(".pdig-ref-equipos-list");
+            const m = list ? String(list.id || "").match(/pdig-ref-equipos-list-(\d+)/) : null;
+            if (m) updateAreaEquiposToggleBtn(parseInt(m[1], 10));
+        };
+
+        function updateAreaEquiposToggleBtn(areaId) {
+            const btn = document.getElementById(`pdig-btn-toggle-all-eq-${areaId}`);
+            const list = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
+            if (!btn || !list) return;
+            const cards = [...list.querySelectorAll(".pdig-equipo-card")];
+            if (cards.length < 2) {
+                btn.style.display = "none";
+                return;
+            }
+            btn.style.display = "inline-flex";
+            const anyExpanded = cards.some(c => !c.classList.contains("is-collapsed"));
+            btn.textContent = anyExpanded ? `↕️ Contraer todos (${cards.length})` : `↕️ Expandir todos (${cards.length})`;
+        }
+
+        window.toggleAllEquiposInArea = function(areaId) {
+            const list = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
+            if (!list) return;
+            const cards = [...list.querySelectorAll(".pdig-equipo-card")];
+            const shouldCollapse = cards.some(c => !c.classList.contains("is-collapsed"));
+            cards.forEach(c => setEquipoCardCollapsed(c, shouldCollapse));
+            updateAreaEquiposToggleBtn(areaId);
+        };
+
+        window.appendQuickGasToken = function(btn, token) {
+            const card = btn ? btn.closest(".pdig-equipo-card") : null;
+            const inp = card ? card.querySelector(".pdig-ref-gas") : null;
+            if (!inp) return;
+            const cur = inp.value.trim();
+            if (token === "PSI") {
+                if (!cur) inp.value = "PSI ";
+                else if (!/\bpsi\b/i.test(cur)) inp.value = cur + " PSI";
+            } else {
+                // Es un gas refrigerante (R22, R410A, R32)
+                if (!cur) {
+                    inp.value = token + " ";
+                } else if (/\bR[\s-]?(410A?|32|22|407C|290)\b/i.test(cur)) {
+                    inp.value = cur.replace(/\bR[\s-]?(410A?|32|22|407C|290)\b/i, token);
+                } else {
+                    inp.value = token + " " + cur;
+                }
+                if (card) card.dataset.refrigerante = token;
+            }
+            updateEquipoCardSummary(card);
+            inp.focus();
         };
 
         window.agregarEquipoRefrigeracionArea = function(areaId, datosEquipo = null) {
@@ -6051,32 +7541,49 @@
             const divEquipo = document.createElement("div");
             divEquipo.className = "pdig-equipo-card";
             divEquipo.id = `pdig-equipo-${pdigEquipoCounter}`;
-            divEquipo.style.cssText = "background: rgba(22, 36, 61, 0.4); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 12px; position: relative;";
+            divEquipo.style.cssText = "background: rgba(22, 36, 61, 0.4); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 12px; position: relative;";
 
             divEquipo.innerHTML = `
                 <div class="pdig-equipo-header">
                     <div class="pdig-equipo-id-group">
-                        <span class="pdig-equipo-title" style="font-weight: bold; color: var(--color-blue); font-size: 13px; white-space: nowrap;">⚙️ Equipo</span>
+                        <button type="button" class="pdig-eq-collapse-btn" onclick="toggleEquipoCardCollapse(this)" aria-expanded="true" title="Plegar o desplegar este equipo">▾</button>
+                        <span class="pdig-equipo-title" style="font-weight: bold; color: var(--color-blue); font-size: 13px; white-space: nowrap;">⚙️ Eq</span>
                         <input type="text" class="pdig-ref-identificador" maxlength="40" placeholder="N° ${contenedor.children.length + 1} (ej: 14, Cámara 2)" title="Número de equipo o texto corto para identificarlo" aria-label="Número o identificador del equipo">
                     </div>
-                    <button type="button" class="save-btn" style="background-color: var(--color-red); color: white; border: none; padding: 4px 10px; font-size: 11px; cursor: pointer; border-radius: 4px; flex-shrink: 0;" onclick="eliminarEquipoRefrigeracionArea(this)">Eliminar Equipo</button>
+                    <button type="button" class="pdig-eq-remove-btn" onclick="eliminarEquipoRefrigeracionArea(this)" title="Quitar este equipo" aria-label="Quitar equipo">✕</button>
                 </div>
+
+                <div class="pdig-eq-collapsed-summary" onclick="toggleEquipoCardCollapse(this)"></div>
+
+                <div class="pdig-equipo-body">
+                <div class="pdig-eq-catalog-bar">
+                    <div class="pdig-eq-catalog-row">
+                        <input type="text" class="pdig-eq-cat-search" enterkeyhint="search" placeholder="🔍 Buscar en catálogo (ej: TCL R22, BGH 3000, Conqueror)..." autocomplete="off">
+                        <button type="button" class="pdig-eq-new-btn" onclick="openQuickNuevoEquipoModal(this)" title="Si el equipo no está en el catálogo, crealo acá">+ Nuevo</button>
+                    </div>
+                    <div class="pdig-eq-cat-suggestions" style="display: none;"></div>
+                    <div class="pdig-eq-linked-meta"></div>
+                </div>
+
                 <div class="pdig-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Tipo de Equipo</label>
-                        <select class="pdig-ref-tipo" onchange="handlePdigTipoEquipoChange(this)" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <select class="pdig-ref-tipo" onchange="handlePdigTipoEquipoChange(this)" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
                             <option value="split">Split Muro</option>
                             <option value="piso_techo">Piso Techo</option>
                             <option value="cassette">Cassette</option>
                             <option value="central">Central / Ducto</option>
                             <option value="ventana">Ventana</option>
                             <option value="rooftop">Rooftop</option>
+                            <option value="portatil">Portátil</option>
+                            <option value="multi_split">Multi Split</option>
+                            <option value="vrf">VRF / VRV</option>
                             <option value="otro">Otro</option>
                         </select>
                     </div>
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Tecnología</label>
-                        <select class="pdig-ref-tecnologia" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <select class="pdig-ref-tecnologia" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
                             <option value="inverter">Inverter</option>
                             <option value="on_off">On/Off</option>
                         </select>
@@ -6085,49 +7592,120 @@
                 <div class="pdig-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Marca y Modelo</label>
-                        <input type="text" class="pdig-ref-modelo" placeholder="Ej: Samsung AR12" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <input type="text" class="pdig-ref-modelo" enterkeyhint="next" placeholder="Ej: TCL TAC-24CHS/BGA" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
                     </div>
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Frigorías / Capacidad</label>
-                        <input type="text" class="pdig-ref-capacidad" placeholder="Ej: 3000 fg / 12000 BTU" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <input type="text" class="pdig-ref-capacidad" enterkeyhint="next" placeholder="Ej: 3000 fg / 12000 BTU" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
                     </div>
                 </div>
                 <div class="pdig-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Presión de Refrigerante / Tipo</label>
-                        <input type="text" class="pdig-ref-gas" placeholder="Ej: 120 PSI (R410a)" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <input type="text" class="pdig-ref-gas" enterkeyhint="next" placeholder="Ej: R410A 120 PSI / R22 59.9 PSI" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <div class="pdig-quick-gas-chips">
+                            <button type="button" class="pdig-gas-chip" onclick="appendQuickGasToken(this, 'R22')">R22</button>
+                            <button type="button" class="pdig-gas-chip" onclick="appendQuickGasToken(this, 'R410A')">R410A</button>
+                            <button type="button" class="pdig-gas-chip" onclick="appendQuickGasToken(this, 'R32')">R32</button>
+                            <button type="button" class="pdig-gas-chip" onclick="appendQuickGasToken(this, 'PSI')">+ PSI</button>
+                        </div>
+                        <div class="pdig-eq-last-reading" style="display: none;"></div>
                     </div>
                     <div class="input-group">
                         <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Ubicación (Ambiente)</label>
-                        <input type="text" class="pdig-ref-ubicacion" placeholder="Ej: Dormitorio, Living, Oficina 1" style="width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
+                        <input type="text" class="pdig-ref-ubicacion" enterkeyhint="done" placeholder="Ej: Dormitorio, Living, Oficina 1" style="width: 100%; padding: 9px 12px; min-height: 42px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 13px; margin-top: 4px;">
                     </div>
                 </div>
+                </div>
             `;
+
+            divEquipo.querySelectorAll(".pdig-ref-modelo, .pdig-ref-capacidad, .pdig-ref-gas, .pdig-ref-ubicacion, .pdig-ref-tipo").forEach(el => {
+                el.addEventListener("input", () => updateEquipoCardSummary(divEquipo));
+                el.addEventListener("change", () => updateEquipoCardSummary(divEquipo));
+            });
+
+            // Configurar buscador de catálogo para esta tarjeta
+            const catSearchInp = divEquipo.querySelector(".pdig-eq-cat-search");
+            const catSugBox = divEquipo.querySelector(".pdig-eq-cat-suggestions");
+            if (catSearchInp && catSugBox) {
+                const renderCatSugs = () => {
+                    const q = normalizeSearchTxt(catSearchInp.value);
+                    const terms = q.split(/\s+/).filter(Boolean);
+                    const CAT = window.EquiposCatalogoAR;
+                    if (!catalogoEquipos || catalogoEquipos.length === 0) {
+                        catalogoEquipos = buildMergedCatalogoEquipos([]);
+                    }
+                    const matches = catalogoEquipos.filter(e => {
+                        if (!terms.length) return (e.categoria || 'climatizacion') === 'climatizacion';
+                        const hay = normalizeSearchTxt([
+                            e.codigo, e.marca, e.modelo, e.linea,
+                            CAT?.TIPOS?.[e.tipo] || e.tipo,
+                            e.frigorias, e.capacidad, e.refrigerante,
+                            CAT?.TECNOLOGIAS?.[e.tecnologia] || e.tecnologia
+                        ].join(' '));
+                        return terms.every(t => hay.includes(t));
+                    }).slice(0, 18);
+
+                    let html = matches.map((e, i) => {
+                        const tipoLbl = CAT?.TIPOS?.[e.tipo] || e.tipo || '';
+                        const techLbl = CAT?.TECNOLOGIAS?.[e.tecnologia] || e.tecnologia || '';
+                        return `<div class="pdig-eq-cat-sug-item" data-idx="${i}">
+                            <div>
+                                <strong>${escapeHtmlAttr(e.marca)}</strong> <span style="font-family:monospace; color:var(--color-blue);">${escapeHtmlAttr(e.modelo)}</span>
+                                <div style="font-size:10.5px; color:var(--text-secondary);">${escapeHtmlAttr(tipoLbl)} · ${escapeHtmlAttr(techLbl)}${e.linea ? ' · ' + escapeHtmlAttr(e.linea) : ''}</div>
+                            </div>
+                            <div style="text-align:right; flex-shrink:0;">
+                                <div style="font-weight:700;">${escapeHtmlAttr(e.capacidad || (e.frigorias ? e.frigorias + ' fg' : ''))}</div>
+                                <div style="font-size:10.5px; font-weight:700; color:${e.refrigerante === 'R22' ? '#f87171' : '#c084fc'};">${escapeHtmlAttr(e.refrigerante || '')}</div>
+                            </div>
+                        </div>`;
+                    }).join("");
+
+                    if (!matches.length) {
+                        html = `<div style="padding:10px; font-size:12px; color:var(--text-muted); text-align:center;">No se encontró "${escapeHtmlAttr(catSearchInp.value)}" en el catálogo.</div>`;
+                    }
+                    html += `<div class="pdig-eq-cat-sug-footer">➕ ¿No está en la lista? Crear equipo nuevo en catálogo</div>`;
+                    catSugBox.innerHTML = html;
+
+                    catSugBox.querySelectorAll(".pdig-eq-cat-sug-item").forEach((el, idx) => {
+                        el.onmousedown = (ev) => ev.preventDefault();
+                        el.onpointerdown = (ev) => ev.preventDefault();
+                        el.onclick = () => {
+                            const chosen = matches[idx];
+                            if (!chosen) return;
+                            applyCatalogItemToCard(divEquipo, chosen);
+                            catSearchInp.value = `${chosen.marca} ${chosen.modelo} (${chosen.capacidad || ''}${chosen.refrigerante ? ' · ' + chosen.refrigerante : ''})`;
+                            catSugBox.style.display = "none";
+                        };
+                    });
+
+                    const footerBtn = catSugBox.querySelector(".pdig-eq-cat-sug-footer");
+                    if (footerBtn) {
+                        footerBtn.onmousedown = (ev) => ev.preventDefault();
+                        footerBtn.onpointerdown = (ev) => ev.preventDefault();
+                        footerBtn.onclick = () => {
+                            catSugBox.style.display = "none";
+                            window.openQuickNuevoEquipoModal(divEquipo);
+                        };
+                    }
+                    catSugBox.style.display = "block";
+                };
+
+                catSearchInp.addEventListener("input", renderCatSugs);
+                catSearchInp.addEventListener("focus", renderCatSugs);
+                catSearchInp.addEventListener("blur", () => {
+                    setTimeout(() => { catSugBox.style.display = "none"; }, 220);
+                });
+            }
 
             contenedor.appendChild(divEquipo);
             window.actualizarNumeracionEquiposArea(contenedor);
 
             if (datosEquipo) {
-                if (datosEquipo.identificador) {
-                    const inpId = divEquipo.querySelector(".pdig-ref-identificador");
-                    if (inpId) inpId.value = datosEquipo.identificador;
-                }
-                if (datosEquipo.tipo) {
-                    const selTipo = divEquipo.querySelector(".pdig-ref-tipo");
-                    if (selTipo) {
-                        selTipo.value = datosEquipo.tipo;
-                        window.handlePdigTipoEquipoChange(selTipo);
-                    }
-                }
-                if (datosEquipo.tecnologia) {
-                    const selTech = divEquipo.querySelector(".pdig-ref-tecnologia");
-                    if (selTech) selTech.value = datosEquipo.tecnologia;
-                }
-                if (datosEquipo.modelo) divEquipo.querySelector(".pdig-ref-modelo").value = datosEquipo.modelo;
-                if (datosEquipo.capacidad) divEquipo.querySelector(".pdig-ref-capacidad").value = datosEquipo.capacidad;
-                if (datosEquipo.gas) divEquipo.querySelector(".pdig-ref-gas").value = datosEquipo.gas;
-                if (datosEquipo.ubicacion) divEquipo.querySelector(".pdig-ref-ubicacion").value = datosEquipo.ubicacion;
+                fillEquipoCardWithData(divEquipo, datosEquipo);
             }
+            updateEquipoCardSummary(divEquipo);
+            updateAreaEquiposToggleBtn(areaId);
 
             return divEquipo;
         };
@@ -6143,11 +7721,19 @@
 
             if (areaKey === "refrigeracion") {
                 subformCont.innerHTML = `
-                    <div style="background: rgba(0,0,0,0.25); padding: 15px; border-radius: 8px; border-left: 4px solid var(--color-blue); margin-top: 10px;">
-                        <h4 style="margin-top:0; color:var(--text-primary); font-size: 14px;">Detalles de Refrigeración</h4>
-                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">Registre cada uno de los equipos intervenidos en este servicio:</p>
+                    <div style="background: rgba(0,0,0,0.25); padding: 14px; border-radius: 8px; border: 1px solid rgba(0, 191, 255, 0.25); margin-top: 10px;">
+                        <div class="pdig-eq-toolbar">
+                            <h4 style="margin:0; color:var(--text-primary); font-size: 14px;">Detalles de Refrigeración</h4>
+                            <button type="button" class="pdig-mini-pill-btn" id="pdig-btn-toggle-all-eq-${areaId}" onclick="toggleAllEquiposInArea(${areaId})" style="display:none;">↕️ Contraer todos</button>
+                        </div>
+                        <div class="pdig-client-equipos-box empty-hint" id="pdig-client-equipos-box-${areaId}"></div>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">Elegí un equipo agendado arriba, buscalo en el catálogo o cargalo manualmente:</p>
                         <div class="pdig-ref-equipos-list" id="pdig-ref-equipos-list-${areaId}"></div>
-                        <button type="button" class="save-btn" style="width: auto; background-color: var(--color-green, #4cd964); color: #000; font-weight: 700; padding: 6px 14px; font-size: 12px; margin-top: 8px; cursor: pointer; border-radius: 4px; border: none;" onclick="agregarEquipoRefrigeracionArea(${areaId})">+ Agregar Otro Equipo</button>
+                        <button type="button" class="save-btn pdig-add-row-btn" style="width: auto; background-color: var(--color-green, #4cd964); color: #000; font-weight: 700; padding: 8px 14px; font-size: 13px; margin-top: 8px; cursor: pointer; border-radius: 6px; border: none;" onclick="agregarEquipoRefrigeracionArea(${areaId})">+ Agregar Otro Equipo</button>
+                        <label class="pdig-sync-client-eq-label">
+                            <input type="checkbox" class="pdig-sync-client-eq-cb" checked>
+                            <span>Agendar / actualizar estos equipos en la ficha del cliente al enviar</span>
+                        </label>
                     </div>
                 `;
                 if (datos && datos.equipos && datos.equipos.length > 0) {
@@ -6157,6 +7743,8 @@
                 } else {
                     window.agregarEquipoRefrigeracionArea(areaId);
                 }
+                refreshPdigClientEquiposPanel(areaId);
+                updateAreaEquiposToggleBtn(areaId);
             } else if (areaKey === "electrodomesticos") {
                 subformCont.innerHTML = `
                     <div style="background: rgba(0,0,0,0.25); padding: 15px; border-radius: 8px; border-left: 4px solid var(--color-blue); margin-top: 10px;">
@@ -6322,12 +7910,91 @@
             }
         };
 
+        const PDIG_QUICK_MO_BY_AREA = {
+            refrigeracion: [
+                "Medición de tensión y presión",
+                "Limpieza y service completo",
+                "Carga de refrigerante",
+                "Instalación de equipo",
+                "Desinstalación de equipo",
+                "Búsqueda y reparación de fuga",
+                "Cambio de capacitor",
+                "Revisión y diagnóstico"
+            ],
+            electricidad: [
+                "Revisión de tablero",
+                "Cambio de térmica / disyuntor",
+                "Medición de tensión y consumo",
+                "Instalación de circuito / toma",
+                "Detección de cortocircuito"
+            ],
+            electrodomesticos: [
+                "Diagnóstico en domicilio",
+                "Reparación realizada",
+                "Retiro a taller para revisión",
+                "Reemplazo de componente"
+            ],
+            iluminacion: [
+                "Reemplazo de luminarias LED",
+                "Instalación de artefactos",
+                "Revisión de fotocélula / encendido"
+            ],
+            tecnologias: [
+                "Instalación / ajuste de cámaras",
+                "Configuración de red / router",
+                "Revisión de cableado de red"
+            ],
+            domotica: [
+                "Instalación de módulos inteligentes",
+                "Configuración de escenas / app"
+            ]
+        };
+
+        function renderQuickMoChipsForArea(areaId, areaKey) {
+            const box = document.getElementById(`pdig-quick-mo-${areaId}`);
+            if (!box) return;
+            const list = PDIG_QUICK_MO_BY_AREA[areaKey] || [];
+            if (!list.length) {
+                box.innerHTML = "";
+                box.style.display = "none";
+                return;
+            }
+            box.style.display = "block";
+            box.innerHTML = `
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Atajos rápidos (tocá para agregar):</div>
+                <div class="pdig-quick-mo-chips">
+                    ${list.map(txt => `<button type="button" class="pdig-quick-mo-chip" onclick="addQuickManoObraTask(${areaId}, '${escapeHtmlAttr(txt)}')">+ ${escapeHtmlAttr(txt)}</button>`).join("")}
+                </div>
+            `;
+        }
+
+        window.addQuickManoObraTask = function(areaId, taskText) {
+            const tbody = document.getElementById(`pdig-tbody-mo-${areaId}`);
+            if (!tbody || !taskText) return;
+            const existingInputs = [...tbody.querySelectorAll(".pdig-mo-accion")];
+            const already = existingInputs.find(el => normalizeSearchTxt(el.value) === normalizeSearchTxt(taskText));
+            if (already) {
+                already.focus();
+                showToast("Esa tarea ya está agregada", "info");
+                return;
+            }
+            const emptyInput = existingInputs.find(el => !el.value.trim());
+            if (emptyInput) {
+                emptyInput.value = taskText;
+            } else {
+                window.agregarFilaManoObra(areaId, taskText, "");
+            }
+            if (typeof updatePdigStepIndicators === "function") updatePdigStepIndicators();
+        };
+
         window.handlePdigAreaChange = function(areaId, datos = null) {
             const card = document.getElementById(`pdig-area-card-${areaId}`);
             if (!card) return;
             const selectEl = card.querySelector(".pdig-area-select");
             const val = selectEl ? selectEl.value : "";
             window.renderPdigAreaSubform(areaId, val, datos);
+            renderQuickMoChipsForArea(areaId, val);
+            if (typeof updatePdigStepIndicators === "function") updatePdigStepIndicators();
         };
 
         window.actualizarNumeracionAreasPdig = function() {
@@ -6408,6 +8075,7 @@
                 <div class="pdig-area-subform" id="pdig-area-subform-${curId}"></div>
                 <div style="margin-top: 14px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
                     <label style="font-size: 12px; font-weight: 700; color: var(--text-primary);">🛠️ Mano de Obra Realizada en esta Área</label>
+                    <div class="pdig-quick-mo-wrap" id="pdig-quick-mo-${curId}" style="display:none;"></div>
                     <div class="table-responsive" style="margin-top: 6px;">
                         <table class="custom-table pdig-tabla-mano-obra" style="width: 100%;">
                             <thead>
@@ -6419,7 +8087,7 @@
                             <tbody id="pdig-tbody-mo-${curId}"></tbody>
                         </table>
                     </div>
-                    <button type="button" class="save-btn" onclick="agregarFilaManoObra(${curId})" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; padding: 5px 10px; margin-top: 6px; border-radius: 4px; cursor: pointer;">+ Agregar Fila de Mano de Obra</button>
+                    <button type="button" class="save-btn pdig-add-row-btn" onclick="agregarFilaManoObra(${curId})" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 12px; padding: 7px 12px; margin-top: 6px; border-radius: 6px; cursor: pointer;">+ Agregar Tarea de Mano de Obra</button>
                 </div>
             `;
             container.appendChild(card);
@@ -6529,7 +8197,13 @@
                     if (exact) {
                         if (hidden) hidden.value = exact.id;
                         renderAddressChoices(exact);
+                    } else if (hidden && hidden.value) {
+                        hidden.value = "";
+                        if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
                     }
+                } else {
+                    if (hidden) hidden.value = "";
+                    renderAddressChoices(null);
                 }
             });
             input.addEventListener("focus", renderSuggestions);
@@ -6578,6 +8252,7 @@
             if (!c) {
                 cont.innerHTML = `<span style="color: var(--text-muted); font-size: 13px; padding: 4px;">Seleccione un cliente primero...</span>`;
                 if (hidden) hidden.value = "";
+                if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
                 return;
             }
             const rawAddrs = Array.isArray(c.addresses) && c.addresses.length > 0 ? [...c.addresses] : [c.address || "Sin especificar"];
@@ -6608,6 +8283,7 @@
                     card.classList.add("selected");
                     const customInput = document.getElementById("pdig-address-custom-input");
                     if (customInput) customInput.style.display = "none";
+                    if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
                 };
 
                 cont.appendChild(card);
@@ -6652,6 +8328,25 @@
             cont.appendChild(divCustom);
 
             if (!hidden.value && addrs.length > 0) hidden.value = addrs[0];
+            if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
+            if (typeof updatePdigStepIndicators === 'function') updatePdigStepIndicators();
+        }
+
+        function syncTechChipsVisualState() {
+            const cbs = document.querySelectorAll("#pdig-tecnicos-checkboxes .pdig-tech-cb");
+            let selectedCount = 0;
+            cbs.forEach(cb => {
+                const chip = cb.closest(".pdig-tech-chip");
+                if (chip) chip.classList.toggle("selected", !!cb.checked);
+                if (cb.checked) selectedCount++;
+            });
+            const hint = document.getElementById("pdig-techs-count-hint");
+            if (hint) {
+                hint.textContent = selectedCount > 0
+                    ? `${selectedCount} ${selectedCount === 1 ? "seleccionado" : "seleccionados"}`
+                    : "Tocá para elegir";
+            }
+            if (typeof updatePdigStepIndicators === "function") updatePdigStepIndicators();
         }
 
         function populateTechsCheckboxes() {
@@ -6667,33 +8362,152 @@
                 return r !== 'administrador' && r !== 'admin' && !c.isAdmin;
             });
 
-            fieldCollabs.forEach(c => {
-                const div = document.createElement("div");
-                div.style.display = "flex";
-                div.style.alignItems = "center";
-                div.style.gap = "6px";
-                const isChecked = (normalizePersonName(c.name) === normalizePersonName(myName) && myRole !== 'Administrador') ? "checked" : "";
-                div.innerHTML = `
-                    <input type="checkbox" class="pdig-tech-cb" id="tech-${c.id || c.name}" value="${c.name}" ${isChecked} style="cursor: pointer; width: 16px; height: 16px;">
-                    <label for="tech-${c.id || c.name}" style="font-size: 13px; cursor: pointer;">${c.name}</label>
+            const addTechChip = (idKey, nameVal, isChecked) => {
+                const lbl = document.createElement("label");
+                lbl.className = `pdig-tech-chip${isChecked ? " selected" : ""}`;
+                lbl.innerHTML = `
+                    <input type="checkbox" class="pdig-tech-cb" id="tech-${escapeHtmlAttr(idKey)}" value="${escapeHtmlAttr(nameVal)}" ${isChecked ? "checked" : ""}>
+                    <span class="pdig-tech-chip-check" aria-hidden="true">✓</span>
+                    <span>${escapeHtmlAttr(nameVal)}</span>
                 `;
-                cont.appendChild(div);
+                const cb = lbl.querySelector(".pdig-tech-cb");
+                if (cb) cb.addEventListener("change", syncTechChipsVisualState);
+                cont.appendChild(lbl);
+            };
+
+            fieldCollabs.forEach(c => {
+                const isChecked = (normalizePersonName(c.name) === normalizePersonName(myName) && myRole !== 'Administrador');
+                addTechChip(c.id || c.name, c.name, isChecked);
             });
 
             if (fieldCollabs.length === 0 && myRole !== 'Administrador' && myName) {
-                cont.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" class="pdig-tech-cb" id="tech-me" value="${myName}" checked style="cursor: pointer; width: 16px; height: 16px;">
-                        <label for="tech-me" style="font-size: 13px; cursor: pointer;">${myName}</label>
-                    </div>
-                `;
+                addTechChip("me", myName, true);
+            }
+            syncTechChipsVisualState();
+        }
+
+        function updatePdigHorarioUI() {
+            const ini = (document.getElementById("pdig-hora-entrada")?.value || "").trim();
+            const fin = (document.getElementById("pdig-hora-salida")?.value || "").trim();
+
+            document.querySelectorAll("#pdigHorarioPresets .pdig-horario-btn").forEach(btn => {
+                const isMatch = btn.dataset.ini === ini && btn.dataset.fin === fin;
+                btn.classList.toggle("active", isMatch);
+            });
+
+            const badge = document.getElementById("pdig-duracion-badge");
+            if (!badge) return;
+            const parseMin = (t) => {
+                const m = String(t).match(/^(\d{1,2}):(\d{2})/);
+                return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : null;
+            };
+            const m1 = parseMin(ini);
+            const m2 = parseMin(fin);
+            if (m1 === null || m2 === null) {
+                badge.classList.remove("warn");
+                badge.textContent = "⏱️ Horario";
+                return;
+            }
+            const diff = m2 - m1;
+            if (diff <= 0) {
+                badge.classList.add("warn");
+                badge.textContent = "⚠️ Revisá la hora de salida";
+            } else {
+                badge.classList.remove("warn");
+                const hrs = Math.floor(diff / 60);
+                const mins = diff % 60;
+                const txt = hrs > 0 && mins > 0 ? `${hrs}h ${mins}m` : (hrs > 0 ? `${hrs}h` : `${mins}m`);
+                badge.textContent = `⏱️ Duración: ${txt}`;
             }
         }
 
         window.setHorarioPreset = function(ini, fin) {
             document.getElementById("pdig-hora-entrada").value = ini;
             document.getElementById("pdig-hora-salida").value = fin;
+            updatePdigHorarioUI();
         };
+
+        window.setPdigHoraSalidaAhora = function() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, "0");
+            const mm = String(now.getMinutes()).padStart(2, "0");
+            const salEl = document.getElementById("pdig-hora-salida");
+            if (salEl) salEl.value = `${hh}:${mm}`;
+            updatePdigHorarioUI();
+        };
+
+        window.ajustarPdigSalidaMinutos = function(deltaMin) {
+            const salEl = document.getElementById("pdig-hora-salida");
+            const entEl = document.getElementById("pdig-hora-entrada");
+            if (!salEl) return;
+            const base = (salEl.value || entEl?.value || "08:00").match(/^(\d{1,2}):(\d{2})/);
+            if (!base) return;
+            let total = parseInt(base[1], 10) * 60 + parseInt(base[2], 10) + deltaMin;
+            if (total < 0) total = 0;
+            if (total >= 24 * 60) total = 23 * 60 + 55;
+            const hh = String(Math.floor(total / 60)).padStart(2, "0");
+            const mm = String(total % 60).padStart(2, "0");
+            salEl.value = `${hh}:${mm}`;
+            updatePdigHorarioUI();
+        };
+
+        window.scrollPdigToSection = function(stepNum) {
+            const body = document.getElementById("pdigModalBody");
+            const target = document.getElementById(`pdig-sec-${stepNum}`);
+            if (body && target) {
+                const topOffset = target.offsetTop - 8;
+                body.scrollTo({ top: Math.max(0, topOffset), behavior: "smooth" });
+            }
+            document.querySelectorAll("#pdigStepNav .pdig-step-pill").forEach(btn => {
+                btn.classList.toggle("active", String(btn.dataset.step) === String(stepNum));
+            });
+        };
+
+        function updatePdigStepIndicators() {
+            const nav = document.getElementById("pdigStepNav");
+            if (!nav) return;
+            const hasClient = Boolean((document.getElementById("pdig-cliente-input")?.value || "").trim());
+            const hasTech = document.querySelectorAll("#pdig-tecnicos-checkboxes .pdig-tech-cb:checked").length > 0;
+            const step1Done = hasClient && hasTech;
+
+            const hasArea = [...document.querySelectorAll(".pdig-area-select")].some(s => Boolean(s.value));
+            const hasMatOrObs = [...document.querySelectorAll(".pdig-mat-nombre, .pdig-gasto-rep-nombre")].some(i => Boolean(i.value.trim())) ||
+                Boolean((document.getElementById("pdig-observaciones")?.value || "").trim());
+            const hasEstado = Boolean((document.getElementById("pdig-estado-tecnico")?.value || "").trim());
+
+            const states = { 1: step1Done, 2: hasArea, 3: hasMatOrObs, 4: hasEstado };
+            nav.querySelectorAll(".pdig-step-pill").forEach(btn => {
+                const s = Number(btn.dataset.step);
+                btn.classList.toggle("done", !!states[s]);
+            });
+        }
+
+        (function setupPdigMobileUXListeners() {
+            document.getElementById("pdig-hora-entrada")?.addEventListener("change", updatePdigHorarioUI);
+            document.getElementById("pdig-hora-salida")?.addEventListener("change", updatePdigHorarioUI);
+            document.getElementById("pdig-cliente-input")?.addEventListener("input", updatePdigStepIndicators);
+            document.getElementById("pdig-observaciones")?.addEventListener("input", updatePdigStepIndicators);
+
+            const body = document.getElementById("pdigModalBody");
+            if (body) {
+                let scrollRaf = null;
+                body.addEventListener("scroll", () => {
+                    if (scrollRaf) return;
+                    scrollRaf = requestAnimationFrame(() => {
+                        scrollRaf = null;
+                        const y = body.scrollTop + 48;
+                        let current = 1;
+                        for (let s = 1; s <= 4; s++) {
+                            const sec = document.getElementById(`pdig-sec-${s}`);
+                            if (sec && sec.offsetTop <= y) current = s;
+                        }
+                        document.querySelectorAll("#pdigStepNav .pdig-step-pill").forEach(btn => {
+                            btn.classList.toggle("active", String(btn.dataset.step) === String(current));
+                        });
+                    });
+                }, { passive: true });
+            }
+        })();
 
         // 14. MODAL APERTURA / CIERRE / EDICIÓN / ORDENES
         window.openPlanillaDigitalModalCentered = function(options = {}) {
@@ -6709,19 +8523,25 @@
             currentEditingPlanillaId = "";
             pendingPlanillaSubmitMode = null;
             document.getElementById("pdig-planilla-id").value = "";
+            const cidReset = document.getElementById("pdig-cliente-id");
+            if (cidReset) cidReset.value = "";
+            const domReset = document.getElementById("pdig-domicilio");
+            if (domReset) domReset.value = "";
             window.pdigCurrentOrderId = "";
             document.getElementById("planillaDigitalForm").reset();
+            renderAddressChoices(null);
             document.getElementById("pdig-fecha").value = getLocalISODate();
             document.getElementById("pdig-hora-entrada").value = "08:00";
             document.getElementById("pdig-hora-salida").value = "09:30";
             document.getElementById("pdig-cargado-por").value = localStorage.getItem("electrofrio_name") || "Usuario";
             selectPdigEstadoTecnico("");
             populateTechsCheckboxes();
+            updatePdigHorarioUI();
 
             const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
             const draftBtn = document.getElementById("btnDraftPlanillaDigital");
-            if (submitBtn) submitBtn.innerHTML = '📤 Enviar al Administrador';
-            if (draftBtn) draftBtn.innerHTML = '📝 Guardar Borrador';
+            if (submitBtn) submitBtn.innerHTML = '📤 Enviar Planilla';
+            if (draftBtn) draftBtn.innerHTML = '📝 Borrador';
 
             const areasCont = document.getElementById("pdig-areas-container");
             if (areasCont) areasCont.innerHTML = "";
@@ -6738,6 +8558,13 @@
                 tbodyGastoRepReset.innerHTML = "";
                 window.agregarFilaGastoRepuestos();
             }
+
+            const bodyEl = document.getElementById("pdigModalBody");
+            if (bodyEl) bodyEl.scrollTop = 0;
+            document.querySelectorAll("#pdigStepNav .pdig-step-pill").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.step === "1");
+            });
+            updatePdigStepIndicators();
 
             modal.classList.add("show");
             if (window.parent && window.parent !== window) {
@@ -6759,13 +8586,13 @@
                 submitBtn.disabled = false;
                 submitBtn.style.opacity = '1';
                 submitBtn.style.cursor = 'pointer';
-                submitBtn.innerHTML = '📤 Enviar al Administrador';
+                submitBtn.innerHTML = '📤 Enviar Planilla';
             }
             if (draftBtn) {
                 draftBtn.disabled = false;
                 draftBtn.style.opacity = '1';
                 draftBtn.style.cursor = 'pointer';
-                draftBtn.innerHTML = '📝 Guardar Borrador';
+                draftBtn.innerHTML = '📝 Borrador';
             }
             document.getElementById("modalNuevaPlanillaDigital").classList.remove("show");
             if (window.parent && window.parent !== window) {
@@ -6865,6 +8692,7 @@
                     cb.checked = assignees.some(name => name.trim().toLowerCase() === cb.value.trim().toLowerCase());
                 });
             }
+            syncTechChipsVisualState();
 
             if (ord.time) {
                 document.getElementById("pdig-hora-entrada").value = ord.time;
@@ -6872,6 +8700,8 @@
                     document.getElementById("pdig-hora-salida").value = ord.timeEnd;
                 }
             }
+            updatePdigHorarioUI();
+            updatePdigStepIndicators();
 
             if (ord.observations) {
                 const obsEl = document.getElementById("pdig-observaciones");
@@ -6920,7 +8750,7 @@
 
             const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
             if (submitBtn) {
-                submitBtn.innerHTML = p.status === 'Borrador' ? '📤 Enviar al Administrador' : '📤 Guardar y Enviar';
+                submitBtn.innerHTML = p.status === 'Borrador' ? '📤 Enviar Planilla' : '📤 Guardar y Enviar';
             }
 
             if (p.cargado_por) document.getElementById("pdig-cargado-por").value = p.cargado_por;
@@ -6967,6 +8797,9 @@
             const cbs = document.querySelectorAll(".pdig-tech-cb");
             const techs = Array.isArray(p.technicians) ? p.technicians : (p.completedBy ? p.completedBy.split(/[,;&]|\s+y\s+/i).map(s => s.trim()).filter(Boolean) : []);
             cbs.forEach(cb => { cb.checked = techs.some(t => normalizePersonName(t) === normalizePersonName(cb.value)); });
+            syncTechChipsVisualState();
+            updatePdigHorarioUI();
+            updatePdigStepIndicators();
 
             // Reconstruir tabla de materiales / repuestos
             const tbodyMat = document.querySelector("#pdig-tablaMateriales tbody");
@@ -7288,8 +9121,8 @@
 
             const submitBtn = document.getElementById("btnSubmitPlanillaDigital");
             const draftBtn = document.getElementById("btnDraftPlanillaDigital");
-            const originalSubmitHtml = submitBtn ? submitBtn.innerHTML : '📤 Enviar al Administrador';
-            const originalDraftHtml = draftBtn ? draftBtn.innerHTML : '📝 Guardar Borrador';
+            const originalSubmitHtml = submitBtn ? submitBtn.innerHTML : '📤 Enviar Planilla';
+            const originalDraftHtml = draftBtn ? draftBtn.innerHTML : '📝 Borrador';
 
             const submitter = pendingPlanillaSubmitMode || (e.submitter ? e.submitter.value : "Enviada");
             pendingPlanillaSubmitMode = null;
@@ -7419,12 +9252,18 @@
                         central: "Central Ducto",
                         ventana: "Ventana",
                         rooftop: "Rooftop",
+                        portatil: "Portátil",
+                        multi_split: "Multi Split",
+                        vrf: "VRF / VRV",
                         otro: "Otro"
                     };
                     const techMap = {
                         inverter: "Inverter",
                         on_off: "On/Off"
                     };
+                    const syncClientEqCb = card.querySelector(".pdig-sync-client-eq-cb");
+                    structuredArea.syncToClient = syncClientEqCb ? !!syncClientEqCb.checked : true;
+
                     eqCards.forEach((eqCard, idx) => {
                         const identificador = eqCard.querySelector(".pdig-ref-identificador")?.value.trim() || "";
                         const tipoKey = eqCard.querySelector(".pdig-ref-tipo")?.value || "otro";
@@ -7445,6 +9284,12 @@
                             ubicacion: ubi
                         };
                         if (identificador) eqObj.identificador = identificador;
+                        if (eqCard.dataset.catalogoId) eqObj.catalogoId = eqCard.dataset.catalogoId;
+                        if (eqCard.dataset.catalogoCodigo) eqObj.catalogoCodigo = eqCard.dataset.catalogoCodigo;
+                        if (eqCard.dataset.marca) eqObj.marca = eqCard.dataset.marca;
+                        if (eqCard.dataset.modeloCatalogo) eqObj.modeloCatalogo = eqCard.dataset.modeloCatalogo;
+                        if (eqCard.dataset.refrigerante) eqObj.refrigerante = eqCard.dataset.refrigerante;
+                        if (eqCard.dataset.clientEquipoId) eqObj.clientEquipoId = eqCard.dataset.clientEquipoId;
                         structuredEquipos.push(eqObj);
 
                         let eqLabel = `Eq #${idx + 1}`;
@@ -7719,13 +9564,137 @@
                 }
             }
 
+            // Sincronizar automáticamente los equipos de Refrigeración a la ficha del cliente al enviar
+            let syncedClientEquiposCount = 0;
+            if (statusVal !== "Borrador") {
+                const targetClientForEq = clientes.find(c =>
+                    c && ((clienteIdVal && c.id === clienteIdVal) || (clienteVal && normalizeSearchTxt(c.name) === normalizeSearchTxt(clienteVal)))
+                );
+                if (targetClientForEq) {
+                    const refAreasToSync = structuredAreasData.filter(a => a && a.areaKey === "refrigeracion" && a.syncToClient !== false && Array.isArray(a.equipos) && a.equipos.length > 0);
+                    if (refAreasToSync.length > 0) {
+                        const CAT = window.EquiposCatalogoAR;
+                        const currentList = Array.isArray(targetClientForEq.equipos) ? [...targetClientForEq.equipos] : [];
+                        const domForEq = (domicilioVal && domicilioVal !== "Sin especificar")
+                            ? domicilioVal
+                            : ((Array.isArray(targetClientForEq.addresses) && targetClientForEq.addresses[0]) || targetClientForEq.address || "Sin especificar");
+                        const domNorm = normalizeSearchTxt(domForEq);
+                        const ahoraSync = new Date().toISOString();
+
+                        refAreasToSync.forEach(areaObj => {
+                            areaObj.equipos.forEach((eq, idx) => {
+                                const hasContent = Boolean((eq.modelo || "").trim() || (eq.ubicacion || "").trim() || (eq.capacidad || "").trim() || (eq.gas || "").trim());
+                                if (!hasContent) return;
+
+                                const parsed = CAT?.parseEquipoFreeText
+                                    ? CAT.parseEquipoFreeText(eq.modelo || "", eq.capacidad || "", eq.gas || "")
+                                    : { marca: "", modelo: eq.modelo || "", capacidad: eq.capacidad || "", refrigerante: "", ultimaPresion: eq.gas || "" };
+
+                                const marcaVal = eq.marca || parsed.marca || "";
+                                const modeloVal = eq.modeloCatalogo || parsed.modelo || (marcaVal ? "" : (eq.modelo || ""));
+                                const capVal = parsed.capacidad || eq.capacidad || "";
+                                const refriVal = eq.refrigerante || parsed.refrigerante || "";
+                                const presVal = parsed.ultimaPresion || (eq.gas && normalizeSearchTxt(eq.gas) !== normalizeSearchTxt(refriVal) ? eq.gas : "");
+                                const ubiVal = (eq.ubicacion || "").trim();
+                                const idfVal = (eq.identificador || "").trim();
+
+                                let matchIdx = -1;
+                                if (eq.clientEquipoId) {
+                                    matchIdx = currentList.findIndex(ce => ce.id === eq.clientEquipoId);
+                                }
+                                if (matchIdx === -1 && ubiVal) {
+                                    matchIdx = currentList.findIndex(ce =>
+                                        normalizeSearchTxt(ce.domicilio || domForEq) === domNorm &&
+                                        normalizeSearchTxt(ce.ubicacion) === normalizeSearchTxt(ubiVal)
+                                    );
+                                }
+                                if (matchIdx === -1 && idfVal) {
+                                    matchIdx = currentList.findIndex(ce =>
+                                        normalizeSearchTxt(ce.domicilio || domForEq) === domNorm &&
+                                        normalizeSearchTxt(ce.identificador) === normalizeSearchTxt(idfVal)
+                                    );
+                                }
+
+                                if (matchIdx > -1) {
+                                    const prev = currentList[matchIdx];
+                                    currentList[matchIdx] = {
+                                        ...prev,
+                                        domicilio: domForEq || prev.domicilio,
+                                        identificador: idfVal || prev.identificador || "",
+                                        ubicacion: ubiVal || prev.ubicacion || "",
+                                        catalogoId: eq.catalogoId || prev.catalogoId || "",
+                                        catalogoCodigo: eq.catalogoCodigo || prev.catalogoCodigo || "",
+                                        tipo: eq.tipo || prev.tipo || "split",
+                                        tecnologia: eq.tecnologia || prev.tecnologia || "on_off",
+                                        marca: marcaVal || prev.marca || "",
+                                        modelo: modeloVal || prev.modelo || "",
+                                        capacidad: capVal || prev.capacidad || "",
+                                        refrigerante: refriVal || prev.refrigerante || "",
+                                        ultimaPresion: presVal || prev.ultimaPresion || "",
+                                        ultimoServicio: dateDisplay || prev.ultimoServicio || "",
+                                        ultimaPlanillaId: pdtCodeToSave || docId,
+                                        updatedAt: ahoraSync
+                                    };
+                                    eq.clientEquipoId = currentList[matchIdx].id;
+                                } else {
+                                    const newCeqId = "ceq_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5);
+                                    currentList.push({
+                                        id: newCeqId,
+                                        domicilio: domForEq,
+                                        identificador: idfVal || String(currentList.length + 1),
+                                        ubicacion: ubiVal || `Equipo ${currentList.length + 1}`,
+                                        catalogoId: eq.catalogoId || "",
+                                        catalogoCodigo: eq.catalogoCodigo || "",
+                                        tipo: eq.tipo || "split",
+                                        tecnologia: eq.tecnologia || "on_off",
+                                        marca: marcaVal,
+                                        modelo: modeloVal,
+                                        capacidad: capVal,
+                                        refrigerante: refriVal,
+                                        ultimaPresion: presVal,
+                                        notas: "",
+                                        ultimoServicio: dateDisplay || "",
+                                        ultimaPlanillaId: pdtCodeToSave || docId,
+                                        createdAt: ahoraSync,
+                                        updatedAt: ahoraSync
+                                    });
+                                    eq.clientEquipoId = newCeqId;
+                                }
+                                syncedClientEquiposCount++;
+                            });
+                        });
+
+                        if (syncedClientEquiposCount > 0) {
+                            targetClientForEq.equipos = currentList;
+                            targetClientForEq.updatedAt = ahoraSync;
+                            try { localStorage.setItem("electrofrio_clients", JSON.stringify(clientes)); } catch(e) {}
+                            safeSavePlanillasLocalStorage(planillas);
+                            if (window.parent && window.parent !== window) {
+                                window.parent.postMessage({ type: "CLIENT_UPDATED", clientId: targetClientForEq.id }, "*");
+                            }
+                            if (typeof db !== "undefined" && db && targetClientForEq.id) {
+                                db.collection("clientes").doc(targetClientForEq.id).set({
+                                    equipos: currentList,
+                                    updatedAt: ahoraSync
+                                }, { merge: true }).catch(err => console.warn("Aviso sync equipos de cliente:", err));
+                            }
+                        }
+                    }
+                }
+            }
+
             closePlanillaDigitalModal({ keepSaveLock: true });
             renderWorksheetsTable();
             populateWorksheetAddressDropdown();
             populateWorksheetAuthorDropdown();
             populateWorksheetAreaDropdown();
             populateWorksheetBrocheDropdown();
-            showToast(statusVal === "Borrador" ? "Borrador guardado con éxito" : "¡Planilla guardada y actualizada con éxito!", "success");
+            const toastMsg = statusVal === "Borrador"
+                ? "Borrador guardado con éxito"
+                : (syncedClientEquiposCount > 0
+                    ? `¡Planilla guardada! ${syncedClientEquiposCount} ${syncedClientEquiposCount === 1 ? 'equipo agendado' : 'equipos agendados'} en ${clienteVal}`
+                    : "¡Planilla guardada y actualizada con éxito!");
+            showToast(toastMsg, "success");
 
             // Persistir la planilla en Firestore primero (en batch atómico si cambió el ID de BORRADOR-xxx a PDT-xxx)
             try {
@@ -7791,13 +9760,13 @@
                     submitBtn.disabled = false;
                     submitBtn.style.opacity = '1';
                     submitBtn.style.cursor = 'pointer';
-                    submitBtn.innerHTML = modalStillOpen ? originalSubmitHtml : '📤 Enviar al Administrador';
+                    submitBtn.innerHTML = modalStillOpen ? originalSubmitHtml : '📤 Enviar Planilla';
                 }
                 if (draftBtn) {
                     draftBtn.disabled = false;
                     draftBtn.style.opacity = '1';
                     draftBtn.style.cursor = 'pointer';
-                    draftBtn.innerHTML = modalStillOpen ? originalDraftHtml : '📝 Guardar Borrador';
+                    draftBtn.innerHTML = modalStillOpen ? originalDraftHtml : '📝 Borrador';
                 }
             }
         });
@@ -7881,14 +9850,16 @@
                 if (window._pendingPlanillaUpdates) delete window._pendingPlanillaUpdates[delId];
                 safeSavePlanillasLocalStorage(planillas);
             }
-            if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED', 'PLANILLA_UPDATED', 'PLANILLA_BROCHE_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED'].includes(event.data.type)) {
+            if (['CLIENT_UPDATED', 'CLIENT_DELETED', 'ORDER_UPDATED', 'ORDER_COMPLETED', 'COLLABORATOR_UPDATED', 'PLANILLA_UPDATED', 'PLANILLA_BROCHE_UPDATED', 'PLANILLA_DELETED', 'ROLE_CHANGED', 'EQUIPO_UPDATED', 'EQUIPO_DELETED'].includes(event.data.type)) {
                 cargarDatos();
+                if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
             }
         });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeBrocheModal();
+                closeQuickNuevoEquipoModal();
             }
         });
 

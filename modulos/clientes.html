@@ -21,6 +21,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="../js/modo-seguro.js"></script>
     <script src="../js/registro-auditoria.js"></script>
+    <script src="../js/catalogo-equipos-ar.js"></script>
 
     <style>
         * {
@@ -188,6 +189,172 @@
             margin-bottom: 8px;
         }
 
+        /* Equipos agendados del cliente */
+        .ceq-toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            background: rgba(0, 180, 216, 0.06);
+            border: 1px solid var(--border-color, #1e3656);
+            border-radius: 10px;
+        }
+        .ceq-toolbar select {
+            flex: 1 1 200px;
+            padding: 8px 10px;
+            background: var(--bg-input, #0d1a2d);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #fff);
+            border-radius: 7px;
+            font-size: 13px;
+            outline: none;
+        }
+        .ceq-btn-sec {
+            background: rgba(0, 180, 216, 0.12);
+            color: var(--color-blue, #00b4d8);
+            border: 1px solid var(--color-blue, #00b4d8);
+            border-radius: 7px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+        .ceq-btn-sec:hover { filter: brightness(1.12); }
+        .ceq-btn-import {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+        .ceq-form-box {
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid var(--color-blue, #00b4d8);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        body.light-mode .ceq-form-box {
+            background: rgba(0, 136, 204, 0.04);
+        }
+        .ceq-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .ceq-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+        .ceq-field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary, #94a3b8);
+            margin-bottom: 4px;
+        }
+        .ceq-field input, .ceq-field select, .ceq-field textarea {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--bg-input, #0d1a2d);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #fff);
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+        }
+        .ceq-field input:focus, .ceq-field select:focus, .ceq-field textarea:focus {
+            border-color: var(--color-blue, #00b4d8);
+        }
+        .ceq-cat-wrap {
+            position: relative;
+            margin-bottom: 10px;
+        }
+        .ceq-cat-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            overflow-y: auto;
+            background: var(--bg-card, #16243d);
+            border: 1px solid var(--color-blue, #00b4d8);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            z-index: 40;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        .ceq-cat-sug-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 12.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .ceq-cat-sug-item:hover {
+            background: rgba(0, 180, 216, 0.16);
+        }
+        .ceq-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color, #1e3656);
+            border-left: 3px solid var(--color-blue, #00b4d8);
+            border-radius: 9px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .ceq-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .ceq-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .ceq-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color, #1e3656);
+            color: var(--text-primary, #fff);
+        }
+        .ceq-pill.gas-legacy { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+        .ceq-pill.gas-eco { background: rgba(20, 184, 166, 0.15); color: #2dd4bf; border-color: rgba(20, 184, 166, 0.4); }
+        .ceq-pill.gas-std { background: rgba(168, 85, 247, 0.14); color: #c084fc; border-color: rgba(168, 85, 247, 0.4); }
+        .ceq-pill.tech-inv { background: rgba(0, 230, 118, 0.12); color: #00e676; border-color: rgba(0, 230, 118, 0.35); }
+        .ceq-pill.tech-onoff { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+        .ceq-pill.id-tag { background: rgba(0, 180, 216, 0.15); color: var(--color-blue, #00b4d8); border-color: rgba(0, 180, 216, 0.4); font-family: monospace; }
+        .ceq-meta-row {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-secondary, #94a3b8);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        @media (max-width: 640px) {
+            .ceq-grid-2, .ceq-grid-3 { grid-template-columns: 1fr; }
+        }
+
         /* Toasts */
         #toastContainer {
             position: fixed;
@@ -297,6 +464,10 @@
                 <span>Con Domicilio:</span>
                 <strong id="statClientsWithAddr">0</strong>
             </div>
+            <div class="stat-pill">
+                <span>❄️ Equipos Agendados:</span>
+                <strong id="statTotalClientEquipos">0</strong>
+            </div>
         </div>
 
         <div id="clientsHeaderActions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -402,6 +573,159 @@
     </div>
 
     <!-- ========================================== -->
+    <!-- MODAL EQUIPOS AGENDADOS DEL CLIENTE        -->
+    <!-- ========================================== -->
+    <div id="modalEquiposCliente" class="modal-overlay" style="z-index: 3100;">
+        <div class="modal-content" style="max-width: 780px; width: 96%; max-height: 92vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span>❄️ Equipos Agendados —</span>
+                    <span id="ceqClientNameTitle" style="color: var(--color-blue); font-weight: 700;">Cliente</span>
+                    <span id="ceqClientCountBadge" class="ceq-pill id-tag" style="font-size:11px;">0</span>
+                </h3>
+                <button type="button" class="modal-close" onclick="closeClientEquiposModal()">&times;</button>
+            </div>
+
+            <div class="ceq-toolbar" style="margin-top: 12px;">
+                <select id="ceqFilterDomicilio" onchange="renderClientEquiposList()">
+                    <option value="">Todos los domicilios</option>
+                </select>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="ceq-btn-sec ceq-btn-import" onclick="importClientEquiposFromPlanillas()" title="Busca equipos cargados en planillas anteriores de este cliente y los agenda sin duplicar">
+                        📥 Importar de Planillas
+                    </button>
+                    <button type="button" class="btn-action-primary" style="padding: 8px 14px; font-size: 12px;" onclick="openClientEquipoForm()">
+                        + Agregar Equipo
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUB-FORMULARIO AGREGAR / EDITAR EQUIPO INSTALADO -->
+            <div id="ceqFormWrapper" class="ceq-form-box" style="display: none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+                    <strong id="ceqFormTitle" style="color: var(--color-blue); font-size: 14px;">+ Agendar Equipo al Cliente</strong>
+                    <button type="button" onclick="closeClientEquipoForm()" style="background:none; border:none; color:var(--text-secondary); font-size:18px; cursor:pointer;">&times;</button>
+                </div>
+
+                <form id="formEquipoCliente" onsubmit="handleSaveClientEquipo(event)" style="display:flex; flex-direction:column; gap:10px;">
+                    <input type="hidden" id="ceq-id-edit" value="">
+                    <input type="hidden" id="ceq-catalogo-id" value="">
+                    <input type="hidden" id="ceq-catalogo-codigo" value="">
+
+                    <div class="ceq-cat-wrap">
+                        <div class="ceq-field">
+                            <label>🔍 Buscar en Catálogo de Equipos (opcional — autocompleta Marca, Modelo, Frigorías y Gas)</label>
+                            <input type="text" id="ceq-catalogo-search" placeholder="Ej: TCL R22, BGH BSE23CJ, Conqueror 4500, Surrey Inverter..." autocomplete="off">
+                        </div>
+                        <div id="ceq-catalogo-suggestions" class="ceq-cat-suggestions" style="display: none;"></div>
+                    </div>
+
+                    <div class="ceq-grid-3">
+                        <div class="ceq-field">
+                            <label>Domicilio / Sucursal</label>
+                            <select id="ceq-domicilio"></select>
+                        </div>
+                        <div class="ceq-field">
+                            <label>N° / Identificador</label>
+                            <input type="text" id="ceq-identificador" maxlength="40" placeholder="Ej: 1, 04, 140, Aire Living">
+                        </div>
+                        <div class="ceq-field">
+                            <label>Ubicación (Ambiente) <span style="color:#ef4444;">*</span></label>
+                            <input type="text" id="ceq-ubicacion" required placeholder="Ej: Star living, Dormitorio principal">
+                        </div>
+                    </div>
+
+                    <div class="ceq-grid-3">
+                        <div class="ceq-field">
+                            <label>Tipo de Equipo</label>
+                            <select id="ceq-tipo">
+                                <option value="split">Split Muro</option>
+                                <option value="piso_techo">Piso Techo</option>
+                                <option value="cassette">Cassette</option>
+                                <option value="central">Central / Ducto</option>
+                                <option value="ventana">Ventana</option>
+                                <option value="rooftop">Rooftop</option>
+                                <option value="portatil">Portátil</option>
+                                <option value="multi_split">Multi Split</option>
+                                <option value="vrf">VRF / VRV</option>
+                                <option value="heladera_nofrost">Heladera No Frost</option>
+                                <option value="heladera_ciclica">Heladera Cíclica</option>
+                                <option value="freezer_horizontal">Freezer Horizontal</option>
+                                <option value="exhibidora_vertical">Exhibidora Vertical</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="ceq-field">
+                            <label>Tecnología</label>
+                            <select id="ceq-tecnologia">
+                                <option value="on_off">On/Off</option>
+                                <option value="inverter">Inverter</option>
+                            </select>
+                        </div>
+                        <div class="ceq-field">
+                            <label>Refrigerante / Gas</label>
+                            <select id="ceq-refrigerante">
+                                <option value="">Sin especificar</option>
+                                <option value="R410A">R410A</option>
+                                <option value="R32">R32</option>
+                                <option value="R22">R22</option>
+                                <option value="R407C">R407C</option>
+                                <option value="R290">R290</option>
+                                <option value="R600a">R600a</option>
+                                <option value="R134a">R134a</option>
+                                <option value="R404A">R404A</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="ceq-grid-3">
+                        <div class="ceq-field">
+                            <label>Marca</label>
+                            <input type="text" id="ceq-marca" list="ceq-marcas-list" placeholder="Ej: BGH, TCL, Conqueror, Surrey">
+                            <datalist id="ceq-marcas-list"></datalist>
+                        </div>
+                        <div class="ceq-field">
+                            <label>Modelo</label>
+                            <input type="text" id="ceq-modelo" placeholder="Ej: TAC-24CHS/BGA, BSE23CJ">
+                        </div>
+                        <div class="ceq-field">
+                            <label>Capacidad (fg / W / BTU)</label>
+                            <input type="text" id="ceq-capacidad" placeholder="Ej: 5800 fg, 5.150w, 3000">
+                            <div id="ceq-cap-hint" style="font-size:11px; color:var(--color-blue); margin-top:3px; min-height:14px;"></div>
+                        </div>
+                    </div>
+
+                    <div class="ceq-grid-2">
+                        <div class="ceq-field">
+                            <label>Última Medición (Presión / Consumo)</label>
+                            <input type="text" id="ceq-ultima-presion" placeholder="Ej: 59.9 psi / 3.2K">
+                        </div>
+                        <div class="ceq-field">
+                            <label>Notas del Equipo</label>
+                            <input type="text" id="ceq-notas" placeholder="Ej: Solo Frío, unidad exterior en terraza...">
+                        </div>
+                    </div>
+
+                    <label id="ceq-add-catalog-wrap" style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer; margin-top:2px;">
+                        <input type="checkbox" id="ceq-save-to-catalog" style="width:15px; height:15px; cursor:pointer;">
+                        <span>Si no existe, guardar también esta Marca/Modelo en la <strong>Base de Datos general de Equipos</strong></span>
+                    </label>
+
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                        <button type="button" onclick="closeClientEquipoForm()" class="save-btn" style="width:auto; margin:0; padding:8px 14px; background:rgba(255,255,255,0.06); color:var(--text-primary); border:1px solid var(--border-color); font-size:12px;">Cancelar</button>
+                        <button type="submit" class="btn-action-primary" style="padding:8px 18px; font-size:12px;">Guardar Equipo</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- LISTADO DE EQUIPOS DEL CLIENTE -->
+            <div id="clientEquiposListContainer" style="max-height: 430px; overflow-y: auto; padding-right: 4px;">
+                <!-- Dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
     <!-- MODAL HISTORIAL CLIENTE                    -->
     <!-- ========================================== -->
     <div id="modalHistorialCliente" class="modal-overlay">
@@ -459,7 +783,44 @@
                 try {
                     clientes = JSON.parse(e.newValue) || [];
                     renderClientsTable();
+                    if (activeEquiposClientId && document.getElementById('modalEquiposCliente')?.classList.contains('show')) {
+                        renderClientEquiposList();
+                    }
                 } catch(err) {}
+            }
+            if (e.key === 'electrofrio_equipos') {
+                try {
+                    catalogoEquipos = buildMergedCatalogoEquipos(JSON.parse(e.newValue) || []);
+                    refreshCeqMarcasDatalist();
+                } catch(err) {}
+            }
+            if (e.key === 'electrofrio_worksheets') {
+                try { planillas = JSON.parse(e.newValue) || []; } catch(err) {}
+            }
+        });
+
+        window.addEventListener('message', (event) => {
+            if (!event.data) return;
+            if (event.data.type === 'CLIENT_UPDATED' || event.data.type === 'CLIENT_DELETED') {
+                try {
+                    const cached = JSON.parse(localStorage.getItem('electrofrio_clients') || '[]');
+                    const { filtered } = normalizeAndMigrateClients(cached);
+                    filtered.sort(compareClientsDescending);
+                    clientes = filtered;
+                    renderClientsTable();
+                    if (activeEquiposClientId && document.getElementById('modalEquiposCliente')?.classList.contains('show')) {
+                        renderClientEquiposList();
+                    }
+                } catch(err) {}
+            }
+            if (event.data.type === 'EQUIPO_UPDATED' || event.data.type === 'EQUIPO_DELETED') {
+                try {
+                    catalogoEquipos = buildMergedCatalogoEquipos(JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'));
+                    refreshCeqMarcasDatalist();
+                } catch(err) {}
+            }
+            if (event.data.type === 'PLANILLA_UPDATED') {
+                try { planillas = JSON.parse(localStorage.getItem('electrofrio_worksheets') || '[]'); } catch(err) {}
             }
         });
 
@@ -467,6 +828,45 @@
         let clientes = [];
         let planillas = [];
         let ordenesTrabajo = [];
+        let catalogoEquipos = [];
+        let activeEquiposClientId = '';
+
+        function buildMergedCatalogoEquipos(storedList) {
+            const base = (window.EquiposCatalogoAR && typeof window.EquiposCatalogoAR.build === 'function')
+                ? window.EquiposCatalogoAR.build()
+                : [];
+            const stored = Array.isArray(storedList) ? storedList : [];
+            const seenKeys = new Set();
+            const normKey = (e) => String((e.marca || '') + '|' + (e.modelo || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const merged = [];
+            stored.forEach(e => {
+                if (!e) return;
+                seenKeys.add(normKey(e));
+                merged.push(e);
+            });
+            base.forEach(e => {
+                const k = normKey(e);
+                if (!seenKeys.has(k)) {
+                    seenKeys.add(k);
+                    merged.push(e);
+                }
+            });
+            return merged;
+        }
+
+        function refreshCeqMarcasDatalist() {
+            const dl = document.getElementById('ceq-marcas-list');
+            if (!dl) return;
+            const marcas = [...new Set([
+                ...((window.EquiposCatalogoAR && window.EquiposCatalogoAR.MARCAS_AIRES_AR) || []),
+                ...catalogoEquipos.map(e => e.marca).filter(Boolean)
+            ])].sort((a, b) => a.localeCompare(b, 'es'));
+            dl.innerHTML = marcas.map(m => `<option value="${escapeHtml(m)}">`).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
 
         // 4. TOAST NOTIFICATIONS
         function showToast(message, type = 'info') {
@@ -704,10 +1104,14 @@
 
             const filteredClients = clientes.filter(c => {
                 const addrsStr = (Array.isArray(c.addresses) ? c.addresses.join(' ') : (c.address || '')).toLowerCase();
+                const eqStr = Array.isArray(c.equipos)
+                    ? c.equipos.map(e => `${e.marca || ''} ${e.modelo || ''} ${e.ubicacion || ''} ${e.identificador || ''} ${e.refrigerante || ''}`).join(' ').toLowerCase()
+                    : '';
                 return (c.clientCode || c.id || '').toLowerCase().includes(searchVal) ||
                     (c.name || '').toLowerCase().includes(searchVal) ||
                     (c.cuit || '').toLowerCase().includes(searchVal) ||
                     addrsStr.includes(searchVal) ||
+                    eqStr.includes(searchVal) ||
                     (c.phone || '').toLowerCase().includes(searchVal);
             });
 
@@ -721,6 +1125,9 @@
                 return addrs.some(a => a && a !== 'Sin especificar' && a !== 'Sin domicilio');
             }).length;
             document.getElementById('statClientsWithAddr').textContent = withAddrCount;
+            const totalClientEquipos = clientes.reduce((acc, c) => acc + (Array.isArray(c.equipos) ? c.equipos.length : 0), 0);
+            const statEqEl = document.getElementById('statTotalClientEquipos');
+            if (statEqEl) statEqEl.textContent = totalClientEquipos;
 
             if (filteredClients.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:30px;">No se encontraron clientes con el filtro de búsqueda.</td></tr>`;
@@ -755,6 +1162,11 @@
                     </div>
                 ` : '<span style="color:var(--text-muted); font-style:italic;">Sin teléfono</span>';
 
+                const eqCount = Array.isArray(c.equipos) ? c.equipos.length : 0;
+                const eqBtnStyle = eqCount > 0
+                    ? 'width:auto; margin:0; padding:5px 8px; font-size:11px; background-color:rgba(16,185,129,0.18); border:1px solid #10b981; color:#34d399; font-weight:700;'
+                    : 'width:auto; margin:0; padding:5px 8px; font-size:11px; background-color:rgba(148,163,184,0.12); border:1px solid var(--border-color); color:var(--text-secondary);';
+
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td data-label="ID / Código" style="font-weight:700; color:var(--color-blue); font-size:12px;">${clientCode}</td>
@@ -764,6 +1176,7 @@
                     <td data-label="CUIT / DNI" style="font-size:12px;">${c.cuit || '-'}</td>
                     <td data-label="Acciones" style="text-align:center;">
                         <div style="display:flex; gap:6px; justify-content:center; flex-wrap:nowrap;">
+                            <button class="save-btn" style="${eqBtnStyle}" onclick="openClientEquiposModal('${c.id || c.clientCode}')" title="Ver y agendar equipos instalados de este cliente">❄️ Equipos${eqCount > 0 ? ` (${eqCount})` : ''}</button>
                             <button class="save-btn" style="width:auto; margin:0; padding:5px 8px; font-size:11px;" onclick="openNewClientModal('${c.id || c.clientCode}')">✏️ Editar</button>
                             <button class="save-btn" style="width:auto; margin:0; padding:5px 8px; font-size:11px; background-color:rgba(0,180,216,0.18); border:1px solid var(--color-blue); color:var(--color-blue);" onclick="viewClientHistory('${c.id || c.clientCode}')">📋 Historial</button>
                             <button class="save-btn" style="width:auto; margin:0; padding:5px 8px; font-size:11px; background-color:#7a1a1a; color:white; border-color:#992020;" onclick="deleteClient('${c.id || c.clientCode}')">🗑️</button>
@@ -977,8 +1390,9 @@
                 return;
             }
 
-            // Preparar objeto de cliente
+            // Preparar objeto de cliente preservando equipos agendados existentes
             const finalId = editId || ('cli-' + Date.now());
+            const existingForSave = editId ? clientes.find(c => c.id === editId) : null;
             const clientData = {
                 id: finalId,
                 clientCode: code,
@@ -990,6 +1404,7 @@
                 addresses: addresses,
                 addressesMaps: addressesMaps,
                 addressMapsLinks: addressMapsLinks,
+                equipos: Array.isArray(existingForSave?.equipos) ? existingForSave.equipos : [],
                 updatedAt: new Date().toISOString()
             };
 
@@ -1178,7 +1593,610 @@
             window.ElectroFrioAudit.crearBotonRegistro('clientes', '#clientsHeaderActions', { prepend: true, label: 'Registro' });
         }
 
-        // 9. VER HISTORIAL DE CLIENTE
+        // 9. AGENDA DE EQUIPOS INSTALADOS POR CLIENTE
+        function getActiveEquiposClient() {
+            if (!activeEquiposClientId) return null;
+            return clientes.find(c => c.id === activeEquiposClientId || c.clientCode === activeEquiposClientId) || null;
+        }
+
+        function getClientAddressesClean(client) {
+            if (!client) return ['Sin especificar'];
+            const raw = Array.isArray(client.addresses) && client.addresses.length > 0 ? client.addresses : [client.address || 'Sin especificar'];
+            const clean = raw.map(a => String(a || '').trim()).filter(Boolean);
+            return clean.length > 0 ? clean : ['Sin especificar'];
+        }
+
+        function normalizeTxtEq(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
+        function populateCeqDomicilioSelects(client) {
+            const addrs = getClientAddressesClean(client);
+            const eqs = Array.isArray(client?.equipos) ? client.equipos : [];
+            const allAddrs = [...new Set([...addrs, ...eqs.map(e => e.domicilio).filter(Boolean)])];
+
+            const filterSel = document.getElementById('ceqFilterDomicilio');
+            if (filterSel) {
+                const prev = filterSel.value;
+                filterSel.innerHTML = '<option value="">Todos los domicilios (' + eqs.length + ')</option>' +
+                    allAddrs.map(a => {
+                        const cnt = eqs.filter(e => normalizeTxtEq(e.domicilio || addrs[0]) === normalizeTxtEq(a)).length;
+                        return `<option value="${escapeHtml(a)}">📍 ${escapeHtml(a)} (${cnt})</option>`;
+                    }).join('');
+                if ([...filterSel.options].some(o => o.value === prev)) filterSel.value = prev;
+            }
+
+            const formSel = document.getElementById('ceq-domicilio');
+            if (formSel) {
+                formSel.innerHTML = allAddrs.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+            }
+        }
+
+        async function persistClientEquipos(client, equiposArr, auditSummary) {
+            client.equipos = equiposArr;
+            client.updatedAt = new Date().toISOString();
+            localStorage.setItem('electrofrio_clients', JSON.stringify(clientes));
+            renderClientsTable();
+            populateCeqDomicilioSelects(client);
+            renderClientEquiposList();
+            window.parent.postMessage({ type: 'CLIENT_UPDATED', clientId: client.id }, '*');
+
+            if (typeof db !== 'undefined' && db && client.id) {
+                try {
+                    await db.collection('clientes').doc(client.id).set({
+                        equipos: client.equipos,
+                        updatedAt: client.updatedAt
+                    }, { merge: true });
+                } catch (err) {
+                    console.warn('Sincronización diferida de equipos del cliente:', err);
+                }
+            }
+
+            if (window.ElectroFrioAudit && auditSummary) {
+                window.ElectroFrioAudit.registrarEvento({
+                    modulo: 'clientes',
+                    accion: 'EDICION',
+                    entidadTipo: 'Equipo de Cliente',
+                    entidadId: client.id,
+                    entidadCodigo: client.clientCode || client.id,
+                    entidadTitulo: client.name || '',
+                    coleccion: 'clientes',
+                    resumen: auditSummary,
+                    snapshot: { id: client.id, name: client.name, equiposCount: client.equipos.length },
+                    restaurable: false
+                });
+            }
+        }
+
+        window.openClientEquiposModal = function(clientId) {
+            const client = clientes.find(c => c.id === clientId || c.clientCode === clientId);
+            if (!client) return;
+            activeEquiposClientId = client.id;
+            document.getElementById('ceqClientNameTitle').textContent = client.name || 'Cliente';
+            closeClientEquipoForm();
+            refreshCeqMarcasDatalist();
+            populateCeqDomicilioSelects(client);
+            renderClientEquiposList();
+
+            const modal = document.getElementById('modalEquiposCliente');
+            if (modal) modal.classList.add('show');
+        };
+
+        window.closeClientEquiposModal = function() {
+            closeClientEquipoForm();
+            const modal = document.getElementById('modalEquiposCliente');
+            if (modal) modal.classList.remove('show');
+        };
+
+        window.openClientEquipoForm = function(eqId = null) {
+            const client = getActiveEquiposClient();
+            if (!client) return;
+            const wrap = document.getElementById('ceqFormWrapper');
+            const form = document.getElementById('formEquipoCliente');
+            if (!wrap || !form) return;
+            form.reset();
+            populateCeqDomicilioSelects(client);
+
+            const eq = eqId ? (client.equipos || []).find(e => e.id === eqId) : null;
+            document.getElementById('ceqFormTitle').textContent = eq ? '✏️ Editar Equipo del Cliente' : '+ Agendar Equipo al Cliente';
+            document.getElementById('ceq-id-edit').value = eq ? eq.id : '';
+            document.getElementById('ceq-catalogo-id').value = eq ? (eq.catalogoId || '') : '';
+            document.getElementById('ceq-catalogo-codigo').value = eq ? (eq.catalogoCodigo || '') : '';
+            document.getElementById('ceq-catalogo-search').value = '';
+            document.getElementById('ceq-catalogo-suggestions').style.display = 'none';
+            document.getElementById('ceq-save-to-catalog').checked = false;
+
+            const activeFilterAddr = document.getElementById('ceqFilterDomicilio')?.value || '';
+            const domSel = document.getElementById('ceq-domicilio');
+            if (eq && eq.domicilio) {
+                if (![...domSel.options].some(o => o.value === eq.domicilio)) {
+                    const opt = document.createElement('option');
+                    opt.value = eq.domicilio;
+                    opt.textContent = eq.domicilio;
+                    domSel.appendChild(opt);
+                }
+                domSel.value = eq.domicilio;
+            } else if (activeFilterAddr && [...domSel.options].some(o => o.value === activeFilterAddr)) {
+                domSel.value = activeFilterAddr;
+            }
+
+            if (eq) {
+                document.getElementById('ceq-identificador').value = eq.identificador || '';
+                document.getElementById('ceq-ubicacion').value = eq.ubicacion || '';
+                const tipoSel = document.getElementById('ceq-tipo');
+                if ([...tipoSel.options].some(o => o.value === eq.tipo)) tipoSel.value = eq.tipo;
+                else tipoSel.value = 'otro';
+                document.getElementById('ceq-tecnologia').value = eq.tecnologia || 'on_off';
+                document.getElementById('ceq-refrigerante').value = eq.refrigerante || '';
+                document.getElementById('ceq-marca').value = eq.marca || '';
+                document.getElementById('ceq-modelo').value = eq.modelo || '';
+                document.getElementById('ceq-capacidad').value = eq.capacidad || '';
+                document.getElementById('ceq-ultima-presion').value = eq.ultimaPresion || '';
+                document.getElementById('ceq-notas').value = eq.notas || '';
+            } else {
+                const nextNum = (client.equipos || []).length + 1;
+                document.getElementById('ceq-identificador').placeholder = `N° ${nextNum} (ej: ${nextNum}, 04, Aire Living)`;
+            }
+            updateCeqCapacidadHint();
+            wrap.style.display = 'block';
+            setTimeout(() => document.getElementById('ceq-catalogo-search')?.focus(), 80);
+        };
+
+        window.closeClientEquipoForm = function() {
+            const wrap = document.getElementById('ceqFormWrapper');
+            if (wrap) wrap.style.display = 'none';
+            const sug = document.getElementById('ceq-catalogo-suggestions');
+            if (sug) sug.style.display = 'none';
+        };
+
+        function updateCeqCapacidadHint() {
+            const hint = document.getElementById('ceq-cap-hint');
+            const val = document.getElementById('ceq-capacidad')?.value || '';
+            if (!hint) return;
+            const CAT = window.EquiposCatalogoAR;
+            if (!CAT || !CAT.parseFrigoriasInput || !val.trim()) {
+                hint.textContent = '';
+                return;
+            }
+            const parsed = CAT.parseFrigoriasInput(val);
+            if (parsed.frigorias >= 500) {
+                hint.textContent = parsed.converted
+                    ? `${parsed.originalValue.toLocaleString('es-AR')} ${parsed.unit} ≈ ${parsed.frigorias.toLocaleString('es-AR')} fg`
+                    : `${parsed.frigorias.toLocaleString('es-AR')} fg ≈ ${CAT.frigoriasToBtu(parsed.frigorias).toLocaleString('es-AR')} BTU`;
+            } else {
+                hint.textContent = '';
+            }
+        }
+        document.getElementById('ceq-capacidad')?.addEventListener('input', updateCeqCapacidadHint);
+
+        // Autocompletado de Catálogo dentro del modal de Equipos del Cliente
+        (function setupCeqCatalogoAutocomplete() {
+            const inp = document.getElementById('ceq-catalogo-search');
+            const sug = document.getElementById('ceq-catalogo-suggestions');
+            if (!inp || !sug) return;
+
+            const render = () => {
+                const q = normalizeTxtEq(inp.value);
+                const terms = q.split(/\s+/).filter(Boolean);
+                const CAT = window.EquiposCatalogoAR;
+                const matches = catalogoEquipos.filter(e => {
+                    if (!terms.length) return (e.categoria || 'climatizacion') === 'climatizacion';
+                    const hay = normalizeTxtEq([
+                        e.codigo, e.marca, e.modelo, e.linea,
+                        CAT?.TIPOS?.[e.tipo] || e.tipo,
+                        e.frigorias, e.capacidad, e.refrigerante,
+                        CAT?.TECNOLOGIAS?.[e.tecnologia] || e.tecnologia
+                    ].join(' '));
+                    return terms.every(t => hay.includes(t));
+                }).slice(0, 20);
+
+                if (!matches.length) {
+                    sug.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:var(--text-muted);">Sin coincidencias en catálogo. Podés cargar Marca/Modelo manualmente abajo y tildar "Guardar en Catálogo".</div>`;
+                    sug.style.display = 'block';
+                    return;
+                }
+
+                sug.innerHTML = matches.map((e, i) => {
+                    const tipoLbl = CAT?.TIPOS?.[e.tipo] || e.tipo || '';
+                    const techLbl = CAT?.TECNOLOGIAS?.[e.tecnologia] || e.tecnologia || '';
+                    return `<div class="ceq-cat-sug-item" data-idx="${i}">
+                        <div>
+                            <strong>${escapeHtml(e.marca)}</strong> <span style="font-family:monospace; color:var(--color-blue);">${escapeHtml(e.modelo)}</span>
+                            <div style="font-size:11px; color:var(--text-secondary);">${escapeHtml(tipoLbl)} · ${escapeHtml(techLbl)}${e.linea ? ' · ' + escapeHtml(e.linea) : ''}</div>
+                        </div>
+                        <div style="text-align:right; flex-shrink:0;">
+                            <div style="font-weight:700; font-size:12px;">${escapeHtml(e.capacidad || (e.frigorias ? e.frigorias + ' fg' : ''))}</div>
+                            <div style="font-size:11px; color:${e.refrigerante === 'R22' ? '#f87171' : '#c084fc'}; font-weight:700;">${escapeHtml(e.refrigerante || '')}</div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                sug.querySelectorAll('.ceq-cat-sug-item').forEach((el, idx) => {
+                    el.onmousedown = (ev) => ev.preventDefault();
+                    el.onclick = () => {
+                        const chosen = matches[idx];
+                        if (!chosen) return;
+                        document.getElementById('ceq-catalogo-id').value = chosen.id || '';
+                        document.getElementById('ceq-catalogo-codigo').value = chosen.codigo || '';
+                        document.getElementById('ceq-marca').value = chosen.marca || '';
+                        document.getElementById('ceq-modelo').value = chosen.modelo || '';
+                        document.getElementById('ceq-capacidad').value = chosen.capacidad || (chosen.frigorias ? `${chosen.frigorias} fg` : '');
+                        const tipoSel = document.getElementById('ceq-tipo');
+                        if ([...tipoSel.options].some(o => o.value === chosen.tipo)) tipoSel.value = chosen.tipo;
+                        else tipoSel.value = 'otro';
+                        if (chosen.tecnologia === 'inverter' || chosen.tecnologia === 'on_off') {
+                            document.getElementById('ceq-tecnologia').value = chosen.tecnologia;
+                        }
+                        const gasSel = document.getElementById('ceq-refrigerante');
+                        if (chosen.refrigerante && [...gasSel.options].some(o => o.value === chosen.refrigerante)) {
+                            gasSel.value = chosen.refrigerante;
+                        }
+                        inp.value = `${chosen.marca} ${chosen.modelo} (${chosen.capacidad || ''}${chosen.refrigerante ? ' · ' + chosen.refrigerante : ''})`;
+                        sug.style.display = 'none';
+                        updateCeqCapacidadHint();
+                    };
+                });
+                sug.style.display = 'block';
+            };
+
+            inp.addEventListener('input', render);
+            inp.addEventListener('focus', render);
+            document.addEventListener('click', (e) => {
+                if (e.target !== inp && !sug.contains(e.target)) sug.style.display = 'none';
+            });
+        })();
+
+        async function saveEquipoToGlobalCatalogIfNeeded(eqData) {
+            const CAT = window.EquiposCatalogoAR;
+            if (!eqData.marca) return null;
+            let stored = [];
+            try { stored = JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'); } catch(e) {}
+            const normStr = (s) => normalizeTxtEq(s).replace(/[^a-z0-9]/g, '');
+            const parsedFg = CAT?.parseFrigoriasInput ? CAT.parseFrigoriasInput(eqData.capacidad) : { frigorias: 0 };
+            const fg = parsedFg.frigorias >= 500 ? parsedFg.frigorias : 3000;
+            const modeloFinal = eqData.modelo || `Genérico ${fg}fg${eqData.refrigerante ? ' (' + eqData.refrigerante + ')' : ''}`;
+
+            const existing = stored.find(e => normStr(e.marca) === normStr(eqData.marca) && normStr(e.modelo) === normStr(modeloFinal));
+            if (existing) return existing;
+
+            const maxCode = stored.reduce((m, e) => {
+                const mm = String(e.codigo || '').match(/EQ-(\d+)/i);
+                return Math.max(m, mm ? parseInt(mm[1], 10) : 0);
+            }, 0);
+            const id = 'eq_' + (CAT ? CAT.slug(eqData.marca + '_' + modeloFinal) : Date.now());
+            const ahora = new Date().toISOString();
+            const newCat = {
+                id,
+                codigo: 'EQ-' + String(maxCode + 1).padStart(4, '0'),
+                categoria: CAT ? CAT.inferCategoria({ tipo: eqData.tipo, frigorias: fg }) : 'climatizacion',
+                tipo: eqData.tipo || 'split',
+                tipoPersonalizado: '',
+                marca: eqData.marca,
+                modelo: modeloFinal,
+                linea: '',
+                frigorias: fg,
+                btu: CAT ? CAT.frigoriasToBtu(fg) : null,
+                kw: CAT ? CAT.frigoriasToKw(fg) : null,
+                litros: null,
+                capacidad: fg + ' fg',
+                tecnologia: eqData.tecnologia || 'on_off',
+                refrigerante: eqData.refrigerante || '',
+                funcion: 'frio_calor',
+                estado: eqData.refrigerante === 'R22' ? 'discontinuado' : 'vigente',
+                notas: '',
+                origen: 'manual',
+                createdAt: ahora,
+                updatedAt: ahora
+            };
+            stored.push(newCat);
+            try { localStorage.setItem('electrofrio_equipos', JSON.stringify(stored)); } catch(e) {}
+            catalogoEquipos = buildMergedCatalogoEquipos(stored);
+            refreshCeqMarcasDatalist();
+            window.parent.postMessage({ type: 'EQUIPO_UPDATED', equipoId: id }, '*');
+            if (typeof db !== 'undefined' && db) {
+                db.collection('equipos').doc(id).set(newCat, { merge: true }).catch(() => {});
+            }
+            return newCat;
+        }
+
+        window.handleSaveClientEquipo = async function(event) {
+            event.preventDefault();
+            const client = getActiveEquiposClient();
+            if (!client) return;
+
+            const editId = document.getElementById('ceq-id-edit').value.trim();
+            const ubicacion = document.getElementById('ceq-ubicacion').value.trim();
+            if (!ubicacion) {
+                showToast('Ingresá la ubicación / ambiente del equipo', 'warning');
+                return;
+            }
+
+            const rawCap = document.getElementById('ceq-capacidad').value.trim();
+            const CAT = window.EquiposCatalogoAR;
+            let capacidadFinal = rawCap;
+            if (rawCap && CAT?.parseFrigoriasInput) {
+                const parsed = CAT.parseFrigoriasInput(rawCap);
+                if (parsed.frigorias >= 500) {
+                    capacidadFinal = parsed.converted
+                        ? `${parsed.frigorias} fg (${rawCap})`
+                        : `${parsed.frigorias} fg`;
+                }
+            }
+
+            const ahora = new Date().toISOString();
+            const prevList = Array.isArray(client.equipos) ? [...client.equipos] : [];
+            const prevItem = editId ? prevList.find(e => e.id === editId) : null;
+
+            const newObj = {
+                id: editId || ('ceq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                domicilio: document.getElementById('ceq-domicilio').value || getClientAddressesClean(client)[0],
+                identificador: document.getElementById('ceq-identificador').value.trim(),
+                ubicacion,
+                catalogoId: document.getElementById('ceq-catalogo-id').value.trim(),
+                catalogoCodigo: document.getElementById('ceq-catalogo-codigo').value.trim(),
+                tipo: document.getElementById('ceq-tipo').value || 'split',
+                tecnologia: document.getElementById('ceq-tecnologia').value || 'on_off',
+                marca: document.getElementById('ceq-marca').value.trim(),
+                modelo: document.getElementById('ceq-modelo').value.trim(),
+                capacidad: capacidadFinal,
+                refrigerante: document.getElementById('ceq-refrigerante').value,
+                ultimaPresion: document.getElementById('ceq-ultima-presion').value.trim(),
+                notas: document.getElementById('ceq-notas').value.trim(),
+                ultimoServicio: prevItem?.ultimoServicio || '',
+                ultimaPlanillaId: prevItem?.ultimaPlanillaId || '',
+                createdAt: prevItem?.createdAt || ahora,
+                updatedAt: ahora
+            };
+
+            if (document.getElementById('ceq-save-to-catalog')?.checked && newObj.marca) {
+                const catSaved = await saveEquipoToGlobalCatalogIfNeeded(newObj);
+                if (catSaved) {
+                    newObj.catalogoId = catSaved.id;
+                    newObj.catalogoCodigo = catSaved.codigo || '';
+                    if (!newObj.modelo) newObj.modelo = catSaved.modelo;
+                }
+            }
+
+            if (editId) {
+                const idx = prevList.findIndex(e => e.id === editId);
+                if (idx > -1) prevList[idx] = newObj;
+                else prevList.push(newObj);
+            } else {
+                prevList.push(newObj);
+            }
+
+            await persistClientEquipos(
+                client,
+                prevList,
+                `${editId ? 'Editó' : 'Agendó'} equipo (${newObj.marca || ''} ${newObj.modelo || ''} - ${newObj.ubicacion}) en ${client.name}`
+            );
+            closeClientEquipoForm();
+            showToast(editId ? 'Equipo actualizado en la ficha del cliente' : 'Equipo agendado al cliente', 'success');
+        };
+
+        window.deleteClientEquipo = async function(eqId) {
+            const client = getActiveEquiposClient();
+            if (!client) return;
+            const target = (client.equipos || []).find(e => e.id === eqId);
+            if (!target) return;
+            const label = [target.marca, target.modelo, target.ubicacion].filter(Boolean).join(' · ') || 'este equipo';
+            if (!confirm(`¿Quitar "${label}" de los equipos agendados de ${client.name}?`)) return;
+
+            const updated = (client.equipos || []).filter(e => e.id !== eqId);
+            await persistClientEquipos(client, updated, `Quitó equipo (${label}) de ${client.name}`);
+            showToast('Equipo quitado del cliente', 'info');
+        };
+
+        function renderClientEquiposList() {
+            const client = getActiveEquiposClient();
+            const cont = document.getElementById('clientEquiposListContainer');
+            const badge = document.getElementById('ceqClientCountBadge');
+            if (!client || !cont) return;
+
+            const allEqs = Array.isArray(client.equipos) ? client.equipos : [];
+            if (badge) badge.textContent = `${allEqs.length} ${allEqs.length === 1 ? 'equipo' : 'equipos'}`;
+
+            const filterAddr = document.getElementById('ceqFilterDomicilio')?.value || '';
+            const defaultAddr = getClientAddressesClean(client)[0];
+            const visible = filterAddr
+                ? allEqs.filter(e => normalizeTxtEq(e.domicilio || defaultAddr) === normalizeTxtEq(filterAddr))
+                : allEqs;
+
+            if (visible.length === 0) {
+                cont.innerHTML = `<div style="text-align:center; padding:32px 16px; color:var(--text-muted); font-size:13px;">
+                    <div style="font-size:28px; margin-bottom:8px;">❄️</div>
+                    <strong>Este cliente todavía no tiene equipos agendados${filterAddr ? ' en este domicilio' : ''}.</strong><br>
+                    Podés tocar <strong>+ Agregar Equipo</strong> o <strong>📥 Importar de Planillas</strong> para traer los equipos de trabajos ya cargados.
+                </div>`;
+                return;
+            }
+
+            const CAT = window.EquiposCatalogoAR;
+            cont.innerHTML = visible.map((eq, idx) => {
+                const tipoLbl = CAT?.TIPOS?.[eq.tipo] || eq.tipo || 'Equipo';
+                const techCls = eq.tecnologia === 'inverter' ? 'tech-inv' : 'tech-onoff';
+                const techLbl = eq.tecnologia === 'inverter' ? 'Inverter' : 'On/Off';
+                const gasCls = (eq.refrigerante === 'R22' || eq.refrigerante === 'R12') ? 'gas-legacy'
+                    : (eq.refrigerante === 'R32' || eq.refrigerante === 'R600a' || eq.refrigerante === 'R290') ? 'gas-eco'
+                    : 'gas-std';
+                const idLabel = eq.identificador ? `Eq #${eq.identificador.replace(/^#/, '')}` : `Eq #${idx + 1}`;
+                const titleMain = [eq.marca, eq.modelo].filter(Boolean).join(' ') || tipoLbl;
+
+                return `<div class="ceq-card">
+                    <div class="ceq-card-top">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span class="ceq-pill id-tag">${escapeHtml(idLabel)}</span>
+                                <strong style="font-size:14px; color:var(--text-primary);">${escapeHtml(titleMain)}</strong>
+                                ${eq.ubicacion ? `<span style="font-size:12.5px; color:var(--color-blue); font-weight:600;">📍 ${escapeHtml(eq.ubicacion)}</span>` : ''}
+                            </div>
+                            <div class="ceq-badges">
+                                <span class="ceq-pill">${escapeHtml(tipoLbl)}</span>
+                                <span class="ceq-pill ${techCls}">${escapeHtml(techLbl)}</span>
+                                ${eq.capacidad ? `<span class="ceq-pill">⚡ ${escapeHtml(eq.capacidad)}</span>` : ''}
+                                ${eq.refrigerante ? `<span class="ceq-pill ${gasCls}">🧪 ${escapeHtml(eq.refrigerante)}</span>` : ''}
+                                ${eq.catalogoCodigo ? `<span class="ceq-pill" style="opacity:0.8;">Cat: ${escapeHtml(eq.catalogoCodigo)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-shrink:0;">
+                            <button type="button" class="save-btn" style="width:auto; margin:0; padding:5px 9px; font-size:11px;" onclick="openClientEquipoForm('${escapeHtml(eq.id)}')">✏️</button>
+                            <button type="button" class="save-btn" style="width:auto; margin:0; padding:5px 9px; font-size:11px; background:#7a1a1a; color:#fff; border-color:#992020;" onclick="deleteClientEquipo('${escapeHtml(eq.id)}')">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="ceq-meta-row">
+                        ${eq.domicilio ? `<span>🏠 ${escapeHtml(eq.domicilio)}</span>` : ''}
+                        ${eq.ultimaPresion ? `<span>🔧 Últ. medición: <strong style="color:var(--text-primary);">${escapeHtml(eq.ultimaPresion)}</strong></span>` : ''}
+                        ${eq.ultimoServicio ? `<span>📅 Últ. servicio: ${escapeHtml(eq.ultimoServicio)}${eq.ultimaPlanillaId ? ' (' + escapeHtml(eq.ultimaPlanillaId) + ')' : ''}</span>` : ''}
+                        ${eq.notas ? `<span>📝 ${escapeHtml(eq.notas)}</span>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Importador automático de equipos desde planillas previas de este cliente
+        window.importClientEquiposFromPlanillas = async function() {
+            const client = getActiveEquiposClient();
+            if (!client) return;
+            const CAT = window.EquiposCatalogoAR;
+            const clientNameNorm = normalizeTxtEq(client.name);
+
+            const matchingSheets = (planillas || []).filter(p =>
+                p && (p.clientId === client.id || normalizeTxtEq(p.client) === clientNameNorm)
+            );
+            if (!matchingSheets.length) {
+                showToast('No se encontraron planillas previas para este cliente', 'info');
+                return;
+            }
+
+            // Ordenar de más reciente a más antigua para conservar la última medición
+            matchingSheets.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+
+            const existing = Array.isArray(client.equipos) ? [...client.equipos] : [];
+            const candidates = [];
+            const makeKey = (dom, ubi, idf, mar, mod) => {
+                if (ubi) return normalizeTxtEq(dom) + '|u:' + normalizeTxtEq(ubi);
+                if (idf) return normalizeTxtEq(dom) + '|i:' + normalizeTxtEq(idf);
+                return normalizeTxtEq(dom) + '|m:' + normalizeTxtEq(mar + ' ' + mod);
+            };
+            const seen = new Set(existing.map(e => makeKey(e.domicilio || '', e.ubicacion || '', e.identificador || '', e.marca || '', e.modelo || '')));
+
+            const extractFromSheet = (p) => {
+                const out = [];
+                if (Array.isArray(p.areasData)) {
+                    p.areasData.forEach(a => {
+                        if (a && normalizeTxtEq(a.areaKey || a.area).includes('refrig') && Array.isArray(a.equipos)) {
+                            a.equipos.forEach(eq => out.push(eq));
+                        }
+                    });
+                }
+                if (out.length === 0 && typeof p.techDetails === 'string' && /Eq[^:]*:/i.test(p.techDetails)) {
+                    const blocks = p.techDetails.split('||').filter(b => /REFRIGERACI/i.test(b));
+                    blocks.forEach(b => {
+                        const techPart = b.split('| Trabajos:')[0];
+                        const afterPipe = techPart.includes('|') ? techPart.split('|').slice(1).join('|') : techPart;
+                        afterPipe.split(/\s*;\s*(?=Eq[^;:]*:)/i).forEach(seg => {
+                            if (!/^Eq[^:]*:/i.test(seg.trim())) return;
+                            const idM = seg.match(/^Eq\s*#?([^:]+):/i);
+                            const rest = seg.replace(/^Eq[^:]*:\s*/i, '');
+                            const ubiM = rest.match(/\[Ubicación:\s*([^\]]+)\]/i);
+                            let tipo = 'split';
+                            if (/Piso Techo/i.test(rest)) tipo = 'piso_techo';
+                            else if (/Cassette/i.test(rest)) tipo = 'cassette';
+                            else if (/Central/i.test(rest)) tipo = 'central';
+                            else if (/Ventana/i.test(rest)) tipo = 'ventana';
+                            else if (/Rooftop/i.test(rest)) tipo = 'rooftop';
+                            const tecnologia = /\(Inverter\)/i.test(rest) ? 'inverter' : 'on_off';
+                            const cleaned = rest
+                                .replace(/Split Muro|Piso Techo|Cassette|Central Ducto|Ventana|Rooftop|Otro/gi, '')
+                                .replace(/\(Inverter\)|\(On\/Off\)/gi, '')
+                                .replace(/\[Ubicación:[^\]]+\]/gi, '')
+                                .trim();
+                            out.push({
+                                identificador: idM ? idM[1].trim() : '',
+                                tipo,
+                                tecnologia,
+                                modelo: cleaned,
+                                capacidad: '',
+                                gas: '',
+                                ubicacion: ubiM ? ubiM[1].trim() : ''
+                            });
+                        });
+                    });
+                }
+                return out;
+            };
+
+            const defaultAddr = getClientAddressesClean(client)[0];
+            matchingSheets.forEach(p => {
+                const eqs = extractFromSheet(p);
+                const sheetAddr = (p.address && p.address !== 'Sin especificar') ? p.address : defaultAddr;
+                eqs.forEach((rawEq, idx) => {
+                    const parsed = CAT?.parseEquipoFreeText
+                        ? CAT.parseEquipoFreeText(rawEq.modelo || '', rawEq.capacidad || '', rawEq.gas || '')
+                        : { marca: '', modelo: rawEq.modelo || '', capacidad: rawEq.capacidad || '', refrigerante: '', ultimaPresion: rawEq.gas || '' };
+
+                    const marca = rawEq.marca || parsed.marca || '';
+                    const modelo = rawEq.modeloCatalogo || parsed.modelo || (marca ? '' : (rawEq.modelo || ''));
+                    const ubi = (rawEq.ubicacion || '').trim();
+                    const idf = (rawEq.identificador || '').trim();
+                    if (!ubi && !marca && !modelo && !parsed.capacidad) return;
+
+                    const key = makeKey(sheetAddr, ubi, idf, marca, modelo);
+                    if (seen.has(key)) return;
+                    seen.add(key);
+
+                    // Intentar vincular con catálogo si hay marca+modelo
+                    const catMatch = (marca && modelo)
+                        ? catalogoEquipos.find(ce =>
+                            normalizeTxtEq(ce.marca) === normalizeTxtEq(marca) &&
+                            normalizeTxtEq(ce.modelo).replace(/[^a-z0-9]/g, '') === normalizeTxtEq(modelo).replace(/[^a-z0-9]/g, '')
+                        )
+                        : null;
+
+                    const ahora = new Date().toISOString();
+                    candidates.push({
+                        id: 'ceq_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+                        domicilio: sheetAddr,
+                        identificador: idf || String(existing.length + candidates.length + 1),
+                        ubicacion: ubi || `Equipo ${existing.length + candidates.length + 1}`,
+                        catalogoId: rawEq.catalogoId || catMatch?.id || '',
+                        catalogoCodigo: rawEq.catalogoCodigo || catMatch?.codigo || '',
+                        tipo: rawEq.tipo || catMatch?.tipo || 'split',
+                        tecnologia: rawEq.tecnologia || catMatch?.tecnologia || 'on_off',
+                        marca: catMatch?.marca || marca,
+                        modelo: catMatch?.modelo || modelo,
+                        capacidad: parsed.capacidad || rawEq.capacidad || catMatch?.capacidad || '',
+                        refrigerante: rawEq.refrigerante || parsed.refrigerante || catMatch?.refrigerante || '',
+                        ultimaPresion: parsed.ultimaPresion || rawEq.gas || '',
+                        notas: '',
+                        ultimoServicio: p.date || '',
+                        ultimaPlanillaId: p.pdtCode || p.id || '',
+                        createdAt: ahora,
+                        updatedAt: ahora
+                    });
+                });
+            });
+
+            if (candidates.length === 0) {
+                showToast('Todos los equipos de las planillas de este cliente ya están agendados (o no hay equipos registrados en Refrigeración).', 'info');
+                return;
+            }
+
+            const previewLines = candidates.slice(0, 10).map(c =>
+                `• ${c.ubicacion}: ${[c.marca, c.modelo].filter(Boolean).join(' ') || 'Split'} ${c.capacidad} ${c.refrigerante}`.trim()
+            ).join('\n');
+            const moreTxt = candidates.length > 10 ? `\n... y ${candidates.length - 10} más.` : '';
+
+            if (!confirm(`Se encontraron ${candidates.length} equipos en planillas previas de ${client.name}:\n\n${previewLines}${moreTxt}\n\n¿Agendarlos ahora en la ficha del cliente?`)) {
+                return;
+            }
+
+            const updated = existing.concat(candidates);
+            await persistClientEquipos(client, updated, `Importó ${candidates.length} equipos desde planillas previas en ${client.name}`);
+            showToast(`✅ ${candidates.length} equipos agendados desde planillas previas`, 'success');
+        };
+
+        // 10. VER HISTORIAL DE CLIENTE
         window.viewClientHistory = function(id) {
             const client = clientes.find(c => c.id === id);
             if (!client) return;
@@ -1186,6 +2204,15 @@
             document.getElementById('historyClientName').textContent = client.name;
             const container = document.getElementById('clientHistoryContainer');
             container.innerHTML = '';
+
+            const eqCount = Array.isArray(client.equipos) ? client.equipos.length : 0;
+            const eqBanner = document.createElement('div');
+            eqBanner.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; margin-bottom:12px; border-radius:8px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); font-size:12.5px;';
+            eqBanner.innerHTML = `
+                <span>❄️ <strong>${eqCount}</strong> ${eqCount === 1 ? 'equipo agendado' : 'equipos agendados'} en este cliente</span>
+                <button type="button" class="ceq-btn-sec ceq-btn-import" onclick="closeHistoryModal(); openClientEquiposModal('${escapeHtml(client.id)}')">Ver / Agendar Equipos</button>
+            `;
+            container.appendChild(eqBanner);
 
             const clientSheets = planillas.filter(p => p.clientId === id || (p.client && p.client.toLowerCase() === client.name.toLowerCase()));
 
@@ -1224,7 +2251,7 @@
         document.getElementById('searchClientInput')?.addEventListener('input', renderClientsTable);
 
         // Click outside modal
-        ['modalNuevoClienteCentered', 'modalHistorialCliente'].forEach(mId => {
+        ['modalNuevoClienteCentered', 'modalHistorialCliente', 'modalEquiposCliente'].forEach(mId => {
             const m = document.getElementById(mId);
             if (m) {
                 m.addEventListener('click', (e) => {
@@ -1235,6 +2262,13 @@
 
         // 11. INICIALIZACIÓN Y FIRESTORE
         document.addEventListener('DOMContentLoaded', () => {
+            try {
+                catalogoEquipos = buildMergedCatalogoEquipos(JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'));
+                refreshCeqMarcasDatalist();
+            } catch(e) {
+                catalogoEquipos = buildMergedCatalogoEquipos([]);
+            }
+
             const cachedClients = localStorage.getItem('electrofrio_clients');
             if (cachedClients) {
                 try {
@@ -1286,18 +2320,41 @@
                 attachClientsListener();
             }
 
-            // Listener Planillas
-            db.collection('planillas').onSnapshot(snap => {
-                const pList = [];
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    data.id = doc.id;
-                    pList.push(data);
+            // Listener Planillas y Catálogo de Equipos
+            let extraListenersAttached = false;
+            const attachExtraListeners = () => {
+                if (extraListenersAttached) return;
+                extraListenersAttached = true;
+                db.collection('planillas').onSnapshot(snap => {
+                    const pList = [];
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        data.id = doc.id;
+                        pList.push(data);
+                    });
+                    planillas = pList;
+                }, err => {
+                    console.warn("Aviso Firestore planillas listener:", err);
                 });
-                planillas = pList;
-            }, err => {
-                console.warn("Aviso Firestore planillas listener:", err);
-            });
+
+                db.collection('equipos').onSnapshot(snap => {
+                    const eList = [];
+                    snap.forEach(doc => eList.push({ ...doc.data(), id: doc.id }));
+                    if (eList.length > 0) {
+                        try { localStorage.setItem('electrofrio_equipos', JSON.stringify(eList)); } catch(e) {}
+                    }
+                    catalogoEquipos = buildMergedCatalogoEquipos(eList.length > 0 ? eList : JSON.parse(localStorage.getItem('electrofrio_equipos') || '[]'));
+                    refreshCeqMarcasDatalist();
+                }, err => {
+                    console.warn("Aviso Firestore equipos listener:", err);
+                });
+            };
+
+            if (typeof auth !== 'undefined' && auth) {
+                auth.onAuthStateChanged(() => attachExtraListeners());
+            } else {
+                attachExtraListeners();
+            }
         });
     </script>
 </body>

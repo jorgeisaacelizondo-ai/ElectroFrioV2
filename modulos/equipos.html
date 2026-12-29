@@ -422,8 +422,8 @@
                         <datalist id="listaMarcas"></datalist>
                     </div>
                     <div class="input-group">
-                        <label>Modelo <span style="color: #ef4444;">*</span></label>
-                        <input type="text" id="eq-modelo" class="eq-input" required placeholder="Ej: BSI35WCCR / HPK141M00 / Next 8.12">
+                        <label>Modelo <span style="font-weight:400; font-size:11px; color:var(--text-muted);">(opcional si no se ve)</span></label>
+                        <input type="text" id="eq-modelo" class="eq-input" placeholder="Ej: BSI35WCCR (vacío = genérico)">
                     </div>
                 </div>
 
@@ -433,8 +433,8 @@
                         <input type="text" id="eq-linea" class="eq-input" placeholder="Ej: Silent Air / Neo Frost / Concept">
                     </div>
                     <div class="input-group">
-                        <label id="lbl-capacidad">Frigorías <span style="color: #ef4444;">*</span></label>
-                        <input type="number" id="eq-frigorias" class="eq-input" min="500" step="50" placeholder="Ej: 3000">
+                        <label id="lbl-capacidad">Frigorías / Watts <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="eq-frigorias" class="eq-input" inputmode="text" placeholder="Ej: 3000, 5.150, 5150w o 12000 BTU">
                         <input type="text" id="eq-capacidad-texto" class="eq-input" style="display: none;" placeholder="Ej: 360 L">
                         <div class="eq-cap-hint" id="eq-cap-hint"></div>
                     </div>
@@ -686,9 +686,12 @@
             selMarca.innerHTML = '<option value="">Todas las marcas</option>' +
                 marcas.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
 
-            // Datalist global de marcas (todas las cargadas + sugeridas de electrodomésticos AR)
-            const todasMarcas = [...new Set([...equipos.map(e => e.marca).filter(Boolean), ...MARCAS_SUGERIDAS_EXTRA])]
-                .sort((a, b) => a.localeCompare(b, 'es'));
+            // Datalist global de marcas (todas las cargadas + 56 marcas de aires AR + sugeridas de electrodomésticos AR)
+            const todasMarcas = [...new Set([
+                ...equipos.map(e => e.marca).filter(Boolean),
+                ...(CAT.MARCAS_AIRES_AR || []),
+                ...MARCAS_SUGERIDAS_EXTRA
+            ])].sort((a, b) => a.localeCompare(b, 'es'));
             listaMarcas.innerHTML = todasMarcas.map(m => `<option value="${escapeHtml(m)}">`).join('');
 
             // Tecnologías presentes
@@ -871,8 +874,17 @@
             const cat = document.getElementById('eq-categoria').value;
             const hint = document.getElementById('eq-cap-hint');
             if (cat === 'climatizacion') {
-                const fg = Number(document.getElementById('eq-frigorias').value) || 0;
-                hint.textContent = fg ? `≈ ${formatNumber(CAT.frigoriasToBtu(fg))} BTU · ${CAT.frigoriasToKw(fg)} kW · ${(fg / 3024).toFixed(1)} TR` : '';
+                const rawVal = document.getElementById('eq-frigorias').value;
+                const parsed = CAT.parseFrigoriasInput ? CAT.parseFrigoriasInput(rawVal) : { frigorias: Number(rawVal) || 0, converted: false };
+                const fg = parsed.frigorias || 0;
+                if (fg > 0) {
+                    const prefix = parsed.converted
+                        ? `${formatNumber(parsed.originalValue)} ${parsed.unit} → ${formatNumber(fg)} fg · `
+                        : `${formatNumber(fg)} fg · `;
+                    hint.textContent = `${prefix}≈ ${formatNumber(CAT.frigoriasToBtu(fg))} BTU · ${CAT.frigoriasToKw(fg)} kW · ${(fg / 3024).toFixed(1)} TR`;
+                } else {
+                    hint.textContent = '';
+                }
             } else if (cat === 'refrigeracion') {
                 const raw = document.getElementById('eq-capacidad-texto').value.trim();
                 hint.textContent = /^\d+$/.test(raw) ? `Se guardará como ${raw} L` : '';
@@ -913,12 +925,12 @@
             const inpLinea = document.getElementById('eq-linea');
 
             if (cat === 'climatizacion') {
-                lblCap.innerHTML = 'Frigorías <span style="color: #ef4444;">*</span>';
+                lblCap.innerHTML = 'Frigorías / Watts <span style="color: #ef4444;">*</span>';
                 inpFg.style.display = '';
                 inpFg.required = true;
                 inpTxt.style.display = 'none';
-                inpMarca.placeholder = 'Ej: BGH, Surrey, Samsung, LG';
-                inpModelo.placeholder = 'Ej: BSI35WCCR';
+                inpMarca.placeholder = 'Ej: BGH, Surrey, Conqueror, TCL';
+                inpModelo.placeholder = 'Ej: BSI35WCCR (opcional si no se ve)';
                 inpLinea.placeholder = 'Ej: Silent Air Inverter';
             } else if (cat === 'refrigeracion') {
                 lblCap.textContent = 'Capacidad (Litros)';
@@ -1058,10 +1070,12 @@
             const tipo = document.getElementById('eq-tipo').value;
             const tipoPersonalizado = CAT.TIPOS_CUSTOM.has(tipo) ? document.getElementById('eq-tipo-custom').value.trim() : '';
             const marca = document.getElementById('eq-marca').value.trim();
-            const modelo = document.getElementById('eq-modelo').value.trim();
+            let modelo = document.getElementById('eq-modelo').value.trim();
+            const refrigeranteVal = document.getElementById('eq-refrigerante').value;
 
-            if (!marca || !modelo) {
-                showToast('Marca y modelo son obligatorios', 'warning');
+            if (!marca) {
+                showToast('La marca es obligatoria', 'warning');
+                document.getElementById('eq-marca').focus();
                 return;
             }
             if (CAT.TIPOS_CUSTOM.has(tipo) && !tipoPersonalizado) {
@@ -1072,9 +1086,12 @@
 
             let frigorias = null, btu = null, kw = null, litros = null, capacidad = '';
             if (categoria === 'climatizacion') {
-                frigorias = Number(document.getElementById('eq-frigorias').value);
+                const rawFg = document.getElementById('eq-frigorias').value;
+                const parsedFg = CAT.parseFrigoriasInput ? CAT.parseFrigoriasInput(rawFg) : { frigorias: Number(rawFg) || 0 };
+                frigorias = parsedFg.frigorias;
                 if (!frigorias || frigorias < 500) {
-                    showToast('Ingresá las frigorías del equipo de aire acondicionado', 'warning');
+                    showToast('Ingresá una capacidad válida (ej: 3000, 5.150 o 5150w)', 'warning');
+                    document.getElementById('eq-frigorias').focus();
                     return;
                 }
                 btu = CAT.frigoriasToBtu(frigorias);
@@ -1089,6 +1106,12 @@
                 } else {
                     capacidad = rawCap;
                 }
+            }
+
+            // Si el modelo se deja vacío o como "0" / "s/d", generar nombre descriptivo limpio
+            if (!modelo || /^(0|-|s\/d|sin\s*modelo|n\/a)$/i.test(modelo)) {
+                const capLabel = categoria === 'climatizacion' ? `${frigorias}fg` : (capacidad || (CAT.TIPOS[tipo] || tipoPersonalizado || 'Genérico'));
+                modelo = `Genérico ${capLabel}${refrigeranteVal ? ' (' + refrigeranteVal + ')' : ''}`;
             }
 
             const tipoKey = tipoPersonalizado || tipo;
