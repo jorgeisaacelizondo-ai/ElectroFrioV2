@@ -1121,7 +1121,7 @@
             <div class="pa-filters">
                 <div class="pa-week-dropdown" id="weekFilterDropdown">
                     <button type="button" id="weekFilterTrigger" class="pa-select pa-week-trigger" onclick="toggleWeekDropdown(event)" aria-haspopup="true" aria-expanded="false" title="Tildar las semanas para ver">
-                        <span id="weekFilterLabel" class="pa-week-trigger-label">Todas las semanas</span>
+                        <span id="weekFilterLabel" class="pa-week-trigger-label">Semana actual</span>
                         <span class="pa-week-trigger-caret" aria-hidden="true">▾</span>
                     </button>
                     <div id="weekFilterMenu" class="pa-week-menu" role="menu" onclick="event.stopPropagation()"></div>
@@ -1459,8 +1459,8 @@
         const draftFields = {};
         const brocheExpandedMap = new Map();
         const selectedGroups = new Set(DEFAULT_SELECTED_GROUPS);
-        let allWeeksSelected = true;
-        const selectedWeeks = new Set();
+        let allWeeksSelected = false;
+        const selectedWeeks = new Set([getWeekInfo(new Date()).key]);
         let cachedClientes = [];
         let cachedOrdenes = [];
         let cachedPrintMetaLoaded = false;
@@ -1699,6 +1699,8 @@
             const prevRef = new Date(curr.start); prevRef.setDate(curr.start.getDate() - 7);
             const prev = getWeekInfo(prevRef);
             return {
+                current: curr,
+                previous: prev,
                 currentKey: curr.key,
                 previousKey: prev.key,
                 currStart: curr.start, currEnd: curr.end,
@@ -2809,6 +2811,17 @@
             const byWeek = new Map();
             let totalAll = 0;
 
+            // Asegurar siempre la semana actual en el listado (aunque todavía tenga 0 planillas)
+            if (win && win.current) {
+                byWeek.set(win.current.key, {
+                    ...win.current,
+                    total: 0,
+                    isCurrent: true,
+                    isPrev: false,
+                    counts: Object.fromEntries(STATE_GROUPS.map(g => [g.id, 0]))
+                });
+            }
+
             planillas.forEach(p => {
                 if (!p || (p.orderId === '#IMP-HIST' && !p.estadoPDT)) return;
                 const d = parseLocalDate(p.date) || (p.timestamp ? parseLocalDate(p.timestamp) : null);
@@ -2882,7 +2895,13 @@
 
         function isAllWeeksEffectivelySelected(summary) {
             if (allWeeksSelected) return true;
-            return summary.list.length > 0 && summary.list.every(w => selectedWeeks.has(w.key));
+            return summary.list.length > 1 && summary.list.every(w => selectedWeeks.has(w.key));
+        }
+
+        function isOnlyCurrentWeekSelected(win, summary) {
+            if (allWeeksSelected) return false;
+            const checked = getSelectedWeeksList(summary);
+            return checked.length === 1 && checked[0].key === win.currentKey;
         }
 
         window.toggleWeekDropdown = function(ev) {
@@ -2918,12 +2937,23 @@
             } else {
                 if (selectedWeeks.has(weekKey)) selectedWeeks.delete(weekKey);
                 else selectedWeeks.add(weekKey);
-                if (summary.list.length > 0 && summary.list.every(w => selectedWeeks.has(w.key))) {
+                if (summary.list.length > 1 && summary.list.every(w => selectedWeeks.has(w.key))) {
                     allWeeksSelected = true;
                 }
             }
             render();
             if (keepModalSync || document.getElementById('weeksModal')?.classList.contains('open')) {
+                renderWeeksModalContent();
+            }
+        };
+
+        window.selectCurrentWeekFilter = function() {
+            const win = getWeekWindow();
+            allWeeksSelected = false;
+            selectedWeeks.clear();
+            selectedWeeks.add(win.currentKey);
+            render();
+            if (document.getElementById('weeksModal')?.classList.contains('open')) {
                 renderWeeksModalContent();
             }
         };
@@ -2968,7 +2998,9 @@
             const win = getWeekWindow();
             const summary = getWeeklySummary(win);
             const isAll = isAllWeeksEffectivelySelected(summary);
+            const isOnlyCurr = isOnlyCurrentWeekSelected(win, summary);
             const checkedWeeks = getSelectedWeeksList(summary);
+            const currEntry = summary.byWeek.get(win.currentKey);
             const sub = document.getElementById('weeksModalSub');
             const body = document.getElementById('weeksModalBody');
             if (!body) return;
@@ -2984,6 +3016,7 @@
 
             body.innerHTML = `
                 <div class="pa-weeks-quick">
+                    <button type="button" class="pa-weeks-quick-btn ${isOnlyCurr ? 'active' : ''}" onclick="selectCurrentWeekFilter()">📅 Semana actual (${currEntry ? currEntry.total : 0})</button>
                     <button type="button" class="pa-weeks-quick-btn ${isAll ? 'active' : ''}" onclick="selectAllWeeksFilter()">✓ Todas las semanas (${summary.totalAll})</button>
                     <button type="button" class="pa-weeks-quick-btn" onclick="clearSelectedWeeks()" ${checkedWeeks.length === 0 ? 'disabled' : ''}>Destildar</button>
                 </div>
@@ -2995,6 +3028,7 @@
                         ${summary.list.map(w => {
                             const checked = isWeekSelected(w.key);
                             const label = `Semana ${w.num} · ${w.year}`;
+                            const currBadge = w.isCurrent ? ` <span class="pa-week-tag pa-week-current" style="margin-left:4px;">Actual</span>` : '';
                             const pills = STATE_GROUPS
                                 .filter(g => w.counts[g.id] > 0)
                                 .map(g => `<span class="pa-week-pill" style="color:${g.color};">${g.label}: ${w.counts[g.id]}</span>`)
@@ -3005,11 +3039,11 @@
                                         <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleWeekFilter('${escapeHtml(w.key)}', true)">
                                     </td>
                                     <td>
-                                        <div class="pa-client">${escapeHtml(label)}</div>
+                                        <div class="pa-client">${escapeHtml(label)}${currBadge}</div>
                                         <div class="pa-addr">${escapeHtml(w.range)}</div>
                                     </td>
                                     <td style="text-align:center;"><span class="pa-week-total-badge">${w.total}</span></td>
-                                    <td><div class="pa-week-pills">${pills}</div></td>
+                                    <td><div class="pa-week-pills">${pills || '<span class="pa-addr">Sin planillas</span>'}</div></td>
                                 </tr>`;
                         }).join('')}
                     </tbody>
@@ -3031,6 +3065,7 @@
             if (!labelEl || !menuEl) return;
 
             const isAll = isAllWeeksEffectivelySelected(summary);
+            const isOnlyCurr = isOnlyCurrentWeekSelected(win, summary);
             const checkedWeeks = getSelectedWeeksList(summary);
             const checkedTotal = checkedWeeks.reduce((acc, w) => acc + w.total, 0);
             const hasMultipleYears = new Set(summary.list.map(w => w.year)).size > 1;
@@ -3043,7 +3078,9 @@
                 labelEl.textContent = 'Ninguna semana tildada';
             } else if (checkedWeeks.length === 1) {
                 const w0 = checkedWeeks[0];
-                labelEl.textContent = `Semana ${w0.num} (${w0.range}) · ${w0.total}`;
+                labelEl.textContent = w0.isCurrent
+                    ? `Semana ${w0.num} (Actual) · ${w0.total}`
+                    : `Semana ${w0.num} (${w0.range}) · ${w0.total}`;
             } else if (checkedWeeks.length === 2) {
                 labelEl.textContent = `Sem. ${checkedWeeks[0].num} y ${checkedWeeks[1].num} · ${checkedTotal}`;
             } else {
@@ -3058,11 +3095,12 @@
                 : summary.list.map(w => {
                     const checked = isWeekSelected(w.key);
                     const yearSuffix = hasMultipleYears ? ` · ${w.year}` : '';
+                    const currBadge = w.isCurrent ? ` <span class="pa-week-tag pa-week-current" style="margin-left:4px;font-size:9.5px;padding:1px 5px;">Actual</span>` : '';
                     return `
                         <label class="pa-week-opt ${checked ? 'checked' : ''}">
                             <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWeekFilter('${escapeHtml(w.key)}')">
                             <span class="pa-week-opt-main">
-                                <span class="pa-week-opt-title">Semana ${w.num}${yearSuffix}</span>
+                                <span class="pa-week-opt-title">Semana ${w.num}${yearSuffix}${currBadge}</span>
                                 <span class="pa-week-opt-range">${escapeHtml(w.range)}</span>
                             </span>
                             <span class="pa-week-opt-count">${w.total}</span>
@@ -3074,10 +3112,11 @@
                     <label class="pa-week-opt pa-week-opt-all ${isAll ? 'checked' : ''}">
                         <input type="checkbox" ${isAll ? 'checked' : ''} onchange="toggleAllWeeksFilter()">
                         <span class="pa-week-opt-main">
-                            <span class="pa-week-opt-title">Todas las semanas</span>
+                            <span class="pa-week-opt-title">Todas</span>
                         </span>
                         <span class="pa-week-opt-count">${summary.totalAll}</span>
                     </label>
+                    <button type="button" class="pa-week-clear-btn" onclick="selectCurrentWeekFilter()" ${isOnlyCurr ? 'disabled' : ''} title="Volver solo a la semana actual">Actual</button>
                     <button type="button" class="pa-week-clear-btn" onclick="clearSelectedWeeks()" ${checkedWeeks.length === 0 ? 'disabled' : ''} title="Quitar todos los tildes">Destildar</button>
                 </div>
                 <div class="pa-week-menu-list">${weeksHtml}</div>
@@ -3110,7 +3149,10 @@
                 } else if (checkedWeeks.length === 0) {
                     subtitle.textContent = 'Ninguna semana tildada';
                 } else if (checkedWeeks.length === 1) {
-                    subtitle.textContent = `Semana ${checkedWeeks[0].num} (${checkedWeeks[0].range})`;
+                    const w0 = checkedWeeks[0];
+                    subtitle.textContent = w0.isCurrent
+                        ? `Semana ${w0.num} (${w0.range}) · Semana actual`
+                        : `Semana ${w0.num} (${w0.range})`;
                 } else {
                     const preview = checkedWeeks.slice(0, 3).map(w => `Sem. ${w.num}`).join(', ');
                     subtitle.textContent = `${checkedWeeks.length} semanas tildadas (${preview}${checkedWeeks.length > 3 ? '…' : ''})`;
@@ -3315,6 +3357,12 @@
                 let emptyMsg = 'No hay planillas para las semanas o filtros seleccionados.';
                 if (!isAllWeeks && checkedWeeks.length === 0 && summary.list.length > 0) {
                     emptyMsg = 'Ninguna semana tildada. Tildá una o más semanas en el filtro o elegí «Todas las semanas».';
+                } else if (isOnlyCurrentWeekSelected(win, summary) && availableGroups.length === 0) {
+                    const wCurr = checkedWeeks[0];
+                    const hasOtherWeeks = summary.totalAll > 0;
+                    emptyMsg = hasOtherWeeks
+                        ? `No hay planillas registradas en la semana actual (Semana ${wCurr.num} · ${wCurr.range}). Podés elegir otras semanas en el filtro superior o ver <button type="button" class="pa-tool-btn" style="margin-left:4px;" onclick="selectAllWeeksFilter()">Todas las semanas (${summary.totalAll})</button>.`
+                        : `Todavía no hay planillas registradas en la semana actual (Semana ${wCurr.num} · ${wCurr.range}).`;
                 } else if (availableGroups.length > 0 && visibleSelectedGroups.length === 0) {
                     emptyMsg = untickedCount > 0
                         ? `Ningún estado tildado (hay ${untickedCount} planilla${untickedCount === 1 ? '' : 's'} en las semanas tildadas). Tildá los estados arriba o tocá «✓ Todos».`
@@ -3590,8 +3638,9 @@
         });
         document.getElementById('searchInput')?.addEventListener('input', render);
         document.getElementById('btnClearFilters')?.addEventListener('click', () => {
-            allWeeksSelected = true;
+            allWeeksSelected = false;
             selectedWeeks.clear();
+            selectedWeeks.add(getWeekWindow().currentKey);
             closeWeekDropdown();
             const areaSel = document.getElementById('filterArea');
             if (areaSel) areaSel.value = '';
