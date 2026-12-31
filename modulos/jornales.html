@@ -1321,30 +1321,42 @@
                 }
             }
 
-            // Deduplicación preventiva de fichajes para cálculo de jornales
+            // Deduplicación preventiva sensible a turnos múltiples (solo descarta rebotes consecutivos del mismo tipo en < 90s)
             const cleanResults = [];
-            const sortedResults = [...results].sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+            const lastByPersonDay = new Map();
+            const seenIds = new Set();
+            const sortedResults = [...results].sort((a, b) => {
+                const aObj = parseFichajeDateObj(a);
+                const bObj = parseFichajeDateObj(b);
+                return (aObj ? aObj.getTime() : 0) - (bObj ? bObj.getTime() : 0);
+            });
             for (const item of sortedResults) {
                 if (!item) continue;
-                const iName = (item.name || item.username || item.colaborador || '').trim().toLowerCase();
-                const iType = (item.type || '').trim();
-                const iDate = item.date || '';
-                const iTimeMs = item.timestamp ? new Date(item.timestamp).getTime() : 0;
+                if (item.id && seenIds.has(item.id)) continue;
 
-                const isDup = cleanResults.some(s => {
-                    const sName = (s.name || s.username || s.colaborador || '').trim().toLowerCase();
-                    const sType = (s.type || '').trim();
-                    const sDate = s.date || '';
-                    const sTimeMs = s.timestamp ? new Date(s.timestamp).getTime() : 0;
-                    if (iName !== sName || iType !== sType) return false;
-                    const sameDay = iDate === sDate || (item.date && s.date && item.date.slice(0, 10) === s.date.slice(0, 10));
-                    if (sameDay) {
-                        if (iTimeMs && sTimeMs && Math.abs(iTimeMs - sTimeMs) < 180000) return true;
-                        if (item.time && s.time && item.time === s.time) return true;
+                const iName = (item.name || item.username || item.colaborador || '').trim().toLowerCase();
+                const iType = (item.type || '').trim().toLowerCase();
+                const iDateObj = parseFichajeDateObj(item);
+                const iTimeMs = iDateObj ? iDateObj.getTime() : 0;
+                const iDayKey = iDateObj
+                    ? `${iDateObj.getFullYear()}-${String(iDateObj.getMonth() + 1).padStart(2, '0')}-${String(iDateObj.getDate()).padStart(2, '0')}`
+                    : (item.date || '').slice(0, 10);
+                const personDayKey = `${iName}|${iDayKey}`;
+                const prev = lastByPersonDay.get(personDayKey);
+
+                let isDup = false;
+                if (prev && prev.type === iType) {
+                    if (iTimeMs && prev.timeMs) {
+                        if (Math.abs(iTimeMs - prev.timeMs) < 90000) isDup = true;
+                    } else if (item.time && prev.time && item.time === prev.time) {
+                        isDup = true;
                     }
-                    return false;
-                });
-                if (!isDup) cleanResults.push(item);
+                }
+                if (!isDup) {
+                    if (item.id) seenIds.add(item.id);
+                    lastByPersonDay.set(personDayKey, { type: iType, timeMs: iTimeMs, time: item.time || '' });
+                    cleanResults.push(item);
+                }
             }
 
             return cleanResults;
@@ -1432,7 +1444,7 @@
                         // Entrada previa sin salida registrada
                         jornadas.push({
                             fecha: formatDateShort(entryEvent._dateObj),
-                            entrada: f.time || formatTime24h(entryEvent.timestamp),
+                            entrada: entryEvent.time || formatTime24h(entryEvent.timestamp),
                             salida: 'Sin Salida',
                             horas: 0,
                             incompleta: true
@@ -1474,6 +1486,19 @@
                     incompleta: true
                 });
             }
+
+            // Numerar turnos cuando un mismo día tiene múltiples entradas/salidas
+            const countsByFecha = {};
+            jornadas.forEach(j => {
+                countsByFecha[j.fecha] = (countsByFecha[j.fecha] || 0) + 1;
+            });
+            const seenByFecha = {};
+            jornadas.forEach(j => {
+                if (countsByFecha[j.fecha] > 1) {
+                    seenByFecha[j.fecha] = (seenByFecha[j.fecha] || 0) + 1;
+                    j.fecha = `${j.fecha} (${seenByFecha[j.fecha]}º Turno)`;
+                }
+            });
 
             return jornadas;
         }

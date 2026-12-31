@@ -1074,9 +1074,14 @@
             document.getElementById('kpiAdminCollabsSub').textContent = `${uniqueCollabsOnline} en servicio hoy`;
             document.getElementById('kpiAdminFichajes').textContent = `${todaysFichajesList.length} Registros`;
 
-            // Subtexto último fichaje
+            // Subtexto último fichaje (ordenado por timestamp real para soportar múltiples turnos diarios)
             if (todaysFichajesList.length > 0) {
-                const sorted = [...todaysFichajesList].sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+                const sorted = [...todaysFichajesList].sort((a, b) => {
+                    const aMs = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+                    const bMs = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+                    if (aMs && bMs && aMs !== bMs) return bMs - aMs;
+                    return (b.time || '').localeCompare(a.time || '');
+                });
                 document.getElementById('kpiAdminFichajesSub').textContent = `Último a las ${sorted[0].time} hs`;
             } else {
                 document.getElementById('kpiAdminFichajesSub').textContent = "Sin registros hoy";

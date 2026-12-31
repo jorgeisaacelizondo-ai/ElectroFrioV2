@@ -1082,6 +1082,7 @@
                     Marcar Entrada
                 </button>
             </div>
+            <div id="todayPunchesSummary" style="font-size: 12px; color: var(--text-secondary); margin-top: 12px; display: none;"></div>
             <div id="gpsStatusNotice" style="font-size: 11px; color: var(--text-muted); margin-top: 14px;">
                 📍 Geolocalización activa: radio satelital de 30 metros autorizado
             </div>
@@ -1722,6 +1723,10 @@
         let unsubscribeUsuarios = null;
         let historialCompletoCargado = false;
 
+        // Sin límite diario de entradas/salidas; solo protección anti-rebote de 2 minutos
+        const FICHAJE_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutos entre fichajes consecutivos
+        const FICHAJE_DEDUP_MS = 90 * 1000;        // 90 segundos anti-duplicado para rebotes consecutivos del mismo tipo
+
         function getCincoDiasAtrasISO() {
             const now = getSyncedDate();
             const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 4, 0, 0, 0, 0);
@@ -1974,7 +1979,70 @@
             return false;
         }
 
-        // DEDUPLICACIÓN ULTRARRÁPIDA O(N) DE FICHAJES (Conserva un solo registro por fichaje en < 1ms)
+        function isTempFichajeId(id) {
+            return typeof id === 'string' && id.startsWith('fichaje-');
+        }
+
+        function getFichajeSortTimeMs(f) {
+            if (!f) return 0;
+            if (f.timestamp) {
+                const ms = new Date(f.timestamp).getTime();
+                if (!isNaN(ms)) return ms;
+            }
+            const mins = parseTimeToMinutes(f.time);
+            return mins !== null ? mins * 60000 : 0;
+        }
+
+        // Agrupa los registros de un colaborador en un día en turnos cronológicos (Entrada -> Salida)
+        function groupRecordsIntoShifts(records) {
+            const sorted = [...(records || [])].sort((a, b) => getFichajeSortTimeMs(a) - getFichajeSortTimeMs(b));
+            const shifts = [];
+            let curShift = null;
+
+            sorted.forEach(rec => {
+                if (rec.type === 'Entrada') {
+                    if (curShift) {
+                        shifts.push(curShift);
+                    }
+                    curShift = {
+                        collabName: rec.name,
+                        collabUsername: rec.username,
+                        observacion: rec.observacion,
+                        entrada: rec,
+                        salida: null
+                    };
+                } else {
+                    if (curShift) {
+                        curShift.salida = rec;
+                        if (!curShift.observacion && rec.observacion) curShift.observacion = rec.observacion;
+                        shifts.push(curShift);
+                        curShift = null;
+                    } else {
+                        shifts.push({
+                            collabName: rec.name,
+                            collabUsername: rec.username,
+                            observacion: rec.observacion,
+                            entrada: null,
+                            salida: rec
+                        });
+                    }
+                }
+            });
+
+            if (curShift) {
+                shifts.push(curShift);
+            }
+
+            shifts.forEach((shift, idx) => {
+                shift.turnNum = idx + 1;
+            });
+
+            return shifts;
+        }
+
+        // DEDUPLICACIÓN ULTRARRÁPIDA O(N) SENSIBLE A TURNOS MÚLTIPLES
+        // Solo descarta rebotes consecutivos del MISMO tipo sin un fichaje opuesto en el medio,
+        // permitiendo múltiples entradas y salidas durante el mismo día.
         function deduplicateFichajesList(list) {
             if (!Array.isArray(list) || list.length === 0) return [];
             const todayISO = getLocalISODate(getSyncedDate());
@@ -1985,58 +2053,63 @@
                 const item = list[i];
                 if (!item) continue;
                 const timeMs = item.timestamp ? new Date(item.timestamp).getTime() : 0;
+                const validTimeMs = !isNaN(timeMs) ? timeMs : 0;
                 const minutes = parseTimeToMinutes(item.time);
-                const sortKey = timeMs || ((minutes || 0) * 60000);
+                const sortKey = validTimeMs || ((minutes || 0) * 60000);
                 prepared.push({
                     item,
+                    id: item.id || '',
+                    isTemp: isTempFichajeId(item.id),
                     name: (item.name || item.username || '').trim().toLowerCase(),
                     type: (item.type || '').trim().toLowerCase(),
                     dateIso: getFichajeFastISO(item, todayISO),
                     minutes,
-                    timeMs,
+                    timeMs: validTimeMs,
                     cleanTime: item.time ? item.time.replace(/\s+/g, '').toLowerCase() : '',
                     sortKey
                 });
             }
 
-            // Ordenar de más antiguo a más nuevo para conservar el primer fichaje original
-            prepared.sort((a, b) => a.sortKey - b.sortKey);
+            // Ordenar de más antiguo a más nuevo (en empate, priorizar ID real de Firestore sobre ID temporal)
+            prepared.sort((a, b) => {
+                if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+                return Number(a.isTemp) - Number(b.isTemp);
+            });
 
-            const buckets = new Map();
+            const lastByPersonDay = new Map();
+            const seenIds = new Set();
             const cleanPrepared = [];
 
             for (let i = 0; i < prepared.length; i++) {
                 const cur = prepared[i];
-                const key = `${cur.name}|${cur.type}|${cur.dateIso}`;
-                let bucket = buckets.get(key);
+                if (cur.id && seenIds.has(cur.id)) continue;
 
-                if (!bucket) {
-                    bucket = [cur];
-                    buckets.set(key, bucket);
-                    cleanPrepared.push(cur);
-                    continue;
-                }
+                const personDayKey = `${cur.name}|${cur.dateIso}`;
+                const prev = lastByPersonDay.get(personDayKey);
 
                 let isDup = false;
-                for (let j = 0; j < bucket.length; j++) {
-                    const s = bucket[j];
-                    if (cur.minutes !== null && s.minutes !== null && Math.abs(cur.minutes - s.minutes) <= 5) {
+                // Solo es rebote duplicado si el fichaje inmediatamente anterior del día tiene el mismo tipo
+                if (prev && prev.type === cur.type) {
+                    if (cur.timeMs && prev.timeMs) {
+                        if (Math.abs(cur.timeMs - prev.timeMs) < FICHAJE_DEDUP_MS) {
+                            isDup = true;
+                        }
+                    } else if (cur.minutes !== null && prev.minutes !== null && Math.abs(cur.minutes - prev.minutes) <= 1) {
                         isDup = true;
-                        break;
-                    }
-                    if (cur.timeMs && s.timeMs && Math.abs(cur.timeMs - s.timeMs) < 300000) {
+                    } else if (cur.cleanTime && prev.cleanTime && cur.cleanTime === prev.cleanTime) {
                         isDup = true;
-                        break;
-                    }
-                    if (cur.cleanTime && s.cleanTime && cur.cleanTime === s.cleanTime) {
-                        isDup = true;
-                        break;
                     }
                 }
 
                 if (!isDup) {
-                    bucket.push(cur);
+                    if (cur.id) seenIds.add(cur.id);
+                    lastByPersonDay.set(personDayKey, cur);
                     cleanPrepared.push(cur);
+                } else if (prev.isTemp && !cur.isTemp) {
+                    const prevIdx = cleanPrepared.indexOf(prev);
+                    if (prevIdx !== -1) cleanPrepared[prevIdx] = cur;
+                    if (cur.id) seenIds.add(cur.id);
+                    lastByPersonDay.set(personDayKey, cur);
                 }
             }
 
@@ -2216,6 +2289,7 @@
             const shiftStatusDot = document.getElementById('shiftStatusDot');
             const shiftStatusText = document.getElementById('shiftStatusText');
             const shiftStatusSubtext = document.getElementById('shiftStatusSubtext');
+            const todayPunchesSummary = document.getElementById('todayPunchesSummary');
             if (!btnUnico) return;
             if (isPunchingInProgress) {
                 btnUnico.disabled = true;
@@ -2228,21 +2302,32 @@
                 const matchUser = f.username && currentUser && f.username.trim().toLowerCase() === currentUser.trim().toLowerCase();
                 return (matchName || matchUser) && isFichajeToday(f.date, f.timestamp);
             });
-            myFichajesToday.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            myFichajesToday.sort((a, b) => getFichajeSortTimeMs(b) - getFichajeSortTimeMs(a));
 
             const latest = myFichajesToday[0];
             const entradasToday = myFichajesToday.filter(f => f.type === 'Entrada').length;
             const salidasToday = myFichajesToday.filter(f => f.type === 'Salida').length;
 
+            if (todayPunchesSummary) {
+                if (myFichajesToday.length > 0) {
+                    const entLbl = `${entradasToday} ${entradasToday === 1 ? 'entrada' : 'entradas'}`;
+                    const salLbl = `${salidasToday} ${salidasToday === 1 ? 'salida' : 'salidas'}`;
+                    todayPunchesSummary.textContent = `Hoy registraste ${entLbl} y ${salLbl}`;
+                    todayPunchesSummary.style.display = 'block';
+                } else {
+                    todayPunchesSummary.style.display = 'none';
+                }
+            }
+
             const now = getSyncedDate();
             let isCooldown = false;
             let cooldownSec = 0;
-            if (latest && latest.timestamp) {
-                const lastMs = new Date(latest.timestamp).getTime();
-                const diff = now.getTime() - lastMs;
-                if (diff >= 0 && diff < 300000) {
+            const latestMs = latest && latest.timestamp ? new Date(latest.timestamp).getTime() : 0;
+            if (latestMs && !isNaN(latestMs)) {
+                const diff = now.getTime() - latestMs;
+                if (diff >= 0 && diff < FICHAJE_COOLDOWN_MS) {
                     isCooldown = true;
-                    cooldownSec = Math.ceil((300000 - diff) / 1000);
+                    cooldownSec = Math.ceil((FICHAJE_COOLDOWN_MS - diff) / 1000);
                 }
             }
 
@@ -2254,19 +2339,20 @@
 
             if (latest && latest.type === 'Entrada') {
                 if (shiftStatusDot) shiftStatusDot.style.background = '#10b981';
-                if (shiftStatusText) shiftStatusText.textContent = 'En Servicio';
-                if (shiftStatusSubtext) shiftStatusSubtext.textContent = `Entrada registrada a las ${latest.time}`;
+                if (shiftStatusText) {
+                    shiftStatusText.textContent = entradasToday > 1 ? `En Servicio (${entradasToday}º Turno)` : 'En Servicio';
+                }
+                if (shiftStatusSubtext) {
+                    shiftStatusSubtext.textContent = entradasToday > 1
+                        ? `${entradasToday}ª entrada registrada a las ${latest.time}`
+                        : `Entrada registrada a las ${latest.time}`;
+                }
 
-                if (salidasToday >= 2) {
-                    btnUnico.textContent = 'Límite de Salidas Alcanzado (2/2)';
-                    btnUnico.className = 'fichaje-btn-main out disabled';
-                    btnUnico.disabled = true;
-                    delete btnUnico.dataset.cooldownTarget;
-                } else if (isCooldown) {
+                if (isCooldown) {
                     btnUnico.textContent = `Espera ${formatCd(cooldownSec)} para Salida`;
                     btnUnico.className = 'fichaje-btn-main out disabled';
                     btnUnico.disabled = true;
-                    btnUnico.dataset.cooldownTarget = String(new Date(latest.timestamp).getTime() + 300000);
+                    btnUnico.dataset.cooldownTarget = String(latestMs + FICHAJE_COOLDOWN_MS);
                     btnUnico.dataset.nextType = 'Salida';
                 } else {
                     delete btnUnico.dataset.cooldownTarget;
@@ -2278,25 +2364,24 @@
                 if (shiftStatusDot) shiftStatusDot.style.background = '#ef4444';
                 if (shiftStatusText) shiftStatusText.textContent = 'Fuera de Turno';
                 if (shiftStatusSubtext) {
-                    shiftStatusSubtext.textContent = latest 
-                        ? `Salida registrada hoy a las ${latest.time}`
-                        : 'No has iniciado jornada hoy';
+                    if (latest) {
+                        shiftStatusSubtext.textContent = salidasToday > 1
+                            ? `${salidasToday}ª salida registrada hoy a las ${latest.time}`
+                            : `Salida registrada hoy a las ${latest.time}`;
+                    } else {
+                        shiftStatusSubtext.textContent = 'No has iniciado jornada hoy';
+                    }
                 }
 
-                if (entradasToday >= 2) {
-                    btnUnico.textContent = 'Límite de Entradas Alcanzado (2/2)';
-                    btnUnico.className = 'fichaje-btn-main in disabled';
-                    btnUnico.disabled = true;
-                    delete btnUnico.dataset.cooldownTarget;
-                } else if (isCooldown) {
+                if (isCooldown) {
                     btnUnico.textContent = `Espera ${formatCd(cooldownSec)} para Entrada`;
                     btnUnico.className = 'fichaje-btn-main in disabled';
                     btnUnico.disabled = true;
-                    btnUnico.dataset.cooldownTarget = String(new Date(latest.timestamp).getTime() + 300000);
+                    btnUnico.dataset.cooldownTarget = String(latestMs + FICHAJE_COOLDOWN_MS);
                     btnUnico.dataset.nextType = 'Entrada';
                 } else {
                     delete btnUnico.dataset.cooldownTarget;
-                    btnUnico.textContent = 'Marcar Entrada';
+                    btnUnico.textContent = entradasToday > 0 ? `Marcar Entrada (${entradasToday + 1}º Turno)` : 'Marcar Entrada';
                     btnUnico.className = 'fichaje-btn-main in';
                     btnUnico.disabled = false;
                 }
@@ -2332,14 +2417,18 @@
                     const matchUser = f.username && currentUser && f.username.trim().toLowerCase() === currentUser.trim().toLowerCase();
                     return (matchName || matchUser) && isFichajeToday(f.date, f.timestamp);
                 });
-                myToday.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                myToday.sort((a, b) => getFichajeSortTimeMs(b) - getFichajeSortTimeMs(a));
 
                 if (myToday.length > 0) {
                     const lastPunch = myToday[0];
-                    const diff = now.getTime() - new Date(lastPunch.timestamp).getTime();
-                    if (diff >= 0 && diff < 300000) {
-                        const sec = Math.ceil((300000 - diff) / 1000);
-                        const msg = `Debes esperar 5 minutos entre fichajes para evitar rebotes. Restan ${sec} segundos.`;
+                    const lastMs = lastPunch.timestamp ? new Date(lastPunch.timestamp).getTime() : 0;
+                    const diff = lastMs ? (now.getTime() - lastMs) : FICHAJE_COOLDOWN_MS;
+                    if (diff >= 0 && diff < FICHAJE_COOLDOWN_MS) {
+                        const sec = Math.ceil((FICHAJE_COOLDOWN_MS - diff) / 1000);
+                        const minsLeft = Math.floor(sec / 60);
+                        const secsLeft = sec % 60;
+                        const waitLabel = minsLeft > 0 ? `${minsLeft}m ${String(secsLeft).padStart(2, '0')}s` : `${secsLeft} segundos`;
+                        const msg = `Debes esperar 2 minutos entre fichajes para evitar rebotes. Restan ${waitLabel}.`;
                         showToast(msg, "warning");
                         alert(msg);
                         isPunchingInProgress = false;
@@ -2366,7 +2455,7 @@
                         const timestampStr = punchNow.toISOString();
                         const isVerified = userLat !== null && userLng !== null;
 
-                        // Guardia anti-duplicados ultra rápida en memoria (< 1ms)
+                        // Guardia anti-duplicados ultra rápida en memoria (< 1ms): solo bloquea rebote del mismo tipo
                         const hasRecentDuplicate = fichajes.some(f => {
                             const matchCollab = (f.name && currentName && f.name.trim().toLowerCase() === currentName.trim().toLowerCase()) ||
                                                 (f.username && currentUser && f.username.trim().toLowerCase() === currentUser.trim().toLowerCase());
@@ -2374,7 +2463,7 @@
                             if (isFichajeToday(f.date, f.timestamp)) {
                                 if (f.timestamp) {
                                     const diff = Math.abs(punchNow.getTime() - new Date(f.timestamp).getTime());
-                                    if (diff < 180000) return true;
+                                    if (diff < FICHAJE_DEDUP_MS) return true;
                                 }
                                 if (f.date === dateVal && f.time === timeVal) return true;
                             }
@@ -2564,14 +2653,16 @@
                     return matchName && isFichajeDateSelected(f.date, f.timestamp);
                 });
 
-                myFichajes.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-
+                const shifts = groupRecordsIntoShifts(myFichajes);
                 const entradas = myFichajes.filter(f => f.type === 'Entrada');
                 const salidas = myFichajes.filter(f => f.type === 'Salida');
                 const didFichar = myFichajes.length > 0;
                 const hasEntrada = entradas.length > 0;
                 const hasSalida = salidas.length > 0;
-                const latest = didFichar ? myFichajes[myFichajes.length - 1] : null;
+                const hasMissingIn = shifts.some(s => !s.entrada && s.salida);
+                const hasMissingOut = shifts.some(s => s.entrada && !s.salida);
+                const lastShift = shifts.length > 0 ? shifts[shifts.length - 1] : null;
+                const isCurrentlyInShift = Boolean(lastShift && lastShift.entrada && !lastShift.salida);
 
                 let category = '';
                 let statusBadge = '';
@@ -2586,27 +2677,33 @@
                     quickActionHtml = `<button type="button" class="btn-nuevo-fichaje-head" style="font-size: 11px; padding: 5px 10px;" onclick="openModalFichajeForCollab('${safeName}', 'Entrada', '${selectedISO}')">+ Entrada</button>`;
                 } else {
                     countDidFichar++;
-                    if (!hasEntrada && hasSalida) {
-                        category = 'missing_in';
-                        countMissingIn++;
-                        statusBadge = `<span style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">🟠 Falta Entrada</span>`;
-                        quickActionHtml = `<button type="button" class="btn-nuevo-fichaje-head" style="font-size: 11px; padding: 5px 10px;" onclick="openModalFichajeForCollab('${safeName}', 'Entrada', '${selectedISO}')">+ Entrada</button>`;
-                    } else if (entradas.length > salidas.length) {
+                    if (hasMissingIn) countMissingIn++;
+                    if (hasMissingOut) countMissingOut++;
+
+                    if (hasMissingOut) {
                         category = 'missing_out';
-                        countMissingOut++;
-                        const turnLbl = entradas.length > 1 ? ` (Falta ${entradas.length}ª Salida)` : ' (Falta Salida)';
-                        statusBadge = `<span style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">🟡 En Turno${turnLbl}</span>`;
+                        const missingOutShift = [...shifts].reverse().find(s => s.entrada && !s.salida);
+                        const turnNum = missingOutShift ? missingOutShift.turnNum : shifts.length;
+                        const turnLbl = shifts.length > 1 ? ` (Falta ${turnNum}ª Salida)` : ' (Falta Salida)';
+                        const statePrefix = isCurrentlyInShift ? 'En Turno' : 'Turno Incompleto';
+                        statusBadge = `<span style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">🟡 ${statePrefix}${turnLbl}</span>`;
                         quickActionHtml = `<button type="button" class="btn-nuevo-fichaje-head" style="background: rgba(245, 158, 11, 0.22); border: 1px solid #f59e0b; color: #fbbf24; font-size: 11px; padding: 5px 10px; font-weight: 700;" onclick="openModalFichajeForCollab('${safeName}', 'Salida', '${selectedISO}')" title="Cargar salida olvidada">⏳ + Cargar Salida</button>`;
+                    } else if (hasMissingIn) {
+                        category = 'missing_in';
+                        const missingInShift = [...shifts].reverse().find(s => !s.entrada && s.salida);
+                        const turnLbl = shifts.length > 1 && missingInShift ? ` (${missingInShift.turnNum}º Turno)` : '';
+                        statusBadge = `<span style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">🟠 Falta Entrada${turnLbl}</span>`;
+                        quickActionHtml = `<button type="button" class="btn-nuevo-fichaje-head" style="font-size: 11px; padding: 5px 10px;" onclick="openModalFichajeForCollab('${safeName}', 'Entrada', '${selectedISO}')">+ Entrada</button>`;
                     } else {
                         category = 'complete';
                         countComplete++;
-                        const shiftsLbl = entradas.length >= 2 ? ` (${entradas.length} Turnos Completos)` : '';
+                        const shiftsLbl = shifts.length >= 2 ? ` (${shifts.length} Turnos Completos)` : '';
                         statusBadge = `<span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">🟢 Jornada Completa${shiftsLbl}</span>`;
-                        quickActionHtml = `<button type="button" class="btn-table-action" onclick="openModalFichajeForCollab('${safeName}', 'Entrada', '${selectedISO}')" title="Agregar Fichaje">+</button>`;
+                        quickActionHtml = `<button type="button" class="btn-table-action" onclick="openModalFichajeForCollab('${safeName}', 'Entrada', '${selectedISO}')" title="Agregar Nuevo Fichaje">+</button>`;
                     }
                 }
 
-                return { collab, didFichar, hasEntrada, hasSalida, entradas, salidas, category, statusBadge, quickActionHtml };
+                return { collab, didFichar, hasEntrada, hasSalida, hasMissingIn, hasMissingOut, shifts, entradas, salidas, category, statusBadge, quickActionHtml };
             });
 
             // Actualizar contadores
@@ -2634,12 +2731,12 @@
                 `;
             }
 
-            // Filtrar
+            // Filtrar (100% consistente con los contadores de los pills)
             let filtered = analyzedList;
             if (todayAttendanceFilter === 'did_fichar') filtered = analyzedList.filter(i => i.didFichar);
             else if (todayAttendanceFilter === 'did_not_fichar') filtered = analyzedList.filter(i => !i.didFichar);
-            else if (todayAttendanceFilter === 'missing_in') filtered = analyzedList.filter(i => !i.hasEntrada);
-            else if (todayAttendanceFilter === 'missing_out') filtered = analyzedList.filter(i => i.hasEntrada && !i.hasSalida);
+            else if (todayAttendanceFilter === 'missing_in') filtered = analyzedList.filter(i => !i.didFichar || i.hasMissingIn);
+            else if (todayAttendanceFilter === 'missing_out') filtered = analyzedList.filter(i => i.hasMissingOut);
             else if (todayAttendanceFilter === 'complete') filtered = analyzedList.filter(i => i.category === 'complete');
 
             tableBody.innerHTML = '';
@@ -2651,45 +2748,45 @@
             const fragment = document.createDocumentFragment();
             filtered.forEach(item => {
                 const tr = document.createElement('tr');
-                const initials = (item.collab.name || '??').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-
-                const entradas = item.entradas || [];
-                const salidas = item.salidas || [];
+                const shifts = item.shifts || [];
 
                 let entText = `<span style="color: #ef4444; font-size: 12px;">⚠️ Falta Entrada</span>`;
-                if (entradas.length === 1) {
-                    const isGps = isRecordGpsVerified(entradas[0]);
-                    entText = `<span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${entradas[0].time}</span>`;
-                } else if (entradas.length > 1) {
-                    // El último horario arriba, el primer horario abajo
-                    const displayEntradas = [...entradas].sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
-                    entText = displayEntradas.map((e) => {
-                        const isGps = isRecordGpsVerified(e);
-                        const turnNum = entradas.indexOf(e) + 1;
-                        return `<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #38bdf8;">${turnNum}ª:</strong> <span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${e.time}</span></div>`;
-                    }).join('');
-                }
-
                 let salText = `<span style="color: var(--text-muted); font-size: 12px;">❌ Sin Fichar</span>`;
-                if (salidas.length === 0 && entradas.length > 0) {
-                    salText = `<span style="color: #fbbf24; font-size: 12px; font-weight: 600;">⏳ Falta Salida</span>`;
-                } else if (salidas.length === 1 && entradas.length <= 1) {
-                    const isGps = isRecordGpsVerified(salidas[0]);
-                    salText = `<span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${salidas[0].time}</span>`;
-                } else if (salidas.length > 0 || entradas.length > 1) {
-                    const maxShifts = Math.max(entradas.length, salidas.length);
-                    const lines = [];
-                    // El último horario arriba, el primer horario abajo
-                    for (let sIdx = maxShifts - 1; sIdx >= 0; sIdx--) {
-                        const sal = salidas[sIdx];
-                        if (sal) {
-                            const isGps = isRecordGpsVerified(sal);
-                            lines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${sIdx + 1}ª:</strong> <span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${sal.time}</span></div>`);
+
+                if (shifts.length === 1) {
+                    const s0 = shifts[0];
+                    if (s0.entrada) {
+                        const isGps = isRecordGpsVerified(s0.entrada);
+                        entText = `<span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${s0.entrada.time}</span>`;
+                    }
+                    if (s0.salida) {
+                        const isGps = isRecordGpsVerified(s0.salida);
+                        salText = `<span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${s0.salida.time}</span>`;
+                    } else if (s0.entrada) {
+                        salText = `<span style="color: #fbbf24; font-size: 12px; font-weight: 600;">⏳ Falta Salida</span>`;
+                    }
+                } else if (shifts.length > 1) {
+                    const entLines = [];
+                    const salLines = [];
+                    // El último turno arriba, el primer turno abajo (orden cronológico descendente)
+                    for (let sIdx = shifts.length - 1; sIdx >= 0; sIdx--) {
+                        const s = shifts[sIdx];
+                        const turnLabel = `${sIdx + 1}ª:`;
+                        if (s.entrada) {
+                            const isGps = isRecordGpsVerified(s.entrada);
+                            entLines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #38bdf8;">${turnLabel}</strong> <span style="color: #10b981; font-weight: 600;">${isGps ? '📍' : '📌'} ${s.entrada.time}</span></div>`);
                         } else {
-                            lines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${sIdx + 1}ª:</strong> <span style="color: #fbbf24; font-size: 11px; font-weight: 600;">⏳ Falta Salida</span></div>`);
+                            entLines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #38bdf8;">${turnLabel}</strong> <span style="color: #fb923c; font-size: 11px; font-weight: 600;">⚠️ Falta Entrada</span></div>`);
+                        }
+                        if (s.salida) {
+                            const isGps = isRecordGpsVerified(s.salida);
+                            salLines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${turnLabel}</strong> <span style="color: #f87171; font-weight: 600;">${isGps ? '📍' : '📌'} ${s.salida.time}</span></div>`);
+                        } else {
+                            salLines.push(`<div style="font-size: 12px; margin-bottom: 2px;"><strong style="color: #f43f5e;">${turnLabel}</strong> <span style="color: #fbbf24; font-size: 11px; font-weight: 600;">⏳ Falta Salida</span></div>`);
                         }
                     }
-                    salText = lines.join('');
+                    entText = entLines.join('');
+                    salText = salLines.join('');
                 }
 
                 tr.innerHTML = `
@@ -2797,28 +2894,28 @@
                 });
 
                 let dayIncompleteCount = 0;
-                collabMap.forEach((userRecords) => {
-                    userRecords.sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
-                    const totalEnt = userRecords.filter(x => x.type === 'Entrada').length;
-                    const totalSal = userRecords.filter(x => x.type === 'Salida').length;
-                    if (totalEnt !== totalSal) {
+                const shiftsByCollab = new Map();
+                collabMap.forEach((userRecords, key) => {
+                    const shifts = groupRecordsIntoShifts(userRecords);
+                    shiftsByCollab.set(key, shifts);
+
+                    if (shifts.some(s => !s.entrada || !s.salida)) {
                         dayIncompleteCount++;
                     }
 
-                    // Asignar numeración de turno y alertar si falta entrada o salida
-                    let entCount = 0;
-                    let salCount = 0;
-                    userRecords.forEach(rec => {
-                        if (rec.type === 'Entrada') {
-                            entCount++;
-                            rec._turnNumber = entCount;
-                            rec._totalInDay = totalEnt;
-                            rec._isMissingExit = (entCount > totalSal);
-                        } else {
-                            salCount++;
-                            rec._turnNumber = salCount;
-                            rec._totalInDay = totalSal;
-                            rec._isMissingEntry = (salCount > totalEnt);
+                    // Asignar numeración de turno exacta y banderas de faltantes para vista individual
+                    shifts.forEach(s => {
+                        if (s.entrada) {
+                            s.entrada._turnNumber = s.turnNum;
+                            s.entrada._totalInDay = shifts.length;
+                            s.entrada._isMissingExit = !s.salida;
+                            s.entrada._isMissingEntry = false;
+                        }
+                        if (s.salida) {
+                            s.salida._turnNumber = s.turnNum;
+                            s.salida._totalInDay = shifts.length;
+                            s.salida._isMissingEntry = !s.entrada;
+                            s.salida._isMissingExit = false;
                         }
                     });
                 });
@@ -2861,49 +2958,7 @@
                     const sortedCollabKeys = Array.from(collabMap.keys()).sort();
 
                     sortedCollabKeys.forEach(collabKey => {
-                        const userRecords = collabMap.get(collabKey);
-                        userRecords.sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
-
-                        const shifts = [];
-                        let curShift = null;
-
-                        userRecords.forEach(rec => {
-                            if (rec.type === 'Entrada') {
-                                if (curShift) {
-                                    shifts.push(curShift);
-                                }
-                                curShift = {
-                                    collabName: rec.name,
-                                    collabUsername: rec.username,
-                                    observacion: rec.observacion,
-                                    entrada: rec,
-                                    salida: null
-                                };
-                            } else {
-                                if (curShift) {
-                                    curShift.salida = rec;
-                                    if (!curShift.observacion && rec.observacion) curShift.observacion = rec.observacion;
-                                    shifts.push(curShift);
-                                    curShift = null;
-                                } else {
-                                    shifts.push({
-                                        collabName: rec.name,
-                                        collabUsername: rec.username,
-                                        observacion: rec.observacion,
-                                        entrada: null,
-                                        salida: rec
-                                    });
-                                }
-                            }
-                        });
-                        if (curShift) {
-                            shifts.push(curShift);
-                        }
-
-                        // Asignar numeración secuencial original (1º, 2º Turno...)
-                        shifts.forEach((shift, sIdx) => {
-                            shift.turnNum = sIdx + 1;
-                        });
+                        const shifts = shiftsByCollab.get(collabKey) || [];
 
                         // Ordenar para mostrar el último horario/turno arriba y el primer horario abajo
                         const displayShifts = [...shifts].reverse();
@@ -3046,7 +3101,7 @@
                         const nameA = (a.name || '').toLowerCase();
                         const nameB = (b.name || '').toLowerCase();
                         if (nameA !== nameB) return nameA.localeCompare(nameB);
-                        return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
+                        return getFichajeSortTimeMs(b) - getFichajeSortTimeMs(a);
                     });
 
                     let lastCollabName = '';
@@ -4071,7 +4126,7 @@
 
             try {
                 showToast("Cargando historial anterior desde Firebase...", "info");
-                const snap = await db.collection('fichajes').orderBy('timestamp', 'desc').limit(300).get();
+                const snap = await db.collection('fichajes').orderBy('timestamp', 'desc').limit(600).get();
                 const hist = [];
                 snap.forEach(doc => hist.push({ ...doc.data(), id: doc.id }));
 
@@ -4294,10 +4349,14 @@
                 }
 
                 // Ordenar cronológicamente (más antiguo primero para conservar el registro original)
-                allFichajes.sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+                allFichajes.sort((a, b) => {
+                    const diff = getFichajeSortTimeMs(a) - getFichajeSortTimeMs(b);
+                    if (diff !== 0) return diff;
+                    return Number(isTempFichajeId(a.id)) - Number(isTempFichajeId(b.id));
+                });
 
                 const toDeleteIds = [];
-                const cleanList = [];
+                const lastByPersonDay = new Map();
 
                 for (const item of allFichajes) {
                     const itemName = (item.name || item.username || '').trim().toLowerCase();
@@ -4305,34 +4364,36 @@
                     const itemDateIso = getFichajeStandardDate(item).iso;
                     const itemMinutes = parseTimeToMinutes(item.time);
                     const itemTimeMs = item.timestamp ? new Date(item.timestamp).getTime() : 0;
+                    const validItemTimeMs = !isNaN(itemTimeMs) ? itemTimeMs : 0;
+                    const personDayKey = `${itemName}|${itemDateIso}`;
+                    const prev = lastByPersonDay.get(personDayKey);
 
-                    const duplicateMatch = cleanList.find(s => {
-                        const sName = (s.name || s.username || '').trim().toLowerCase();
-                        const sType = (s.type || '').trim().toLowerCase();
-                        const sDateIso = getFichajeStandardDate(s).iso;
-                        const sMinutes = parseTimeToMinutes(s.time);
-                        const sTimeMs = s.timestamp ? new Date(s.timestamp).getTime() : 0;
+                    let isDuplicate = false;
+                    // Solo se considera duplicado por rebote si es consecutivo del MISMO tipo sin un fichaje opuesto en el medio
+                    if (prev && prev.type === itemType) {
+                        if (validItemTimeMs && prev.timeMs) {
+                            if (Math.abs(validItemTimeMs - prev.timeMs) < FICHAJE_DEDUP_MS) {
+                                isDuplicate = true;
+                            }
+                        } else if (itemMinutes !== null && prev.minutes !== null && Math.abs(itemMinutes - prev.minutes) <= 1) {
+                            isDuplicate = true;
+                        } else if (item.time && prev.cleanTime && item.time.replace(/\s+/g, '').toLowerCase() === prev.cleanTime) {
+                            isDuplicate = true;
+                        }
+                    }
 
-                        if (itemName !== sName || itemType !== sType) return false;
-                        if (itemDateIso !== sDateIso) return false;
-
-                        // 1. Minutos iguales o diferencia menor o igual a 5 minutos
-                        if (itemMinutes !== null && sMinutes !== null && Math.abs(itemMinutes - sMinutes) <= 5) return true;
-                        // 2. Timestamps a menos de 5 minutos
-                        if (itemTimeMs && sTimeMs && Math.abs(itemTimeMs - sTimeMs) < 300000) return true;
-                        // 3. Texto de hora coincidente sin espacios
-                        if (item.time && s.time && item.time.replace(/\s+/g, '').toLowerCase() === s.time.replace(/\s+/g, '').toLowerCase()) return true;
-
-                        return false;
-                    });
-
-                    if (duplicateMatch) {
-                        // Es un duplicado: registrar su ID para eliminar de Firestore
-                        if (item.id && !item.id.startsWith('fichaje-')) {
+                    if (isDuplicate) {
+                        // Es un duplicado por rebote: registrar su ID para eliminar de Firestore
+                        if (item.id && !isTempFichajeId(item.id)) {
                             toDeleteIds.push(item.id);
                         }
                     } else {
-                        cleanList.push(item);
+                        lastByPersonDay.set(personDayKey, {
+                            type: itemType,
+                            timeMs: validItemTimeMs,
+                            minutes: itemMinutes,
+                            cleanTime: item.time ? item.time.replace(/\s+/g, '').toLowerCase() : ''
+                        });
                     }
                 }
 
