@@ -1974,40 +1974,6 @@
             background: rgba(0, 191, 255, 0.12);
         }
 
-        /* Atajos rápidos de Mano de Obra */
-        .pdig-quick-mo-wrap {
-            margin-top: 8px;
-            margin-bottom: 8px;
-        }
-        .pdig-quick-mo-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 5px;
-        }
-        .pdig-quick-mo-chip {
-            background: rgba(0, 191, 255, 0.09);
-            border: 1px solid rgba(0, 191, 255, 0.32);
-            color: var(--text-primary);
-            border-radius: 7px;
-            padding: 6px 10px;
-            min-height: 34px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: left;
-            transition: background 0.15s ease, border-color 0.15s ease;
-        }
-        .pdig-quick-mo-chip:hover, .pdig-quick-mo-chip:active {
-            background: rgba(0, 191, 255, 0.22);
-            border-color: var(--color-blue);
-        }
-        body.light-mode .pdig-quick-mo-chip {
-            background: rgba(2, 132, 199, 0.08);
-            border-color: rgba(2, 132, 199, 0.32);
-            color: #0f172a;
-        }
-
         /* Barra inferior fija de guardado/envío */
         .pdig-sticky-footer {
             flex-shrink: 0;
@@ -2394,11 +2360,6 @@
             .pdig-gas-chip {
                 min-height: 36px;
                 padding: 6px 11px;
-                font-size: 12.5px;
-            }
-            .pdig-quick-mo-chip {
-                min-height: 38px;
-                padding: 7px 11px;
                 font-size: 12.5px;
             }
             .pdig-sticky-footer {
@@ -7910,90 +7871,12 @@
             }
         };
 
-        const PDIG_QUICK_MO_BY_AREA = {
-            refrigeracion: [
-                "Medición de tensión y presión",
-                "Limpieza y service completo",
-                "Carga de refrigerante",
-                "Instalación de equipo",
-                "Desinstalación de equipo",
-                "Búsqueda y reparación de fuga",
-                "Cambio de capacitor",
-                "Revisión y diagnóstico"
-            ],
-            electricidad: [
-                "Revisión de tablero",
-                "Cambio de térmica / disyuntor",
-                "Medición de tensión y consumo",
-                "Instalación de circuito / toma",
-                "Detección de cortocircuito"
-            ],
-            electrodomesticos: [
-                "Diagnóstico en domicilio",
-                "Reparación realizada",
-                "Retiro a taller para revisión",
-                "Reemplazo de componente"
-            ],
-            iluminacion: [
-                "Reemplazo de luminarias LED",
-                "Instalación de artefactos",
-                "Revisión de fotocélula / encendido"
-            ],
-            tecnologias: [
-                "Instalación / ajuste de cámaras",
-                "Configuración de red / router",
-                "Revisión de cableado de red"
-            ],
-            domotica: [
-                "Instalación de módulos inteligentes",
-                "Configuración de escenas / app"
-            ]
-        };
-
-        function renderQuickMoChipsForArea(areaId, areaKey) {
-            const box = document.getElementById(`pdig-quick-mo-${areaId}`);
-            if (!box) return;
-            const list = PDIG_QUICK_MO_BY_AREA[areaKey] || [];
-            if (!list.length) {
-                box.innerHTML = "";
-                box.style.display = "none";
-                return;
-            }
-            box.style.display = "block";
-            box.innerHTML = `
-                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Atajos rápidos (tocá para agregar):</div>
-                <div class="pdig-quick-mo-chips">
-                    ${list.map(txt => `<button type="button" class="pdig-quick-mo-chip" onclick="addQuickManoObraTask(${areaId}, '${escapeHtmlAttr(txt)}')">+ ${escapeHtmlAttr(txt)}</button>`).join("")}
-                </div>
-            `;
-        }
-
-        window.addQuickManoObraTask = function(areaId, taskText) {
-            const tbody = document.getElementById(`pdig-tbody-mo-${areaId}`);
-            if (!tbody || !taskText) return;
-            const existingInputs = [...tbody.querySelectorAll(".pdig-mo-accion")];
-            const already = existingInputs.find(el => normalizeSearchTxt(el.value) === normalizeSearchTxt(taskText));
-            if (already) {
-                already.focus();
-                showToast("Esa tarea ya está agregada", "info");
-                return;
-            }
-            const emptyInput = existingInputs.find(el => !el.value.trim());
-            if (emptyInput) {
-                emptyInput.value = taskText;
-            } else {
-                window.agregarFilaManoObra(areaId, taskText, "");
-            }
-            if (typeof updatePdigStepIndicators === "function") updatePdigStepIndicators();
-        };
-
         window.handlePdigAreaChange = function(areaId, datos = null) {
             const card = document.getElementById(`pdig-area-card-${areaId}`);
             if (!card) return;
             const selectEl = card.querySelector(".pdig-area-select");
             const val = selectEl ? selectEl.value : "";
             window.renderPdigAreaSubform(areaId, val, datos);
-            renderQuickMoChipsForArea(areaId, val);
             if (typeof updatePdigStepIndicators === "function") updatePdigStepIndicators();
         };
 
@@ -8075,7 +7958,6 @@
                 <div class="pdig-area-subform" id="pdig-area-subform-${curId}"></div>
                 <div style="margin-top: 14px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
                     <label style="font-size: 12px; font-weight: 700; color: var(--text-primary);">🛠️ Mano de Obra Realizada en esta Área</label>
-                    <div class="pdig-quick-mo-wrap" id="pdig-quick-mo-${curId}" style="display:none;"></div>
                     <div class="table-responsive" style="margin-top: 6px;">
                         <table class="custom-table pdig-tabla-mano-obra" style="width: 100%;">
                             <thead>
