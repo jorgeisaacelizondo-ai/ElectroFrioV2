@@ -4002,6 +4002,9 @@
             html2pdf().from(element).set(opt).save().then(() => {
                 wrapper.style.display = 'none';
                 showToast("PDF descargado correctamente", "success");
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'pdf', modulo: 'presupuestos', cantidad_items: 1 } }, '*');
+                }
             }).catch(err => {
                 console.error("Error generando PDF:", err);
                 wrapper.style.display = 'none';
@@ -4012,6 +4015,9 @@
         function printActiveBudget() {
             const budgetData = getActiveEditorBudgetData();
             populatePdfTemplate(budgetData);
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'presupuestos', cantidad_items: 1 } }, '*');
+            }
             window.print();
         }
 
@@ -4100,6 +4106,9 @@
             window.open(waUrl, '_blank');
             closeWhatsAppModal();
             showToast("WhatsApp abierto", "success");
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'whatsapp_enviado', params: { modulo: 'presupuestos' } }, '*');
+            }
         }
 
         function copyWhatsAppMessage() {
@@ -4299,6 +4308,9 @@
             XLSX.utils.book_append_sheet(wb, ws, "Presupuestos");
             XLSX.writeFile(wb, `ElectroFrio_Presupuestos_${getTodayIsoDate()}.xlsx`);
             showToast("Archivo Excel exportado con éxito", "success");
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'excel', modulo: 'presupuestos', cantidad_items: rows.length } }, '*');
+            }
         }
 
         // --- 15. TOAST NOTIFICATIONS ---

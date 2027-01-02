@@ -2916,6 +2916,9 @@
                 </html>
             `);
             printWindow.document.close();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'cobros', cantidad_items: filteredData.length } }, '*');
+            }
         }
 
         function printClientStatementReport() {
@@ -3306,6 +3309,9 @@
                 </html>
             `);
             printWindow.document.close();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'cobros_estado_cuenta', cantidad_items: clientMovs.length } }, '*');
+            }
         }
 
         // --- 8. EXPORTAR A EXCEL ---
@@ -3334,6 +3340,9 @@
             const today = new Date().toISOString().split('T')[0];
             XLSX.writeFile(wb, `ElectroFrio_Cobros_Deudas_${today}.xlsx`);
             showToast("Reporte descargado en Excel con éxito", "success");
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'excel', modulo: 'cobros', cantidad_items: exportRows.length } }, '*');
+            }
         }
 
         // --- 9. HELPERS Y UTILIDADES ---

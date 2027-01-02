@@ -2567,6 +2567,9 @@
                 </html>
             `);
             w.document.close();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'informes', cantidad_items: 1 } }, '*');
+            }
         };
 
         let cachedLogoDataUrl = null;
@@ -2698,6 +2701,9 @@
                 const fname = `Informe_${String(inf.codigo || inf.id).replace(/[^a-zA-Z0-9_-]/g, '_')}_${cleanClient}_${getLocalISODate()}.pdf`;
                 pdf.save(fname);
                 showToast(`📄 PDF ${inf.codigo || inf.id} descargado (${pageCount} ${pageCount === 1 ? 'pág.' : 'págs.'})`, 'success');
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'pdf', modulo: 'informes', cantidad_items: 1 } }, '*');
+                }
             } catch (err) {
                 console.error('Error exportando informe PDF:', err);
                 showToast('Error al generar el PDF del informe', 'error');
@@ -2755,6 +2761,9 @@
 
             XLSX.writeFile(wb, `Registro_Informes_y_Broches_ElectroFrio_${getLocalISODate()}.xlsx`);
             showToast('Registro exportado a Excel con éxito', 'success');
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'excel', modulo: 'informes', cantidad_items: infRows.length } }, '*');
+            }
         };
 
         function consumePendingInformeRequest() {

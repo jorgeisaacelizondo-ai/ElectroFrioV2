@@ -2504,7 +2504,7 @@
 
                         // Notificar al index si estamos dentro de un iframe
                         if (window.parent && window.parent !== window) {
-                            window.parent.postMessage({ type: 'FICHAJE_UPDATED' }, '*');
+                            window.parent.postMessage({ type: 'FICHAJE_UPDATED', fichajeType: intendedType, gpsVerified: isVerified }, '*');
                         }
 
                         // Sincronización en segundo plano con Firestore (no bloquea al usuario)

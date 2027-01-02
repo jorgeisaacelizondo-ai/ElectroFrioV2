@@ -4622,6 +4622,9 @@
             XLSX.utils.book_append_sheet(wb, ws, "Planillas de Trabajo");
             XLSX.writeFile(wb, `Planillas_ElectroFrio_${getLocalISODate()}.xlsx`);
             showToast(`Exportadas ${rows.length} planillas a Excel con éxito`, "success");
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'excel', modulo: 'planillas', cantidad_items: rows.length } }, '*');
+            }
         };
 
         // 8. FILTROS DINÁMICOS
@@ -6246,6 +6249,9 @@
                 </html>
             `);
             printWindow.document.close();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'planillas', cantidad_items: 1 } }, '*');
+            }
         };
 
         let cachedPdtLogoDataUrl = null;
@@ -6490,6 +6496,9 @@
 
                 pdf.save(fileName);
                 showToast(`PDF descargado con ${list.length} ${list.length === 1 ? "planilla" : "planillas"} (${pdfPageCount} ${pdfPageCount === 1 ? "página" : "páginas"})`, "success");
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'pdf', modulo: 'planillas', cantidad_items: list.length } }, '*');
+                }
             } catch (err) {
                 console.error("Error exportando planillas a PDF:", err);
                 showToast("Error al generar el PDF: " + (err && err.message ? err.message : "intentá nuevamente"), "error");
@@ -6764,6 +6773,9 @@
                 </html>
             `);
             printWindow.document.close();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'impresion', modulo: 'broche', cantidad_items: members.length } }, '*');
+            }
         };
 
         window.exportBrocheToPdf = async function(brocheId, customMembers = null, overrideName = '') {
@@ -6893,6 +6905,9 @@
                 const fileName = `Broche_${String(brocheId).replace(/[^a-zA-Z0-9_-]/g, "_")}_${cleanClient}_${getLocalISODate()}.pdf`;
                 pdf.save(fileName);
                 showToast(`📄 PDF del broche ${brocheId} descargado (${members.length} PDT + carátula, ${pdfPageCount} págs.)`, "success");
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'ANALYTICS_EVENT', eventName: 'documento_exportado', params: { formato: 'pdf', modulo: 'broche', cantidad_items: members.length } }, '*');
+                }
             } catch (err) {
                 console.error("Error exportando broche a PDF:", err);
                 showToast("Error al generar el PDF del broche: " + (err && err.message ? err.message : "intentá nuevamente"), "error");
@@ -7143,14 +7158,45 @@
             refreshPdigClientEquiposPanel(areaId);
         };
 
+        function normalizeDomicilioTxt(s) {
+            return normalizeSearchTxt(s).replace(/\s+/g, " ");
+        }
+
+        function getClientDefaultAddress(client) {
+            if (!client) return "";
+            const rawAddrs = Array.isArray(client.addresses) && client.addresses.length > 0
+                ? client.addresses
+                : [client.address || ""];
+            for (const a of rawAddrs) {
+                const txt = (typeof a === "object" && a !== null)
+                    ? String(a.address || a.dir || "").trim()
+                    : String(a || "").trim();
+                if (txt) return txt;
+            }
+            return "";
+        }
+
+        function getClientEquiposForDomicilio(client, domVal) {
+            const eqs = Array.isArray(client?.equipos) ? client.equipos : [];
+            const domNorm = normalizeDomicilioTxt(domVal);
+            if (!domNorm) return [];
+            const defaultAddr = getClientDefaultAddress(client);
+            return eqs.filter(e => {
+                if (!e) return false;
+                const eqDom = String(e.domicilio || "").trim() || defaultAddr;
+                return normalizeDomicilioTxt(eqDom) === domNorm;
+            });
+        }
+
         window.cargarTodosEquiposAgendadosEnArea = function(areaId) {
             const client = getSelectedPdigClientObj();
             if (!client || !Array.isArray(client.equipos) || client.equipos.length === 0) return;
-            const domNorm = normalizeSearchTxt(document.getElementById("pdig-domicilio")?.value || "");
-            const domEqs = domNorm
-                ? client.equipos.filter(e => !e.domicilio || normalizeSearchTxt(e.domicilio) === domNorm)
-                : client.equipos;
-            const listToLoad = domEqs.length > 0 ? domEqs : client.equipos;
+            const domVal = (document.getElementById("pdig-domicilio")?.value || "").trim();
+            const listToLoad = getClientEquiposForDomicilio(client, domVal);
+            if (listToLoad.length === 0) {
+                showToast("No hay equipos agendados en este domicilio", "info");
+                return;
+            }
             let loaded = 0;
             const contenedor = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
             listToLoad.forEach(ceq => {
@@ -7175,7 +7221,7 @@
             if (ceqBox && loaded > 0) ceqBox.dataset.collapsed = "true";
             refreshAllPdigClientEquiposPanels();
             updateAreaEquiposToggleBtn(areaId);
-            if (loaded > 0) showToast(`⚡ Se cargaron ${loaded} equipos agendados${listToLoad.length >= 3 ? ' (tocá cada tarjeta para editar su medición)' : ''}`, "success");
+            if (loaded > 0) showToast(`⚡ Se cargaron ${loaded} ${loaded === 1 ? 'equipo agendado' : 'equipos agendados'} de este domicilio${listToLoad.length >= 3 ? ' (tocá cada tarjeta para editar su medición)' : ''}`, "success");
             else showToast("Todos los equipos agendados de este domicilio ya estaban cargados", "info");
         };
 
@@ -7196,41 +7242,53 @@
             }
 
             const domVal = (document.getElementById("pdig-domicilio")?.value || "").trim();
-            const domNorm = normalizeSearchTxt(domVal);
-            const sortedEqs = [...eqs].sort((a, b) => {
-                const aMatch = domNorm && normalizeSearchTxt(a.domicilio) === domNorm ? 0 : 1;
-                const bMatch = domNorm && normalizeSearchTxt(b.domicilio) === domNorm ? 0 : 1;
-                return aMatch - bMatch;
-            });
-            const domCount = domNorm ? eqs.filter(e => !e.domicilio || normalizeSearchTxt(e.domicilio) === domNorm).length : eqs.length;
+            const domNorm = normalizeDomicilioTxt(domVal);
+            if (!domNorm) {
+                box.className = "pdig-client-equipos-box empty-hint";
+                box.innerHTML = `💡 Seleccioná un domicilio arriba para ver los equipos agendados en esa ubicación.`;
+                return;
+            }
+
+            const domEqs = getClientEquiposForDomicilio(client, domVal);
+            if (domEqs.length === 0) {
+                const domLabel = domNorm !== "sin especificar"
+                    ? `en <strong>📍 ${escapeHtmlAttr(domVal)}</strong>`
+                    : `en este domicilio`;
+                box.className = "pdig-client-equipos-box empty-hint";
+                box.innerHTML = `💡 <strong>${escapeHtmlAttr(client.name)}</strong> no tiene equipos agendados ${domLabel}. Los equipos que cargues abajo quedarán guardados automáticamente en este domicilio al enviar la planilla.`;
+                return;
+            }
 
             const contenedor = document.getElementById(`pdig-ref-equipos-list-${areaId}`);
             const loadedIds = new Set(
                 contenedor ? [...contenedor.querySelectorAll(".pdig-equipo-card")].map(c => c.dataset.clientEquipoId).filter(Boolean) : []
             );
+            const loadedDomCount = domEqs.filter(e => loadedIds.has(e.id)).length;
+            const headerTarget = domNorm !== "sin especificar"
+                ? `Equipos en <span style="color:#34d399;">📍 ${escapeHtmlAttr(domVal)}</span>`
+                : `Equipos agendados de <span style="color:#34d399;">${escapeHtmlAttr(client.name)}</span>`;
 
             const isCollapsed = box.dataset.collapsed === "true";
             box.className = "pdig-client-equipos-box";
             box.innerHTML = `
                 <div class="pdig-ceq-header" style="${isCollapsed ? 'margin-bottom:0;' : ''}">
                     <div style="font-size:12.5px; font-weight:700; color:var(--text-primary);">
-                        ❄️ Equipos agendados de <span style="color:#34d399;">${escapeHtmlAttr(client.name)}</span> (${loadedIds.size}/${eqs.length} cargados)
+                        ❄️ ${headerTarget} (${loadedDomCount}/${domEqs.length} cargados)
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        ${loadedIds.size < eqs.length ? `<button type="button" class="pdig-ceq-load-all-btn" onclick="cargarTodosEquiposAgendadosEnArea(${areaId})">⚡ Cargar todos${domCount > 0 && domCount < eqs.length ? ` (${domCount})` : ` (${eqs.length})`}</button>` : ''}
+                        ${loadedDomCount < domEqs.length ? `<button type="button" class="pdig-ceq-load-all-btn" onclick="cargarTodosEquiposAgendadosEnArea(${areaId})">⚡ Cargar todos (${domEqs.length})</button>` : ''}
                         <button type="button" class="pdig-mini-pill-btn" onclick="togglePdigCeqList(${areaId})">${isCollapsed ? '▸ Mostrar lista' : '▾ Ocultar lista'}</button>
                     </div>
                 </div>
                 ${isCollapsed ? '' : `
                 <div class="pdig-ceq-chips">
-                    ${sortedEqs.map((ceq, i) => {
+                    ${domEqs.map((ceq, i) => {
                         const inSheet = loadedIds.has(ceq.id);
                         const idTxt = ceq.identificador ? `#${ceq.identificador.replace(/^#/, '')}` : `#${i + 1}`;
                         const nameTxt = [ceq.marca, ceq.modelo].filter(Boolean).join(" ") || "Split";
-                        const otherDom = domNorm && ceq.domicilio && normalizeSearchTxt(ceq.domicilio) !== domNorm;
                         return `<button type="button" class="pdig-ceq-chip ${inSheet ? 'in-sheet' : ''}" onclick="cargarEquipoAgendadoEnArea(${areaId}, '${escapeHtmlAttr(ceq.id)}')" title="${escapeHtmlAttr([ceq.ubicacion, nameTxt, ceq.capacidad, ceq.refrigerante, ceq.domicilio].filter(Boolean).join(' · '))}">
                             <span>${inSheet ? '✓' : '❄️'}</span>
-                            <span><strong>${escapeHtmlAttr(idTxt)} ${escapeHtmlAttr(ceq.ubicacion || '')}</strong> · ${escapeHtmlAttr(nameTxt)}${ceq.capacidad ? ' (' + escapeHtmlAttr(ceq.capacidad) + ')' : ''}${ceq.refrigerante ? ' ' + escapeHtmlAttr(ceq.refrigerante) : ''}${otherDom ? ' [' + escapeHtmlAttr(ceq.domicilio) + ']' : ''}</span>
+                            <span><strong>${escapeHtmlAttr(idTxt)} ${escapeHtmlAttr(ceq.ubicacion || '')}</strong> · ${escapeHtmlAttr(nameTxt)}${ceq.capacidad ? ' (' + escapeHtmlAttr(ceq.capacidad) + ')' : ''}${ceq.refrigerante ? ' ' + escapeHtmlAttr(ceq.refrigerante) : ''}</span>
                         </button>`;
                     }).join("")}
                 </div>`}
@@ -8195,10 +8253,12 @@
                 customTextInput.style.display = "block";
                 customTextInput.focus();
                 if (hidden) hidden.value = customTextInput.value.trim() || "Sin especificar";
+                if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
             };
 
             customTextInput.oninput = (e) => {
                 if (hidden) hidden.value = e.target.value.trim() || "Sin especificar";
+                if (typeof refreshAllPdigClientEquiposPanels === 'function') refreshAllPdigClientEquiposPanels();
             };
             customTextInput.addEventListener("keydown", (e) => {
                 if (e.key === "Enter") {
@@ -9457,10 +9517,11 @@
                     if (refAreasToSync.length > 0) {
                         const CAT = window.EquiposCatalogoAR;
                         const currentList = Array.isArray(targetClientForEq.equipos) ? [...targetClientForEq.equipos] : [];
+                        const defaultClientAddr = getClientDefaultAddress(targetClientForEq) || "Sin especificar";
                         const domForEq = (domicilioVal && domicilioVal !== "Sin especificar")
                             ? domicilioVal
-                            : ((Array.isArray(targetClientForEq.addresses) && targetClientForEq.addresses[0]) || targetClientForEq.address || "Sin especificar");
-                        const domNorm = normalizeSearchTxt(domForEq);
+                            : defaultClientAddr;
+                        const domNorm = normalizeDomicilioTxt(domForEq);
                         const ahoraSync = new Date().toISOString();
 
                         refAreasToSync.forEach(areaObj => {
@@ -9486,13 +9547,13 @@
                                 }
                                 if (matchIdx === -1 && ubiVal) {
                                     matchIdx = currentList.findIndex(ce =>
-                                        normalizeSearchTxt(ce.domicilio || domForEq) === domNorm &&
+                                        normalizeDomicilioTxt(ce.domicilio || defaultClientAddr) === domNorm &&
                                         normalizeSearchTxt(ce.ubicacion) === normalizeSearchTxt(ubiVal)
                                     );
                                 }
                                 if (matchIdx === -1 && idfVal) {
                                     matchIdx = currentList.findIndex(ce =>
-                                        normalizeSearchTxt(ce.domicilio || domForEq) === domNorm &&
+                                        normalizeDomicilioTxt(ce.domicilio || defaultClientAddr) === domNorm &&
                                         normalizeSearchTxt(ce.identificador) === normalizeSearchTxt(idfVal)
                                     );
                                 }
